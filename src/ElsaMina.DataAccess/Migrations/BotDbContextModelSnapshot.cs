@@ -169,6 +169,28 @@ namespace ElsaMina.DataAccess.Migrations
                     b.ToTable("BetRecords");
                 });
 
+            modelBuilder.Entity("ElsaMina.DataAccess.Models.ChessRating", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Draws")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Losses")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Wins")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("ChessRatings");
+                });
+
             modelBuilder.Entity("ElsaMina.DataAccess.Models.ConnectFourRating", b =>
                 {
                     b.Property<string>("UserId")
@@ -890,6 +912,17 @@ namespace ElsaMina.DataAccess.Migrations
                     b.Navigation("RoomUser");
                 });
 
+            modelBuilder.Entity("ElsaMina.DataAccess.Models.ChessRating", b =>
+                {
+                    b.HasOne("ElsaMina.DataAccess.Models.SavedUser", "User")
+                        .WithOne("ChessRating")
+                        .HasForeignKey("ElsaMina.DataAccess.Models.ChessRating", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("ElsaMina.DataAccess.Models.ConnectFourRating", b =>
                 {
                     b.HasOne("ElsaMina.DataAccess.Models.SavedUser", "User")
@@ -1115,6 +1148,8 @@ namespace ElsaMina.DataAccess.Migrations
             modelBuilder.Entity("ElsaMina.DataAccess.Models.SavedUser", b =>
                 {
                     b.Navigation("BattleshipRating");
+
+                    b.Navigation("ChessRating");
 
                     b.Navigation("ConnectFourRating");
 
