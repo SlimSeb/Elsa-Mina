@@ -213,6 +213,24 @@ namespace ElsaMina.DataAccess.Migrations
                     b.ToTable("ConnectFourRatings");
                 });
 
+            modelBuilder.Entity("ElsaMina.DataAccess.Models.DollHolding", b =>
+                {
+                    b.Property<string>("DollId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RoomId")
+                        .HasColumnType("text");
+
+                    b.HasKey("DollId", "UserId", "RoomId");
+
+                    b.HasIndex("UserId", "RoomId");
+
+                    b.ToTable("DollHoldings");
+                });
+
             modelBuilder.Entity("ElsaMina.DataAccess.Models.EventRoleMapping", b =>
                 {
                     b.Property<string>("EventName")
@@ -934,6 +952,17 @@ namespace ElsaMina.DataAccess.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ElsaMina.DataAccess.Models.DollHolding", b =>
+                {
+                    b.HasOne("ElsaMina.DataAccess.Models.RoomUser", "RoomUser")
+                        .WithMany("Dolls")
+                        .HasForeignKey("UserId", "RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RoomUser");
+                });
+
             modelBuilder.Entity("ElsaMina.DataAccess.Models.FloodItScore", b =>
                 {
                     b.HasOne("ElsaMina.DataAccess.Models.SavedUser", "User")
@@ -1126,6 +1155,8 @@ namespace ElsaMina.DataAccess.Migrations
                     b.Navigation("Badges");
 
                     b.Navigation("BetRecord");
+
+                    b.Navigation("Dolls");
 
                     b.Navigation("TournamentRecord");
                 });
