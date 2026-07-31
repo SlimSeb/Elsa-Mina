@@ -224,6 +224,9 @@ namespace ElsaMina.DataAccess.Migrations
                     b.Property<string>("RoomId")
                         .HasColumnType("text");
 
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
                     b.HasKey("DollId", "UserId", "RoomId");
 
                     b.HasIndex("UserId", "RoomId");
