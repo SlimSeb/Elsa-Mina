@@ -471,6 +471,26 @@ namespace ElsaMina.DataAccess.Migrations
                     b.ToTable("SavedPolls");
                 });
 
+            modelBuilder.Entity("ElsaMina.DataAccess.Models.SavedRepeat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<TimeSpan>("Interval")
+                        .HasColumnType("interval");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("text");
+
+                    b.Property<string>("RoomId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Repeats");
+                });
+
             modelBuilder.Entity("ElsaMina.DataAccess.Models.SavedRoom", b =>
                 {
                     b.Property<string>("Id")
