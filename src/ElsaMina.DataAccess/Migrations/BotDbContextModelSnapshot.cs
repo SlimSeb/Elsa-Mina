@@ -439,6 +439,9 @@ namespace ElsaMina.DataAccess.Migrations
                     b.Property<string>("ProfileEmoji")
                         .HasColumnType("text");
 
+                    b.Property<string>("ProfileTextColor")
+                        .HasColumnType("text");
+
                     b.Property<string>("Title")
                         .HasColumnType("text");
 
