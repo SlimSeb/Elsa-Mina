@@ -24,9 +24,31 @@ public class ShowRoomDashboard : Command
 
     public override async Task RunAsync(IContext context, CancellationToken cancellationToken = default)
     {
-        var roomId = string.IsNullOrWhiteSpace(context.Target)
-            ? context.RoomId
-            : context.Target.Trim().ToLowerAlphaNum();
+        var isOptions = false;
+        string roomId = null;
+
+        if (string.IsNullOrWhiteSpace(context.Target))
+        {
+            roomId = context.RoomId;
+        }
+        else
+        {
+            var parts = context.Target.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            foreach (var part in parts)
+            {
+                var cleanPart = part.ToLowerAlphaNum();
+                if (cleanPart is "options" or "option" or "config")
+                {
+                    isOptions = true;
+                }
+                else if (roomId == null)
+                {
+                    roomId = cleanPart;
+                }
+            }
+
+            roomId ??= context.RoomId;
+        }
 
         if (string.IsNullOrEmpty(roomId))
         {
@@ -51,6 +73,13 @@ public class ShowRoomDashboard : Command
             context.Culture = room.Culture;
         }
 
-        await _roomDashboardService.SendDashboardPageAsync(context, roomId, cancellationToken);
+        if (isOptions)
+        {
+            await _roomDashboardService.SendOptionsPageAsync(context, roomId, cancellationToken);
+        }
+        else
+        {
+            await _roomDashboardService.SendDashboardPageAsync(context, roomId, cancellationToken);
+        }
     }
 }
