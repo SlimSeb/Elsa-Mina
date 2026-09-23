@@ -169,6 +169,25 @@ namespace ElsaMina.DataAccess.Migrations
                     b.ToTable("BetRecords");
                 });
 
+            modelBuilder.Entity("ElsaMina.DataAccess.Models.ChannelAlert", b =>
+                {
+                    b.Property<string>("RoomId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Platform")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ChannelId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ChannelName")
+                        .HasColumnType("text");
+
+                    b.HasKey("RoomId", "Platform", "ChannelId");
+
+                    b.ToTable("ChannelAlerts");
+                });
+
             modelBuilder.Entity("ElsaMina.DataAccess.Models.ChessRating", b =>
                 {
                     b.Property<string>("UserId")
@@ -940,8 +959,8 @@ namespace ElsaMina.DataAccess.Migrations
             modelBuilder.Entity("ElsaMina.DataAccess.Models.BeloteStats", b =>
                 {
                     b.HasOne("ElsaMina.DataAccess.Models.SavedUser", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
+                        .WithOne("BeloteStats")
+                        .HasForeignKey("ElsaMina.DataAccess.Models.BeloteStats", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1093,8 +1112,8 @@ namespace ElsaMina.DataAccess.Migrations
             modelBuilder.Entity("ElsaMina.DataAccess.Models.SemantixScore", b =>
                 {
                     b.HasOne("ElsaMina.DataAccess.Models.SavedUser", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
+                        .WithOne("SemantixScore")
+                        .HasForeignKey("ElsaMina.DataAccess.Models.SemantixScore", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1104,8 +1123,8 @@ namespace ElsaMina.DataAccess.Migrations
             modelBuilder.Entity("ElsaMina.DataAccess.Models.TarotStats", b =>
                 {
                     b.HasOne("ElsaMina.DataAccess.Models.SavedUser", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
+                        .WithOne("TarotStats")
+                        .HasForeignKey("ElsaMina.DataAccess.Models.TarotStats", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1166,8 +1185,8 @@ namespace ElsaMina.DataAccess.Migrations
             modelBuilder.Entity("ElsaMina.DataAccess.Models.WordleScore", b =>
                 {
                     b.HasOne("ElsaMina.DataAccess.Models.SavedUser", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
+                        .WithOne("WordleScore")
+                        .HasForeignKey("ElsaMina.DataAccess.Models.WordleScore", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -1209,6 +1228,8 @@ namespace ElsaMina.DataAccess.Migrations
                 {
                     b.Navigation("BattleshipRating");
 
+                    b.Navigation("BeloteStats");
+
                     b.Navigation("ChessRating");
 
                     b.Navigation("ConnectFourRating");
@@ -1219,9 +1240,15 @@ namespace ElsaMina.DataAccess.Migrations
 
                     b.Navigation("RoomData");
 
+                    b.Navigation("SemantixScore");
+
+                    b.Navigation("TarotStats");
+
                     b.Navigation("TwentyFortyEightScore");
 
                     b.Navigation("VoltorbFlipLevel");
+
+                    b.Navigation("WordleScore");
                 });
 
             modelBuilder.Entity("ElsaMina.DataAccess.Models.Team", b =>
