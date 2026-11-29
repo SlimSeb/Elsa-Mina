@@ -17,7 +17,7 @@ public class BattleDecisionManager : IBattleDecisionManager, IBattleDecisionServ
         _gladionServices = gladionServices.ToDictionary(service => service.Strategy);
     }
 
-    public BattleDecisionStrategy ActiveStrategy { get; set; } = BattleDecisionStrategy.GladionV1_22M_Search;
+    public BattleDecisionStrategy ActiveStrategy { get; set; } = BattleDecisionStrategy.GladionV1_1_22M_Search;
 
     /// <summary>
     /// The damage calc, every Gladion model, and their search variants when Showdown's simulator is configured.

@@ -265,13 +265,15 @@ damage-based choice.
 - **Tournaments**: `-jointour` makes the bot join the room's tournament and play its matches, `-leavetour` takes
   it out (it forfeits once the tournament has started). The room parameter `AutoJoinTournaments` makes it join
   every tournament created in the room. Only [Gen 9] Random Battle tournaments are supported.
-- **Gladion strategies**: a small transformer model (~22M parameters) trained in [`tools/gladion`](tools/gladion/README.md)
-  on 258k human gen9randombattle replays (players rated 1500+, advantage-weighted behavioural cloning) and
-  exported to ONNX, run inside the bot:
-  - `gladionv1-22m`: the model alone
-  - `gladionv1-22m+search` (default): the same model, looking one turn ahead on Showdown's simulator and playing
-    the option its value head scores best (needs `ShowdownDirectory` and Node.js); 1800+ on the gen9randombattle
-    ladder
+- **Gladion strategies**: small transformer models (~22M parameters) trained in [`tools/gladion`](tools/gladion/README.md)
+  on human gen9randombattle replays (players rated 1500+, advantage-weighted behavioural cloning) and exported to
+  ONNX, run inside the bot:
+  - `gladionv1.1-22m`: Gladion v1.1, trained on 454k replays; it wins 59% of its games against v1 (55% with
+    search on both sides)
+  - `gladionv1.1-22m+search` (default): the same model, looking one turn ahead on Showdown's simulator and playing
+    the option its value head scores best (needs `ShowdownDirectory` and Node.js)
+  - `gladionv1-22m` and `gladionv1-22m+search`: Gladion v1, trained on 258k replays; 1800+ with search on the
+    gen9randombattle ladder
   - `damagecalc`: a damage-calc search of the turn, also what the models fall back on
 - **Action guard**: vetoes moves that are sure to be wasted (healing at full HP, a maxed hazard, a move that already
   failed on the same target...)

@@ -35,6 +35,8 @@ pip install -r requirements-dev.txt
 # GPU box only: PyTorch for ROCm instead of PyPI's CUDA build; X.Y = the ROCm version installed
 # (pytorch.org's "Get started" page lists the indexes)
 pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/rocmX.Y
+#   It pulls ~7 GB of libraries for every AMD GPU (rocm[device-all]; the venv ends near 18 GB), which pip
+#   unpacks in /tmp: where /tmp is a small tmpfs ("Disk quota exceeded"), prefix TMPDIR=~/.cache/pip-tmp
 python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 #   False on the 6600 XT (gfx1032)? The usual fix: export HSA_OVERRIDE_GFX_VERSION=10.3.0
 
@@ -114,9 +116,15 @@ for c in bc-large awbc-large; do
       --showdown-cmd "$SD" --showdown-cwd "$SHOWDOWN"
 done
 python train.py eval --ckpt checkpoints/$R/awbc-large/offline.pt --vs-ckpt $M/GladionV1_22M --search --vs-search-depth 1 \
-    --battles 2000 --processes 4 --showdown-cmd "$SD" --showdown-cwd "$SHOWDOWN"
+    --battles 2000 --processes 4 --concurrency 4 --stall-timeout 1800 --showdown-cmd "$SD" --showdown-cwd "$SHOWDOWN"
 '
 ```
+
+- With search on both sides, each battle takes a few minutes: at the default `--concurrency 32`, no battle
+  finishes within the default `--stall-timeout` (180 s) and the match is stopped. `--concurrency 4` gets
+  the first battles finishing within minutes at the same total speed (the CPU is the limit). Each process
+  also stops at 10 s per battle it plays: with search, it gets through about 60% of them (596 of 1,000
+  games for Gladion v1.1 on the GPU box), and only complete team pairs count.
 
 - `--epochs 6` is what trained `GladionV1_22M` on 258k battles: its best epoch was the 5th. The LR
   schedule spans the epochs asked for, so asking for more than early stopping will allow wastes the
