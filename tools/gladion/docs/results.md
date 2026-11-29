@@ -8,7 +8,8 @@ their time: they are not re-run when the code changes.
 - `GladionV1_22M` (AWBC on 258k human battles, ~22M parameters) plays at 1800+ on the gen9randombattle
   ladder with search.
 - `GladionV1_1_22M` (454k battles, order-free move pooling, trained with opponent heads) beat it 59.0% over
-  4,000 games (54.9% with search on both sides) and is the bot's default.
+  4,000 games (54.9% with search on both sides) and is the bot's default. With search it peaked around 2200
+  on the ladder (rank 130).
 - The models before them, trained by self-play PPO up to `MiniPokeV2_1_22M`, stayed around 1300 on the
   ladder, and PPO fine-tuning made the human-data model worse ([below](#gladionv1_22m-minipoke-v3)), so the
   self-play training code and those models were removed in Nov 2026: git history has them.
@@ -149,6 +150,12 @@ export, so both played on the GPU):
 - With search on both sides (`--search --vs-search-depth 1`), paired: **54.9%** (51.2-58.6%) over 596 games.
   1,000 were asked for, but each process stops at its time limit, 10 s per battle it plays (2,500 s).
 
+On the gen9randombattle ladder, with search (`gladionv1.1-22m+search`): a peak around 2200 (rank 130), and
+on Nov 29 Elo 2146, GXE 80.6%, Glicko 1769 ± 25. `GladionV1_22M` with search had reached 1800+. The matches
+above promised a much smaller gain than that: games between two models understate what a model gains
+against humans (even though v1's 1800+ was a floor, and ladder Elo is not on the Bradley-Terry scale of
+`elo`). Keep using them to pick candidates, and the ladder to judge them.
+
 ## History
 
 What was tried, in order (Oct to Nov 2026), and what it gave. The code of the abandoned approaches is in git
@@ -179,7 +186,7 @@ the old numbering (`checkpoints/v3/`, `runs/v3/`: Gladion v1's runs).
 | Nov 22 | Self-play PPO, the BC-from-heuristic and distillation commands, the Q head and the self-play models removed | |
 | Nov 22 | **Move pooling that ignores slot order** (`--move-pool meanmax`) and **training-only opponent heads** (`--opp-heads`: the opponent's choice and real sets, from both sides of the re-simulations) | measured together in Gladion v1.1: +0.7 points of test top-1 and -0.022 NLL over V1's recipe on the same data |
 | Nov 23 | **minipoke renamed Gladion**: minipoke v3 becomes Gladion v1 (`GladionV1_22M`, strategy `gladionv1-22m`, same weights), the code moves to `tools/gladion` and `Strategies/Gladion*` | |
-| Nov 28-29 | **Gladion v1.1** (`GladionV1_1_22M`, strategy `gladionv1.1-22m`): v1's observation, meanmax and opponent heads, AWBC on 454k battles for 8 epochs on a rented RTX 3090 | test top-1 61.9% (v1: 60.1%); beat v1 59.0% over 4,000 games, 54.9% over 596 with search on both sides; the bot's default |
+| Nov 28-29 | **Gladion v1.1** (`GladionV1_1_22M`, strategy `gladionv1.1-22m`): v1's observation, meanmax and opponent heads, AWBC on 454k battles for 8 epochs on a rented RTX 3090 | test top-1 61.9% (v1: 60.1%); beat v1 59.0% over 4,000 games, 54.9% over 596 with search on both sides; the bot's default; with search, a peak around 2200 on the ladder (rank 130), 2146 and GXE 80.6% on Nov 29 |
 
 Never tried: training the network on the search's choices (expert iteration), and the PPO step-size
 ablation (bigger learning rate, more epochs, bigger batches) planned for minipoke v3 before the human data

@@ -61,7 +61,7 @@ Config lives at `src/ElsaMina.Console/config.json`. Copy `example.config.json` a
   ElevenLabs, KLIPY, Unsplash, Spoonacular, Twitch, Twitter, S3, Google service account...). Features whose key is
   missing stay off.
 - **Battle bot**: `ShowdownDirectory` and `NodePath` enable the one-turn search, `ReplaysDirectory` sets where
-  `-savereplays` writes battles.
+  battles are saved (on by default, `-savereplays off` stops it).
 - **Observability**: `LokiUrl`, `LokiUser`, `LokiApiKey` and `OtlpEndpoint` send logs and metrics to Grafana.
 
 ## Database
@@ -271,14 +271,16 @@ damage-based choice.
   - `gladionv1.1-22m`: Gladion v1.1, trained on 454k replays; it wins 59% of its games against v1 (55% with
     search on both sides)
   - `gladionv1.1-22m+search` (default): the same model, looking one turn ahead on Showdown's simulator and playing
-    the option its value head scores best (needs `ShowdownDirectory` and Node.js)
+    the option its value head scores best (needs `ShowdownDirectory` and Node.js); it peaked around 2200 on the
+    gen9randombattle ladder (rank 130)
   - `gladionv1-22m` and `gladionv1-22m+search`: Gladion v1, trained on 258k replays; 1800+ with search on the
     gen9randombattle ladder
   - `damagecalc`: a damage-calc search of the turn, also what the models fall back on
 - **Action guard**: vetoes moves that are sure to be wasted (healing at full HP, a maxed hazard, a move that already
   failed on the same target...)
 - **Battle chat**: greets the opponent and now and then reacts to crits, hax and the result
-- **Replay saving**: `-savereplays on` saves each battle's log and replay. They are used to check the models (the
+- **Replay saving**: on by default, each battle's log and replay are saved when it ends (`-savereplays off` stops it,
+  `-savereplays on` resumes). They are used to check the models (the
   re-simulation parity check, the ladder analysis report), not to train them.
 - **Status**: `-battlestatus` shows the laddering state, rating and record per format and strategy; `-strategy`
   shows or switches the strategy

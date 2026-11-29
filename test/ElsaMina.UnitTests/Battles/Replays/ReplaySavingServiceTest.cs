@@ -87,6 +87,17 @@ public class ReplaySavingServiceTest
     }
 
     [Test]
+    public async Task Test_OnBattleEndedAsync_ShouldSave_WhenNeverStartedOrStopped()
+    {
+        // Act
+        await _service.OnBattleEndedAsync(Battle());
+
+        // Assert
+        Assert.That(File.Exists(Path.Join(_directory, $"{REPLAY_ID}.log")), Is.True);
+        _bot.Received(1).Say(ROOM_ID, "/savereplay");
+    }
+
+    [Test]
     public async Task Test_OnBattleEndedAsync_ShouldDoNothing_WhenNotSaving()
     {
         // Arrange
@@ -206,7 +217,7 @@ public class ReplaySavingServiceTest
     }
 
     [Test]
-    public void Test_Status_ShouldUseConfiguredDirectory()
+    public void Test_Status_ShouldBeSavingToConfiguredDirectory_WhenCreated()
     {
         // Act
         var status = _service.Status;
@@ -214,7 +225,7 @@ public class ReplaySavingServiceTest
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(status.IsSaving, Is.False);
+            Assert.That(status.IsSaving, Is.True);
             Assert.That(status.Directory, Is.EqualTo(Path.GetFullPath(_directory)));
         }
     }

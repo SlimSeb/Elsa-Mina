@@ -36,7 +36,8 @@ public class ReplaySavingService : IReplaySavingService
     // Replay id -> when the bot asked Showdown to upload it
     private readonly Dictionary<string, DateTimeOffset> _uploadRequests = [];
 
-    private bool _isSaving;
+    // On from the start: the ladder games are what Gladion's analysis and parity checks read
+    private bool _isSaving = true;
     private int _downloadCount;
     private int _savedCount;
     private int _failedCount;
