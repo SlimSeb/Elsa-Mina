@@ -60,6 +60,7 @@ public class BattlesModule : Module
         builder.RegisterCommand<LadderingCommand>();
         builder.RegisterCommand<BattleStrategyCommand>();
         builder.RegisterCommand<SaveReplaysCommand>();
+        builder.RegisterCommand<BattleChatCommand>();
         builder.RegisterCommand<BattleStatusCommand>();
         builder.RegisterCommand<JoinTournamentCommand>();
         builder.RegisterCommand<LeaveTournamentCommand>();

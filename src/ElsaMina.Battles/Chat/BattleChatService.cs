@@ -18,13 +18,25 @@ public class BattleChatService : IBattleChatService
         _randomService = randomService;
     }
 
+    public bool IsEnabled { get; set; }
+
     public string GetStartMessage()
     {
+        if (!IsEnabled)
+        {
+            return null;
+        }
+
         return _randomService.RandomElement(BattleChatPhrases.Start);
     }
 
     public string GetEndMessage(BattleOutcome? outcome)
     {
+        if (!IsEnabled)
+        {
+            return null;
+        }
+
         var phrases = outcome switch
         {
             BattleOutcome.Won => BattleChatPhrases.Won,
@@ -37,7 +49,7 @@ public class BattleChatService : IBattleChatService
 
     public string GetReaction(string[] parts, BattleContext context)
     {
-        if (parts.Length < 2)
+        if (!IsEnabled || parts.Length < 2)
         {
             return null;
         }

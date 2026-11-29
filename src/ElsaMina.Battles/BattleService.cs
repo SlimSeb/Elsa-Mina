@@ -39,6 +39,14 @@ public class BattleService : IBattleService
         .OrderBy(context => context.RoomId, StringComparer.Ordinal)
         .ToList();
 
+    private void SayIfNotEmpty(string roomId, string message)
+    {
+        if (!string.IsNullOrEmpty(message))
+        {
+            _bot.Say(roomId, message);
+        }
+    }
+
     public async Task HandleMessageAsync(string[] parts, string roomId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(roomId) || !roomId.StartsWith("battle-"))
@@ -50,10 +58,7 @@ public class BattleService : IBattleService
         context.Lines.Add(string.Join("|", parts));
         var isApplied = _messageParser.TryApplyMessage(parts, roomId, context, out var result);
         var reaction = _battleChatService.GetReaction(parts, context);
-        if (!string.IsNullOrEmpty(reaction))
-        {
-            _bot.Say(roomId, reaction);
-        }
+        SayIfNotEmpty(roomId, reaction);
 
         if (!isApplied)
         {
@@ -63,7 +68,7 @@ public class BattleService : IBattleService
         if (result.Type == BattleMessageType.BattleStarted && !context.HasAnnouncedStart)
         {
             _bot.Say(roomId, "/timer on");
-            _bot.Say(roomId, _battleChatService.GetStartMessage());
+            SayIfNotEmpty(roomId, _battleChatService.GetStartMessage());
             context.HasAnnouncedStart = true;
             _battleResultsService.OnBattleStarted(context);
         }
@@ -75,7 +80,7 @@ public class BattleService : IBattleService
             var outcome = _battleResultsService.GetOutcome(result);
             if (!context.HasAnnouncedEnd)
             {
-                _bot.Say(roomId, _battleChatService.GetEndMessage(outcome));
+                SayIfNotEmpty(roomId, _battleChatService.GetEndMessage(outcome));
                 context.HasAnnouncedEnd = true;
             }
 

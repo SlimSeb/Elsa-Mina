@@ -8,6 +8,11 @@ namespace ElsaMina.Battles.Chat;
 /// </summary>
 public interface IBattleChatService
 {
+    /// <summary>
+    /// Whether the bot talks in battles. Off by default: every method below then returns null.
+    /// </summary>
+    bool IsEnabled { get; set; }
+
     string GetStartMessage();
 
     /// <param name="outcome">Null when the server did not name the winner.</param>
