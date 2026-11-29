@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="490" viewBox="0 0 1120 490">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><linearGradient id="value" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ff8182"/><stop offset="0.5" stop-color="#d1d9e0"/><stop offset="1" stop-color="#4ac26b"/></linearGradient></defs>
+<rect width="1120" height="490" rx="14" fill="#ffffff"/>
+<text x="30" y="48" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#1f2328" text-anchor="start">Gladion v1.1, the simple view</text>
+<text x="30" y="74" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">GladionV1_1_22M · a transformer of 21.4M parameters · one forward pass per decision</text>
+<rect x="30" y="104" width="270" height="290" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="46" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">What the bot sees</text>
+<text x="46" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Our 6 Pokémon, and theirs as far</text>
+<text x="46" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">as they are revealed</text>
+<text x="46" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">HP, status, boosts, types, moves</text>
+<text x="46" y="224" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Weather, terrain, hazards, screens</text>
+<text x="46" y="246" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">What happened last turn</text>
+<rect x="46" y="338" width="238" height="40" rx="6" fill="#fff8c5" stroke="#d4a72c" stroke-width="1.2"/>
+<text x="58" y="354" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">Guesses of their hidden sets</text>
+<text x="58" y="370" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">from gen 9 random battle sets</text>
+<rect x="350" y="104" width="230" height="290" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="366" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Embedding</text>
+<text x="366" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Turns each part into a</text>
+<text x="366" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">vector of 512 numbers</text>
+<text x="366" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start">15 tokens</text>
+<rect x="368" y="240" width="11" height="12" rx="2" fill="#fbefff" stroke="#c297ff" stroke-width="1"/>
+<rect x="381" y="240" width="11" height="12" rx="2" fill="#fbefff" stroke="#c297ff" stroke-width="1"/>
+<rect x="394" y="240" width="11" height="12" rx="2" fill="#eaeef2" stroke="#afb8c1" stroke-width="1"/>
+<rect x="407" y="240" width="11" height="12" rx="2" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="420" y="240" width="11" height="12" rx="2" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="433" y="240" width="11" height="12" rx="2" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="446" y="240" width="11" height="12" rx="2" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="459" y="240" width="11" height="12" rx="2" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="472" y="240" width="11" height="12" rx="2" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="485" y="240" width="11" height="12" rx="2" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="498" y="240" width="11" height="12" rx="2" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="511" y="240" width="11" height="12" rx="2" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="524" y="240" width="11" height="12" rx="2" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="537" y="240" width="11" height="12" rx="2" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="550" y="240" width="11" height="12" rx="2" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<text x="366" y="274" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">actor, critic, field,</text>
+<text x="366" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">our 6 and their 6 Pokémon</text>
+<text x="366" y="330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Names (species, items, abilities,</text>
+<text x="366" y="346" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">moves) are looked up in tables</text>
+<text x="366" y="362" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">learned with the rest</text>
+<rect x="630" y="104" width="230" height="290" rx="8" fill="#fbefff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="646" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Transformer</text>
+<text x="646" y="158" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">At each layer, every token reads</text>
+<text x="646" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">the others, so each Pokémon's</text>
+<text x="646" y="194" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">vector takes in the whole</text>
+<text x="646" y="212" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">position</text>
+<rect x="655" y="262" width="180" height="16" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="745" y="274" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#1f2328" text-anchor="middle">layer 1</text>
+<rect x="655" y="284" width="180" height="16" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="745" y="296" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#1f2328" text-anchor="middle">layer 2</text>
+<rect x="655" y="306" width="180" height="16" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="745" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#1f2328" text-anchor="middle">layer 3</text>
+<rect x="655" y="328" width="180" height="16" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="745" y="340" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#1f2328" text-anchor="middle">layer 4</text>
+<rect x="655" y="350" width="180" height="16" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="745" y="362" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#1f2328" text-anchor="middle">layer 5</text>
+<rect x="890" y="104" width="200" height="150" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="906" y="130" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Policy</text>
+<text x="906" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">A probability for each</text>
+<text x="906" y="170" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">of the 14 actions:</text>
+<rect x="906" y="184" width="10" height="12" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<rect x="918" y="184" width="10" height="12" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<rect x="930" y="184" width="10" height="12" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<rect x="942" y="184" width="10" height="12" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<rect x="954" y="184" width="10" height="12" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<rect x="966" y="184" width="10" height="12" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<rect x="978" y="184" width="10" height="12" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<rect x="990" y="184" width="10" height="12" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<rect x="1002" y="184" width="10" height="12" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<rect x="1014" y="184" width="10" height="12" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<rect x="1026" y="184" width="10" height="12" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<rect x="1038" y="184" width="10" height="12" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<rect x="1050" y="184" width="10" height="12" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<rect x="1062" y="184" width="10" height="12" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="906" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">6 switches, 4 moves,</text>
+<text x="906" y="234" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">4 moves with tera</text>
+<rect x="890" y="274" width="200" height="120" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="906" y="300" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Value</text>
+<text x="906" y="322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">How well the battle is</text>
+<text x="906" y="340" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">going for us</text>
+<rect x="906" y="354" width="168" height="8" rx="4" fill="url(#value)"/>
+<text x="906" y="380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#59636e" text-anchor="start">losing</text>
+<text x="1074" y="380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#59636e" text-anchor="end">winning</text>
+<polyline points="300,249 348,249" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="580,249 628,249" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="860,249 875,249 875,179 888,179" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="860,249 875,249 875,334 888,334" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="30" y="414" width="1060" height="56" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="46" y="437" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">In ElsaMina, the guard vetoes moves sure to be wasted, then the search tries the policy's 3 likeliest actions one turn ahead</text>
+<text x="46" y="457" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">on Showdown's simulator and plays the one the value scores best against the opponent's replies. Trained on 454k human battles.</text>
+</svg>
