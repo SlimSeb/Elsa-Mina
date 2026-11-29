@@ -27,8 +27,32 @@ public class BattleChatServiceTest
         _randomService.RandomElement(Arg.Any<IEnumerable<string>>())
             .Returns(callInfo => callInfo.ArgAt<IEnumerable<string>>(0).Last());
         _randomService.NextDouble().Returns(ALWAYS_REACT);
-        _battleChatService = new BattleChatService(_randomService);
+        _battleChatService = new BattleChatService(_randomService) { IsEnabled = true };
         _context = new BattleContext(ROOM_ID) { SideId = "p1" };
+    }
+
+    [Test]
+    public void Test_IsEnabled_ShouldBeFalse_WhenServiceIsCreated()
+    {
+        Assert.That(new BattleChatService(_randomService).IsEnabled, Is.False);
+    }
+
+    [Test]
+    public void Test_GetMessages_ShouldReturnNull_WhenDisabled()
+    {
+        // Arrange
+        _battleChatService.IsEnabled = false;
+
+        // Act
+        var reaction = _battleChatService.GetReaction(["", "-crit", "p2a: Garchomp"], _context);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_battleChatService.GetStartMessage(), Is.Null);
+            Assert.That(_battleChatService.GetEndMessage(BattleOutcome.Won), Is.Null);
+            Assert.That(reaction, Is.Null);
+        }
     }
 
     [Test]
