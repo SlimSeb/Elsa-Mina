@@ -1,7 +1,22 @@
-# Gladion on the Ubuntu machines
+# Gladion on the Mac and the Ubuntu machines
 
-The README's pipeline on the two Ubuntu machines: the replay server (it collects the human replays and
-builds the dataset) and the GPU box (Radeon RX 6600 XT, 8 GB, PyTorch for ROCm; it trains).
+The README's pipeline on three machines: the Mac (the dev machine), and two Ubuntu machines, the replay
+server (it collects the human replays and builds the dataset) and the GPU box (Radeon RX 6600 XT, 8 GB,
+PyTorch for ROCm; it trains). [vastai.md](vastai.md) trains on a rented GPU instead.
+
+## The Mac
+
+The dev machine (16 GB), where checkpoints come back to be released. It trains on the CPU only (no MPS),
+so real training runs on the GPU box or a rented GPU.
+
+- Keep data jobs to about 3 processes (`human_data.py --processes 3`), and check one worker's memory
+  (`ps -o rss`) once a job runs before adding more.
+- Wrap a long queue in one `caffeinate -is bash -c '...'` spanning all of it, on AC with the lid open: one
+  `caffeinate` per step leaves gaps in which the laptop sleeps.
+- Measured there: its 9,368 replays re-simulated in 90 s with 6 workers (6 server versions), and their
+  dataset (9.4k battles) built in about 6 minutes with 3 processes.
+
+## The Ubuntu machines
 
 - Long queues run in a `tmux` session (they stay blocking foreground commands, and survive SSH
   disconnects), under `systemd-inhibit --what=idle:sleep --who=gladion --why=... bash -c '...'` so the
@@ -61,13 +76,30 @@ needs between machines with `rsync -a`.
 
 ## 1. The dataset, on the replay server
 
-The collector runs there (`collect_replays.py`, see the README). Re-simulation builds one Showdown
-checkout per server version under `showdown-versions/` (git, npm and Node needed, ~40 s for the first,
-a few seconds for each next one). The Mac's replays (Oct 30 to Nov 12) go into their own folder, not
-into the server's `replays/human/gen9randombattle`: the Mac's `state.json` would replace the running
-collector's cursors. Ids both machines have are counted once. The server skipped the Mac's span, and
-`GladionV1_22M`'s dataset was built without the Mac's folder, so those 9.4k battles are missing from it.
-Add the folder to the next build.
+The collector runs there (`collect_replays.py`, see [data.md](data.md#collecting-replays)). Re-simulation
+builds one Showdown checkout per server version under `showdown-versions/` (git, npm and Node needed, ~40 s
+for the first, a few seconds for each next one). The Mac's replays (Oct 30 to Nov 12) go into their own
+folder, not into the server's `replays/human/gen9randombattle`: the Mac's `state.json` would replace the
+running collector's cursors. Ids both machines have are counted once.
+
+What each machine collected (every replay rated 1500+ in the span):
+
+| Machine | Folders | Replays | Span (UTC) |
+|---|---|---|---|
+| Mac | `replays/human/gen9randombattle`, `replays/human/gen9randombattle-first-step-zipped` | 9,368 | 2026-10-30 13:08:14 to 2026-11-12 21:59:58 |
+| Replay server | `replays/human/gen9randombattle` | 104,225 | Jul 30 to Nov 15 |
+| Replay server | `replays/human/gen9randombattle-new` (collected with `--skip-from` the first folder) | 156,747 | |
+
+- The server's two folders together hold 2026-02-14 11:34:23 to 2026-11-19 17:48:21, except the Mac's span,
+  which it skipped with `--backfill-from "2026-10-30 13:08:14" --head-from "2026-11-12 21:59:58"`. Copied to
+  the GPU box, they are the 258k battles of `data/human-v21b`, `GladionV1_22M`'s dataset.
+- The Mac's replays were never added to that dataset: they are on the server as `replays/human-mac/` (copied
+  below). Add the folder to the next build.
+- A new round goes on from those edges, into a new folder (a dataset build in progress refuses a folder
+  whose files change): `--head-from "2026-11-19 17:48:21" --backfill-from "2026-02-14 11:34:23"`, with one
+  `--skip-from` per folder already collected.
+
+[results.md](results.md#datasets) lists the datasets built from them.
 
 ```bash
 # From the Mac, once
@@ -87,9 +119,11 @@ python human_data.py replays/human/gen9randombattle replays/human-mac \
 ```
 
 - `resim.py check` prints the drop rate per server version (the Mac's 9.4k: 0% on all 6). A version
-  that fails to build is listed in `showdown-versions/failed.json`, and its battles are dropped.
+  that fails to build is listed in `showdown-versions/failed.json`, and its battles are dropped. The
+  server's first 104,225 replays (29 versions) took 635 s with 8 workers on the GPU box.
 - `human_data.py` refuses to overwrite a dataset: give each build its own `--out`. Stopped, it resumes
-  when run again with the same command line. Expect about 170 bytes a decision on disk.
+  when run again with the same command line. Expect about 170 bytes a decision on disk. On the GPU box a
+  build does about 18 chunks (1,800 battles) a minute with 4 processes.
 - To train on the GPU box: `rsync -a data/human-v21-<date> gpu-box:Elsa-Mina/tools/gladion/data/`.
 
 ## 2. Training, on the GPU box
@@ -129,18 +163,19 @@ python train.py eval --ckpt checkpoints/$R/awbc-large/offline.pt --vs-ckpt $M/Gl
 - `--epochs 6` is what trained `GladionV1_22M` on 258k battles: its best epoch was the 5th. The LR
   schedule spans the epochs asked for, so asking for more than early stopping will allow wastes the
   end of the schedule. BC only serves as the comparison: drop its line to halve the time.
-- An epoch takes about 12 minutes per million training states (2 h 40 min for 258k battles), and the
-  log prints nothing between epoch lines. To stop, press Ctrl-C about 30 s after an `epoch N/6` line.
+- `large` trains at about 12 minutes per million training states: 48 min a BC epoch on `human-v21`
+  (5.29M states), about 65 min an AWBC epoch there (its ordered pass comes on top; the first, plain BC, is
+  shorter), 2 h 40 min an AWBC epoch on `human-v21b` (258k battles). The log prints nothing between epoch
+  lines. To stop, press Ctrl-C about 30 s after an `epoch N/6` line.
 - If a run stops, continue it with `python train.py offline --resume checkpoints/$R/<run>/offline_last.pt --data $D`.
   On a finished run it only recomputes the test metrics, so the same queue can be rerun with each
   `offline` line replaced by its `--resume` once `offline_last.pt` exists.
 - The 22M memorizes one-hot labels: watch the validation NLL (`runs/<run>/train.log`); `--dropout 0.1`
   is an option for a new model. `--size wide-medium` (4.4M) trains much faster for quick comparisons.
-- `--minibatch` 512 takes about 3.2 GiB with the desktop. Each epoch's log line gives what the run held
-  at most (`MiB GPU`).
+- `large` was sized for the 6600 XT's 8 GB: `--minibatch` 512 takes about 3.2 GiB with the desktop. Each
+  epoch's log line gives what the run held at most (`MiB GPU`).
 - `--amp bf16` is for NVIDIA tensor cores (Ampere or newer). The 6600 XT has no matrix cores: time an
   epoch both ways before using it there.
-- If a run stops, continue it with `python train.py offline --resume checkpoints/v3/<run>/offline_last.pt --data $D`.
 
 ## Back to the dev machine
 
@@ -153,6 +188,6 @@ scp gpu-box:Elsa-Mina/tools/gladion/checkpoints/$R/awbc-large/offline.pt checkpo
 rsync -a gpu-box:Elsa-Mina/tools/gladion/runs/$R runs/
 ```
 
-Then release it as the README says ([Replacing a released model](../README.md#replacing-a-released-model)
-keeps the name `GladionV1_22M`, [Releasing a new model N_SIZE](../README.md#releasing-a-new-model-n_size)
+Then release it as [elsamina.md](elsamina.md) says ([Replacing a released model](elsamina.md#replacing-a-released-model)
+keeps a released model's name, [Releasing a new model N_SIZE](elsamina.md#releasing-a-new-model-n_size)
 adds one next to it).
