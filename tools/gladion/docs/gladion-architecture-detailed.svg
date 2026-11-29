@@ -1,0 +1,428 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="1120" viewBox="0 0 1180 1120">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><linearGradient id="value" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ff8182"/><stop offset="0.5" stop-color="#d1d9e0"/><stop offset="1" stop-color="#4ac26b"/></linearGradient></defs>
+<rect width="1180" height="1120" rx="14" fill="#ffffff"/>
+<text x="30" y="48" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#1f2328" text-anchor="start">Gladion v1.1, tokens and heads</text>
+<text x="30" y="74" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">GladionV1_1_22M · d_model 512 · 5 layers · 8 attention heads · 21.4M parameters exported</text>
+<rect x="30" y="89" width="13" height="13" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="49" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">what the bot sees</text>
+<rect x="177.2" y="89" width="13" height="13" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1.2"/>
+<text x="196.2" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">guessed from random battle sets</text>
+<rect x="416.8" y="89" width="13" height="13" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="435.8" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">embeddings and input MLPs</text>
+<rect x="616.8" y="89" width="13" height="13" rx="3" fill="#fbefff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="635.8" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">tokens and transformer</text>
+<rect x="797.0" y="89" width="13" height="13" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="816.0" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">what ElsaMina plays with</text>
+<rect x="990.4" y="89" width="13" height="13" rx="3" fill="#fff1e5" stroke="#fb8f44" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="1009.4" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">training only</text>
+<rect x="30" y="118" width="260" height="140" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="46" y="144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Field &amp; history</text>
+<text x="46" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">weather, terrain, hazards, screens,</text>
+<text x="46" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">turn, tera used, Pokémon left</text>
+<text x="46" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">last move of each active Pokémon</text>
+<text x="46" y="220" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">switches, protect counters</text>
+<text x="46" y="238" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">turns on the field</text>
+<rect x="310" y="118" width="260" height="140" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="326" y="144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Moves</text>
+<text x="326" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">4 per Pokémon, for all 12</text>
+<text x="326" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">power, accuracy, PP, type,</text>
+<text x="326" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">category, effectiveness</text>
+<text x="326" y="220" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">immunities and earlier failures</text>
+<rect x="590" y="118" width="300" height="140" rx="8" fill="#fff8c5" stroke="#d4a72c" stroke-width="1.2"/>
+<text x="606" y="144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Set priors</text>
+<text x="606" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">their 6, from gen 9 random battle sets</text>
+<text x="606" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">8 likeliest moves not revealed yet</text>
+<text x="606" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">ability and item weights</text>
+<text x="606" y="220" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">tera type weights</text>
+<text x="606" y="238" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Choice item possible</text>
+<rect x="910" y="118" width="240" height="140" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="926" y="144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Pokémon</text>
+<text x="926" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">our 6, then their 6</text>
+<text x="926" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">species, item, ability</text>
+<text x="926" y="202" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">HP, status, boosts, types,</text>
+<text x="926" y="220" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">tera, base stats, level,</text>
+<text x="926" y="238" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">volatile effects</text>
+<rect x="30" y="300" width="260" height="62" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="46" y="326" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Field MLP</text>
+<text x="46" y="346" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">→ 1 field token</text>
+<rect x="310" y="300" width="450" height="62" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="326" y="326" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Move MLP</text>
+<text x="326" y="346" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">each known move, and each candidate move → a vector of 512</text>
+<circle cx="744" cy="316" r="10" fill="#ffffff" stroke="#1f2328" stroke-width="1.2"/>
+<text x="744" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1f2328" text-anchor="middle">M</text>
+<rect x="310" y="404" width="840" height="66" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="326" y="430" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Pokémon MLP</text>
+<text x="326" y="448" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">species, item, ability embeddings, features, and the mean and max of its move vectors;</text>
+<text x="326" y="464" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">theirs add their set priors → 12 Pokémon tokens, plus an ours / theirs embedding</text>
+<polyline points="160,258 160,298" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="440,258 440,298" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="448" y="284" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">moves</text>
+<polyline points="680,258 680,298" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="688" y="284" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">candidate moves</text>
+<polyline points="535,362 535,402" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="543" y="388" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">mean &amp; max per Pokémon</text>
+<polyline points="840,258 840,402" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="848" y="336" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">priors</text>
+<polyline points="1030,258 1030,402" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="1022" y="328" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end">species, item,</text>
+<text x="1022" y="344" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end">ability, features</text>
+<rect x="113" y="530" width="58" height="40" rx="6" fill="#fbefff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="142.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">actor</text>
+<rect x="177" y="530" width="58" height="40" rx="6" fill="#fbefff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="206.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">critic</text>
+<rect x="241" y="530" width="58" height="40" rx="6" fill="#eaeef2" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="270.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">field</text>
+<rect x="305" y="530" width="58" height="40" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="334.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">1</text>
+<rect x="369" y="530" width="58" height="40" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="398.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">2</text>
+<rect x="433" y="530" width="58" height="40" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="462.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">3</text>
+<rect x="497" y="530" width="58" height="40" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="526.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">4</text>
+<rect x="561" y="530" width="58" height="40" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="590.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">5</text>
+<rect x="625" y="530" width="58" height="40" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="654.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">6</text>
+<rect x="689" y="530" width="58" height="40" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="718.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">1</text>
+<rect x="753" y="530" width="58" height="40" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="782.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">2</text>
+<rect x="817" y="530" width="58" height="40" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="846.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">3</text>
+<rect x="881" y="530" width="58" height="40" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="910.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">4</text>
+<rect x="945" y="530" width="58" height="40" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="974.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">5</text>
+<rect x="1009" y="530" width="58" height="40" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="1038.0" y="554.55" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">6</text>
+<text x="174" y="522" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#59636e" text-anchor="middle">learned</text>
+<text x="494" y="590" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">our 6 Pokémon</text>
+<text x="878" y="590" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">their 6 Pokémon</text>
+<text x="1080" y="555" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">15 × 512</text>
+<polyline points="270,362 270,528" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="686,470 686,514" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="305,524 305,516 1067,516 1067,524" fill="none" stroke="#8c959f" stroke-width="1.5"/>
+<polyline points="590,600 590,620" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="30" y="622" width="1120" height="168" rx="8" fill="#fbefff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="46" y="648" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Transformer</text>
+<text x="50" y="670" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">5 layers · d_model 512 · 8 attention heads · 15.8M parameters</text>
+<rect x="50" y="690" width="240" height="50" rx="6" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="66" y="711" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start">Attention</text>
+<text x="66" y="729" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">each token reads the others</text>
+<rect x="310" y="690" width="240" height="50" rx="6" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="326" y="711" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start">Feed-forward</text>
+<text x="326" y="729" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">512 → 2048 → 512, per token</text>
+<polyline points="290,715 308,715" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="568" y="724" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1f2328" text-anchor="start">× 5</text>
+<text x="50" y="766" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">LayerNorm before each, a residual connection around each</text>
+<text x="950" y="694" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="end">Attention mask (row reads column):</text>
+<text x="950" y="712" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">the field and the 12 Pokémon read each other;</text>
+<text x="950" y="730" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">actor and critic read them, not each other</text>
+<rect x="1000" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="632" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="632" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="642" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="642" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="652" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="652" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="652" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="662" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="662" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="662" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="672" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="672" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="672" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="682" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="682" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="682" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="692" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="692" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="692" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="702" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="702" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="702" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="712" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="712" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="712" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="722" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="722" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="722" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="732" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="732" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="732" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="742" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="742" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="742" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="752" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="752" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="752" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="762" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="762" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="762" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1000" y="772" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1010" y="772" width="10" height="10" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1020" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1030" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1040" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1050" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1060" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1070" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1080" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1090" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1100" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1110" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1120" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1130" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1140" y="772" width="10" height="10" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<line x1="1020" y1="632" x2="1020" y2="782" stroke="#c297ff" stroke-width="1.2"/>
+<line x1="1000" y1="652" x2="1150" y2="652" stroke="#c297ff" stroke-width="1.2"/>
+<line x1="1030" y1="632" x2="1030" y2="782" stroke="#c297ff" stroke-width="1.2"/>
+<line x1="1000" y1="662" x2="1150" y2="662" stroke="#c297ff" stroke-width="1.2"/>
+<line x1="1090" y1="632" x2="1090" y2="782" stroke="#c297ff" stroke-width="1.2"/>
+<line x1="1000" y1="722" x2="1150" y2="722" stroke="#c297ff" stroke-width="1.2"/>
+<text x="994" y="640.15" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#59636e" text-anchor="end">actor</text>
+<text x="994" y="650.15" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#59636e" text-anchor="end">critic</text>
+<text x="994" y="660.15" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#59636e" text-anchor="end">field</text>
+<text x="994" y="695.15" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#59636e" text-anchor="end">ours</text>
+<text x="994" y="755.15" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" font-weight="400" fill="#59636e" text-anchor="end">theirs</text>
+<polyline points="165,790 165,830" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="173" y="814" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">critic</text>
+<polyline points="465,790 465,830" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="473" y="814" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">final tokens</text>
+<polyline points="750,790 750,830" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="758" y="814" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">actor, our 6</text>
+<polyline points="1020,790 1020,830" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="1028" y="814" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">actor, active</text>
+<rect x="30" y="832" width="270" height="120" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="46" y="858" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Value head</text>
+<text x="46" y="878" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">critic token</text>
+<text x="46" y="894" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">→ 51 bins over [−1.6, 1.6]</text>
+<text x="46" y="910" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">→ the expected return</text>
+<rect x="320" y="832" width="290" height="120" rx="8" fill="#fff1e5" stroke="#fb8f44" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="336" y="858" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Opponent heads</text>
+<text x="336" y="878" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">training only, not exported</text>
+<text x="336" y="894" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">their choice and tera,</text>
+<text x="336" y="910" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">their real items, abilities,</text>
+<text x="336" y="926" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">tera types and moves</text>
+<rect x="630" y="832" width="240" height="120" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="646" y="858" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Switch head</text>
+<text x="646" y="878" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">actor + each of our</text>
+<text x="646" y="894" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">6 Pokémon tokens</text>
+<text x="646" y="910" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">→ 6 switch scores</text>
+<rect x="890" y="832" width="260" height="120" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="906" y="858" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Move head</text>
+<text x="906" y="878" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">actor + the active Pokémon</text>
+<text x="906" y="894" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">+ each of its 4 move vectors</text>
+<text x="906" y="910" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">→ 4 move + 4 tera scores</text>
+<circle cx="1134" cy="848" r="10" fill="#ffffff" stroke="#1f2328" stroke-width="1.2"/>
+<text x="1134" y="852" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1f2328" text-anchor="middle">M</text>
+<polyline points="165,952 165,990" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="30" y="992" width="270" height="60" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="46" y="1016" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start">value</text>
+<text x="46" y="1036" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">a scalar: the expected return</text>
+<polyline points="750,952 750,990" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1020,952 1020,990" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="630" y="992" width="520" height="60" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="646" y="1012" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="start">logits: 14 actions, masked to the legal ones</text>
+<rect x="652" y="1020" width="30" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="667.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S1</text>
+<rect x="686" y="1020" width="30" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="701.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S2</text>
+<rect x="720" y="1020" width="30" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="735.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S3</text>
+<rect x="754" y="1020" width="30" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="769.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S4</text>
+<rect x="788" y="1020" width="30" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="803.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S5</text>
+<rect x="822" y="1020" width="30" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="837.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S6</text>
+<rect x="856" y="1020" width="30" height="24" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<text x="871.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">M1</text>
+<rect x="890" y="1020" width="30" height="24" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<text x="905.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">M2</text>
+<rect x="924" y="1020" width="30" height="24" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<text x="939.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">M3</text>
+<rect x="958" y="1020" width="30" height="24" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<text x="973.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">M4</text>
+<rect x="992" y="1020" width="30" height="24" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="1007.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">T1</text>
+<rect x="1026" y="1020" width="30" height="24" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="1041.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">T2</text>
+<rect x="1060" y="1020" width="30" height="24" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="1075.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">T3</text>
+<rect x="1094" y="1020" width="30" height="24" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="1109.0" y="1035.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">T4</text>
+<text x="30" y="1082" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">21.4M parameters exported: embeddings 0.2M, input MLPs 3.9M, transformer 15.8M, heads 1.6M. The opponent heads add 4.6M in training.</text>
+<text x="30" y="1102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">S = switch, M = move, T = tera + move. M (circled): the move head reads the active Pokémon's 4 move vectors straight from the move MLP.</text>
+</svg>

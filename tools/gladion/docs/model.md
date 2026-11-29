@@ -80,6 +80,24 @@ data.
 
 ## The network
 
+Three diagrams of `GladionV1_1_22M`, from the simplest to every layer. `make_diagrams.py` in this folder
+draws them (`python3 docs/make_diagrams.py` from `tools/gladion`, standard library only): update its numbers
+when the released model changes.
+
+**The simple view**: what goes in, what comes out.
+
+![Gladion v1.1, the simple view](gladion-architecture-simple.svg)
+
+**Tokens and heads**: how the inputs become 15 tokens, what the transformer does with them, and the heads
+that read its output.
+
+![Gladion v1.1, tokens and heads](gladion-architecture-detailed.svg)
+
+**The complete network**: every ONNX input, layer size and parameter count, the training losses, and how
+ElsaMina plays it.
+
+![Gladion v1.1, the complete network](gladion-architecture-complete.svg)
+
 `model.py`: tokens `[actor, critic, field, 6 ours, 6 theirs]`. State tokens attend to each other, actor and
 critic to the state and themselves. With V2, each opponent's candidate moves go through the move MLP (with
 a known/candidate flag and their fraction), and their fraction-weighted mean, the ability and item prior

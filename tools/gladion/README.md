@@ -81,7 +81,8 @@ analysis. The re-simulation tests skip without the Showdown version they need, t
 ## Docs
 
 - [docs/data.md](docs/data.md): collecting replays, re-simulating them, building the dataset.
-- [docs/model.md](docs/model.md): the observation, the network and its sizes, the export contract, offline training.
+- [docs/model.md](docs/model.md): the observation, the network (three diagrams of it, from simple to complete) and its sizes,
+  the export contract, offline training.
 - [docs/evaluation.md](docs/evaluation.md): measuring models on human test battles and in games, Elo, the search.
 - [docs/elsamina.md](docs/elsamina.md): the C# port and its parity rules, the guard, the search, releasing, the tools.
 - [docs/results.md](docs/results.md): the lab notebook: every measurement, the datasets, the minipoke-to-Gladion history.

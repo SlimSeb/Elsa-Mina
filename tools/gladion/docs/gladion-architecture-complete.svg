@@ -1,0 +1,590 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1880" viewBox="0 0 1400 1880">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><linearGradient id="value" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ff8182"/><stop offset="0.5" stop-color="#d1d9e0"/><stop offset="1" stop-color="#4ac26b"/></linearGradient></defs>
+<rect width="1400" height="1880" rx="14" fill="#ffffff"/>
+<text x="30" y="48" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#1f2328" text-anchor="start">Gladion v1.1, the complete network</text>
+<text x="30" y="74" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">GladionV1_1_22M (gladionv1.1-22m) · preset large, V2.1 observation, meanmax move pooling · 21,446,262 parameters exported, 26,053,007 in training</text>
+<rect x="30" y="89" width="13" height="13" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="49" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">what the bot sees</text>
+<rect x="177.2" y="89" width="13" height="13" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1.2"/>
+<text x="196.2" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">guessed from random battle sets</text>
+<rect x="416.8" y="89" width="13" height="13" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="435.8" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">embeddings and input MLPs</text>
+<rect x="616.8" y="89" width="13" height="13" rx="3" fill="#fbefff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="635.8" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">tokens and transformer</text>
+<rect x="797.0" y="89" width="13" height="13" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="816.0" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">what ElsaMina plays with</text>
+<rect x="990.4" y="89" width="13" height="13" rx="3" fill="#fff1e5" stroke="#fb8f44" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="1009.4" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">training only</text>
+<circle cx="1120.2" cy="95" r="10" fill="#ffffff" stroke="#1f2328" stroke-width="1.2"/>
+<text x="1120.2" y="99" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1f2328" text-anchor="middle">M</text>
+<text x="1136.2" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">move vectors, skipping the transformer</text>
+<text x="30" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#59636e" text-anchor="start" letter-spacing="1.2">INPUTS · ENCODER_V2.PY · THE 15 ONNX INPUTS (BATCH DIMENSION LEFT OUT)</text>
+<rect x="30" y="158" width="300" height="322" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="46" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Field &amp; history</text>
+<text x="46" y="203" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">the field token</text>
+<text x="46" y="230" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">field</text>
+<text x="314" y="230" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[81]</text>
+<text x="46" y="247" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">weather, terrain, both sides' conditions,</text>
+<text x="46" y="263" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">turn, tera flags, forced switch,</text>
+<text x="46" y="279" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">trapped, Pokémon alive, revealed</text>
+<text x="46" y="305" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">hist_ids</text>
+<text x="314" y="305" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[2]</text>
+<text x="46" y="322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">last move of our active, of theirs</text>
+<text x="46" y="348" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">hist_feats</text>
+<text x="314" y="348" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[8]</text>
+<text x="46" y="365" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">turns since each active came in,</text>
+<text x="46" y="381" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">switched by choice last turn, protect</text>
+<text x="46" y="397" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">counters, same move twice (+ Choice)</text>
+<text x="46" y="423" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">mask</text>
+<text x="314" y="423" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[14]</text>
+<text x="46" y="440" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">legal actions, applied to the logits</text>
+<rect x="350" y="158" width="330" height="322" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="366" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Moves</text>
+<text x="366" y="203" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">4 per Pokémon, for all 12</text>
+<text x="366" y="230" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">move_ids</text>
+<text x="664" y="230" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[12, 4]</text>
+<text x="366" y="247" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">move vocabulary ids (PAD: no move)</text>
+<text x="366" y="273" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">move_feats</text>
+<text x="664" y="273" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[12, 4, 39]</text>
+<text x="366" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">present, base power, accuracy, PP,</text>
+<text x="366" y="306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">priority, category (3), type (20),</text>
+<text x="366" y="322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">effectiveness vs their active, immune,</text>
+<text x="366" y="338" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">STAB, 8 flags (heal, drain, recoil,</text>
+<text x="366" y="354" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">protect, pivot, hazard, status, phaze)</text>
+<text x="366" y="380" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">effect_feats</text>
+<text x="664" y="380" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[12, 4, 6]</text>
+<text x="366" y="397" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">against their active: no effect, ability</text>
+<text x="366" y="413" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">blocks, status fails, immune before,</text>
+<text x="366" y="429" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">failed last time, failed twice</text>
+<rect x="700" y="158" width="330" height="322" rx="8" fill="#fff8c5" stroke="#d4a72c" stroke-width="1.2"/>
+<text x="716" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Set priors</text>
+<text x="716" y="203" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">their 6 · gen 9 random battle sets</text>
+<text x="716" y="230" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">cand_ids</text>
+<text x="1014" y="230" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[6, 8]</text>
+<text x="716" y="247" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">8 likeliest moves not revealed yet</text>
+<text x="716" y="273" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">cand_feats</text>
+<text x="1014" y="273" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[6, 8, 40]</text>
+<text x="716" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">the 39 move features + the share of</text>
+<text x="716" y="306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">consistent sets having the move</text>
+<text x="716" y="332" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">cand_effect_feats</text>
+<text x="1014" y="332" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[6, 8, 6]</text>
+<text x="716" y="349" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">the same effects, against our active</text>
+<text x="716" y="375" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">prior_ids, prior_w</text>
+<text x="1014" y="375" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[6, 2, 4]</text>
+<text x="716" y="392" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">4 abilities and 4 items, with weights</text>
+<text x="716" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">prior_feats</text>
+<text x="1014" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[6, 24]</text>
+<text x="716" y="435" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">tera type weights (20), has sets, sets</text>
+<text x="716" y="451" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">left, fallback, Choice item possible</text>
+<rect x="1050" y="158" width="320" height="322" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="1066" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Pokémon</text>
+<text x="1066" y="203" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">12 slots: our 6, then their 6</text>
+<text x="1066" y="230" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">mon_ids</text>
+<text x="1354" y="230" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[12, 3]</text>
+<text x="1066" y="247" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">species, item (1,024 hash buckets), ability</text>
+<text x="1066" y="273" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="600" fill="#1f2328" text-anchor="start">mon_feats</text>
+<text x="1354" y="273" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">[12, 84]</text>
+<text x="1066" y="290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">present, placeholder, mine, active,</text>
+<text x="1066" y="306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">fainted, HP, status (7), boosts (7),</text>
+<text x="1066" y="322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">types (20), tera type (20), terastallized,</text>
+<text x="1066" y="338" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">base stats (6), level, item and ability</text>
+<text x="1066" y="354" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">known, volatiles (10), recharge, first</text>
+<text x="1066" y="370" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">turn, charging, known moves / 4</text>
+<text x="30" y="512" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#59636e" text-anchor="start" letter-spacing="1.2">INPUT MLPS · 3,862,016 PARAMETERS</text>
+<polyline points="315,480 315,522" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="515,480 515,522" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="523" y="506" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">moves</text>
+<polyline points="780,480 780,522" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="788" y="506" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">candidates</text>
+<polyline points="960,480 960,522" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="968" y="506" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">priors</text>
+<polyline points="1280,480 1280,682" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="1272" y="506" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end">mon_ids, mon_feats</text>
+<rect x="30" y="524" width="300" height="120" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="46" y="550" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Field MLP</text>
+<text x="314" y="550" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">749,056</text>
+<text x="46" y="570" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">field 81 + last moves 2 × 64</text>
+<text x="46" y="586" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">(move embedding) + hist_feats 8</text>
+<text x="46" y="606" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">217 → 1024 → 512</text>
+<text x="46" y="622" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">GELU between, LayerNorm after</text>
+<rect x="350" y="524" width="530" height="120" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="366" y="550" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Move MLP</text>
+<text x="864" y="550" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">640,512</text>
+<text x="366" y="570" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">shared by every known move (12 × 4) and candidate move (6 × 8)</text>
+<text x="366" y="586" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">move embedding 64 + features 39 + known 1 + share 1 + effects 6 = 111</text>
+<text x="366" y="606" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">111 → 1024 → 512</text>
+<text x="366" y="622" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">zeroed in empty slots → move vectors [12, 4, 512], candidates [6, 8, 512]</text>
+<circle cx="790" cy="541" r="10" fill="#ffffff" stroke="#1f2328" stroke-width="1.2"/>
+<text x="790" y="545" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1f2328" text-anchor="middle">M</text>
+<rect x="900" y="524" width="280" height="120" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="916" y="550" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Prior inputs</text>
+<text x="1164" y="550" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">no weights</text>
+<text x="916" y="570" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">their 6 only:</text>
+<text x="916" y="586" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Σ weight × ability embedding → 64</text>
+<text x="916" y="602" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Σ weight × item embedding → 32</text>
+<text x="916" y="618" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">+ prior_feats 24</text>
+<polyline points="320,644 320,850" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="495,644 495,682" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="1040,644 1040,682" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="30" y="684" width="270" height="120" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="46" y="710" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Embeddings</text>
+<text x="284" y="710" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">217,152</text>
+<text x="46" y="730" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">species 1,602 × 64</text>
+<text x="46" y="746" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">item 1,026 × 32 (hashed)</text>
+<text x="46" y="762" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">ability 322 × 64</text>
+<text x="46" y="778" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">move 956 × 64</text>
+<rect x="350" y="684" width="290" height="120" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="366" y="710" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Move pooling</text>
+<text x="624" y="710" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">meanmax</text>
+<text x="366" y="730" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">each Pokémon: mean and max of the</text>
+<text x="366" y="746" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">vectors of its known moves → 1,024</text>
+<text x="366" y="762" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">(zeros when none is known)</text>
+<text x="366" y="778" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">their 6: candidates' share-weighted</text>
+<text x="366" y="794" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">mean → 512</text>
+<polyline points="640,744 668,744" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="670" y="684" width="700" height="120" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="686" y="710" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Pokémon MLP</text>
+<text x="1354" y="710" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">2,472,448</text>
+<text x="686" y="732" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">species 64 + item 32 + ability 64 + mon_feats 84 + pooled moves 1,024</text>
+<text x="686" y="748" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">+ their 6 only (zeros for ours): candidates 512 + ability prior 64 + item prior 32 + prior_feats 24</text>
+<text x="686" y="768" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">1,900 → 1024 → 512</text>
+<text x="686" y="784" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">GELU between, LayerNorm after, then + a side embedding (ours / theirs, 2 × 512)</text>
+<text x="30" y="838" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#59636e" text-anchor="start" letter-spacing="1.2">TOKENS · 15 × 512</text>
+<polyline points="808,804 808,834" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="380,846 380,836 1236,836 1236,846" fill="none" stroke="#8c959f" stroke-width="1.5"/>
+<text x="232" y="846" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#59636e" text-anchor="middle">learned</text>
+<rect x="164" y="852" width="64" height="48" rx="6" fill="#fbefff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="196.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">actor</text>
+<rect x="236" y="852" width="64" height="48" rx="6" fill="#fbefff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="268.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">critic</text>
+<rect x="308" y="852" width="64" height="48" rx="6" fill="#eaeef2" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="340.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">field</text>
+<rect x="380" y="852" width="64" height="48" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="412.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">1</text>
+<rect x="452" y="852" width="64" height="48" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="484.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">2</text>
+<rect x="524" y="852" width="64" height="48" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="556.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">3</text>
+<rect x="596" y="852" width="64" height="48" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="628.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">4</text>
+<rect x="668" y="852" width="64" height="48" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="700.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">5</text>
+<rect x="740" y="852" width="64" height="48" rx="6" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="772.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">6</text>
+<rect x="812" y="852" width="64" height="48" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="844.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">1</text>
+<rect x="884" y="852" width="64" height="48" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="916.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">2</text>
+<rect x="956" y="852" width="64" height="48" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="988.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">3</text>
+<rect x="1028" y="852" width="64" height="48" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="1060.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">4</text>
+<rect x="1100" y="852" width="64" height="48" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="1132.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">5</text>
+<rect x="1172" y="852" width="64" height="48" rx="6" fill="#ffebe9" stroke="#ff8182" stroke-width="1.2"/>
+<text x="1204.0" y="880.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">6</text>
+<text x="592" y="918" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">our 6 Pokémon</text>
+<text x="1024" y="918" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">their 6 Pokémon</text>
+<text x="30" y="956" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#59636e" text-anchor="start" letter-spacing="1.2">TRANSFORMER · 15,762,944 PARAMETERS</text>
+<polyline points="800,926 800,966" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="30" y="968" width="1340" height="240" rx="8" fill="#fbefff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="46" y="994" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">One layer, × 5</text>
+<text x="52" y="1069" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start">x</text>
+<polyline points="64,1065 78,1065" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="80" y="1040" width="80" height="50" rx="6" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="120" y="1069" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">LayerNorm</text>
+<polyline points="160,1065 178,1065" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="180" y="1040" width="290" height="50" rx="6" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="196" y="1061" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start">Multi-head attention</text>
+<text x="196" y="1079" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">qkv 512 → 1536 · 8 heads × 64 · the mask</text>
+<polyline points="470,1065 488,1065" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="490" y="1040" width="110" height="50" rx="6" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="545" y="1061" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">Linear</text>
+<text x="545" y="1079" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">512 → 512</text>
+<polyline points="600,1065 612,1065" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<circle cx="625" cy="1065" r="11" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="625" y="1070" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">+</text>
+<polyline points="636,1065 658,1065" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="660" y="1040" width="80" height="50" rx="6" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="700" y="1069" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">LayerNorm</text>
+<polyline points="740,1065 758,1065" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="760" y="1040" width="250" height="50" rx="6" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="776" y="1061" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start">Feed-forward</text>
+<text x="776" y="1079" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">512 → 2048, GELU, 2048 → 512</text>
+<polyline points="1010,1065 1022,1065" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<circle cx="1035" cy="1065" r="11" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="1035" y="1070" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">+</text>
+<polyline points="1046,1065 1066,1065" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="1070" y="1069" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start">x</text>
+<polyline points="70,1065 70,1022 625,1022 625,1052" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="646,1065 646,1022 1035,1022 1035,1052" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="50" y="1124" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Pre-LayerNorm blocks: x + Linear(Attention(LN(x))), then x + FFN(LN(x)). 3,152,384 parameters per layer, then a final LayerNorm (1,024).</text>
+<text x="50" y="1144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Attention is PyTorch's scaled_dot_product_attention with a boolean mask, the same in training, on the CPU and in the ONNX export.</text>
+<text x="50" y="1164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">No dropout in the released model. The field and the 12 Pokémon read each other; actor and critic read them and themselves, not each other.</text>
+<text x="1350" y="1000" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="end">Attention mask: row reads column</text>
+<rect x="1170" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1012" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1012" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1024" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1024" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1036" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1036" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1036" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1048" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1048" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1048" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1060" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1060" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1060" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1072" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1072" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1072" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1084" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1084" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1084" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1096" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1096" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1096" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1108" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1108" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1108" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1120" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1120" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1120" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1132" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1132" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1132" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1144" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1144" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1144" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1156" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1156" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1156" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1168" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1168" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1168" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1170" y="1180" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1182" y="1180" width="12" height="12" rx="0" fill="#ffffff" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1194" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1206" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1218" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1230" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1242" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1254" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1266" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1278" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1290" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1302" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1314" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1326" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<rect x="1338" y="1180" width="12" height="12" rx="0" fill="#8250df" stroke="#d8b9ff" stroke-width="0.6"/>
+<line x1="1194" y1="1012" x2="1194" y2="1192" stroke="#c297ff" stroke-width="1.2"/>
+<line x1="1170" y1="1036" x2="1350" y2="1036" stroke="#c297ff" stroke-width="1.2"/>
+<line x1="1206" y1="1012" x2="1206" y2="1192" stroke="#c297ff" stroke-width="1.2"/>
+<line x1="1170" y1="1048" x2="1350" y2="1048" stroke="#c297ff" stroke-width="1.2"/>
+<line x1="1278" y1="1012" x2="1278" y2="1192" stroke="#c297ff" stroke-width="1.2"/>
+<line x1="1170" y1="1120" x2="1350" y2="1120" stroke="#c297ff" stroke-width="1.2"/>
+<text x="1164" y="1021.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#59636e" text-anchor="end">actor</text>
+<text x="1164" y="1033.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#59636e" text-anchor="end">critic</text>
+<text x="1164" y="1045.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#59636e" text-anchor="end">field</text>
+<text x="1164" y="1087.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#59636e" text-anchor="end">ours</text>
+<text x="1164" y="1159.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#59636e" text-anchor="end">theirs</text>
+<polyline points="165,1208 165,1256" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="173" y="1236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">critic</text>
+<polyline points="440,1208 440,1256" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="448" y="1236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">actor, our 6</text>
+<polyline points="740,1208 740,1256" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="748" y="1236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">actor, active</text>
+<polyline points="1145,1208 1145,1256" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="1153" y="1236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="start">all final tokens</text>
+<rect x="30" y="1258" width="270" height="170" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="46" y="1284" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Value head</text>
+<text x="284" y="1284" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">288,819</text>
+<text x="46" y="1306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">critic token, 512</text>
+<text x="46" y="1322" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">512 → 512 → 51</text>
+<text x="46" y="1338" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">GELU between</text>
+<text x="46" y="1354" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">softmax over 51 returns</text>
+<text x="46" y="1370" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">evenly spaced in [−1.6, 1.6]</text>
+<text x="46" y="1386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">→ their mean: the value</text>
+<rect x="320" y="1258" width="240" height="170" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="336" y="1284" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Switch head</text>
+<text x="544" y="1284" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">525,313</text>
+<text x="336" y="1306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">for each of our 6 slots:</text>
+<text x="336" y="1322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">[actor ; its token] 1,024</text>
+<text x="336" y="1338" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">1024 → 512 → 1</text>
+<text x="336" y="1354" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">GELU between</text>
+<text x="336" y="1370" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">→ 6 switch logits</text>
+<rect x="580" y="1258" width="320" height="170" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="596" y="1284" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Move head</text>
+<text x="884" y="1284" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">787,970</text>
+<text x="596" y="1306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">for each of the active's 4 moves:</text>
+<text x="596" y="1322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">[actor ; active token ; move vector] 1,536</text>
+<text x="596" y="1338" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">1536 → 512 → 2</text>
+<text x="596" y="1354" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">→ a move logit and a tera move logit</text>
+<text x="596" y="1370" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">M: the move vector comes straight from</text>
+<text x="596" y="1386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">the move MLP, skipping the transformer</text>
+<circle cx="800" cy="1275" r="10" fill="#ffffff" stroke="#1f2328" stroke-width="1.2"/>
+<text x="800" y="1279" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1f2328" text-anchor="middle">M</text>
+<rect x="920" y="1258" width="450" height="170" rx="8" fill="#fff1e5" stroke="#fb8f44" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="936" y="1284" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Opponent heads · training only</text>
+<text x="1354" y="1284" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">4,606,745</text>
+<text x="936" y="1306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">q = MLP([actor ; critic]): 1,024 → 1,024 → 512</text>
+<text x="936" y="1322" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">their choice, 20 classes: [q ; their token j] → 1 for 6 switches;</text>
+<text x="936" y="1338" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">q → a Pokémon not revealed yet, another move; [q ; their</text>
+<text x="936" y="1354" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">active ; move or candidate vector] → 1 for its 4 + 8 moves</text>
+<text x="936" y="1370" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">tera: [q ; their active] → 1 · per their token: item 1,026,</text>
+<text x="936" y="1386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">ability 322, tera type 20, moves 956 · not in the export</text>
+<polyline points="165,1428 165,1466" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="30" y="1468" width="270" height="84" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="46" y="1490" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start">value [B]</text>
+<text x="284" y="1490" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">ONNX output</text>
+<text x="46" y="1512" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">the expected return of the state:</text>
+<text x="46" y="1528" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">faint rewards and the result</text>
+<polyline points="440,1428 440,1466" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="740,1428 740,1466" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="320" y="1468" width="580" height="84" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="336" y="1490" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start">logits [B, 14]</text>
+<text x="884" y="1490" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">ONNX output</text>
+<rect x="344" y="1500" width="34" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="361.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S1</text>
+<rect x="382" y="1500" width="34" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="399.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S2</text>
+<rect x="420" y="1500" width="34" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="437.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S3</text>
+<rect x="458" y="1500" width="34" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="475.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S4</text>
+<rect x="496" y="1500" width="34" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="513.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S5</text>
+<rect x="534" y="1500" width="34" height="24" rx="3" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="551.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">S6</text>
+<rect x="572" y="1500" width="34" height="24" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<text x="589.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">M1</text>
+<rect x="610" y="1500" width="34" height="24" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<text x="627.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">M2</text>
+<rect x="648" y="1500" width="34" height="24" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<text x="665.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">M3</text>
+<rect x="686" y="1500" width="34" height="24" rx="3" fill="#aceebb" stroke="#2da44e" stroke-width="1.2"/>
+<text x="703.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">M4</text>
+<rect x="724" y="1500" width="34" height="24" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="741.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">T1</text>
+<rect x="762" y="1500" width="34" height="24" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="779.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">T2</text>
+<rect x="800" y="1500" width="34" height="24" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="817.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">T3</text>
+<rect x="838" y="1500" width="34" height="24" rx="3" fill="#6fdd8b" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="855.0" y="1515.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="600" fill="#1f2328" text-anchor="middle">T4</text>
+<text x="336" y="1542" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">illegal actions set to −1e9 by mask · S = switch, M = move, T = tera + move</text>
+<polyline points="1145,1428 1145,1466" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<rect x="920" y="1468" width="450" height="84" rx="8" fill="#fff1e5" stroke="#fb8f44" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="936" y="1490" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">opp_act [20] · opp_tera · opp_item, opp_ability,</text>
+<text x="936" y="1507" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">opp_tera_type, opp_moves [6, vocabulary]</text>
+<text x="936" y="1524" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">targets: both sides of the re-simulated human replays</text>
+<rect x="30" y="1592" width="870" height="118" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="46" y="1618" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Training (offline.py)</text>
+<text x="46" y="1638" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">policy: −w · log π(the human's action), w = 1 for BC; AWBC: w = min(exp(A / std(A) / β), 20), A by GAE (γ 0.995, λ 0.95)</text>
+<text x="46" y="1655" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">value: two-hot cross-entropy over the 51 bins ÷ log 51, × 0.5 (--vf-coef)</text>
+<text x="46" y="1672" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">opponent heads: the mean of their 6 cross-entropies, each ÷ log(classes), × 0.5 (--opp-coef)</text>
+<text x="46" y="1689" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">v1.1: AWBC on 454k battles of players rated 1500+, 8 epochs (the 7th kept), bf16 autocast, one RTX 3090</text>
+<rect x="30" y="1730" width="870" height="120" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="46" y="1756" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">In ElsaMina (Strategies/Gladion)</text>
+<text x="46" y="1776" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">GladionEncoderV2 builds the same 15 inputs from the battle's protocol lines, and onnxruntime runs gladion.onnx on the CPU.</text>
+<text x="46" y="1793" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">The guard vetoes actions sure to be wasted; the bot plays the likeliest legal action left.</text>
+<text x="46" y="1810" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">With +search, the 3 likeliest are played one turn ahead on Showdown's simulator against the opponent's replies,</text>
+<text x="46" y="1827" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">each outcome scored by the value; the best candidate is played.</text>
+<rect x="920" y="1592" width="450" height="258" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="936" y="1618" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start">Parameters</text>
+<text x="936" y="1640.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Embeddings</text>
+<text x="1354" y="1640.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">217,152</text>
+<text x="936" y="1657.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Field MLP</text>
+<text x="1354" y="1657.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">749,056</text>
+<text x="936" y="1675.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Move MLP</text>
+<text x="1354" y="1675.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">640,512</text>
+<text x="936" y="1692.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Pokémon MLP</text>
+<text x="1354" y="1692.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">2,472,448</text>
+<text x="936" y="1710.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Actor, critic, side embeddings</text>
+<text x="1354" y="1710.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">2,048</text>
+<text x="936" y="1727.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Transformer (5 × 3,152,384 + LayerNorm)</text>
+<text x="1354" y="1727.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">15,762,944</text>
+<text x="936" y="1745.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Switch head</text>
+<text x="1354" y="1745.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">525,313</text>
+<text x="936" y="1762.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Move head</text>
+<text x="1354" y="1762.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">787,970</text>
+<text x="936" y="1780.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Value head</text>
+<text x="1354" y="1780.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">288,819</text>
+<text x="936" y="1797.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#1f2328" text-anchor="start">Exported (gladion.onnx)</text>
+<text x="1354" y="1797.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#1f2328" text-anchor="end">21,446,262</text>
+<text x="936" y="1815.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Opponent heads, training only</text>
+<text x="1354" y="1815.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">4,606,745</text>
+<text x="936" y="1832.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#1f2328" text-anchor="start">In training</text>
+<text x="1354" y="1832.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#1f2328" text-anchor="end">26,053,007</text>
+</svg>
