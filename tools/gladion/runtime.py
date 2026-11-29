@@ -1,6 +1,6 @@
 """
-Helpers for train.py: logging, the CUDA setup, the local Showdown server and memory
-reporting.
+Helpers for train.py: logging, the CUDA setup, the local Showdown server, memory
+reporting and the CPUs a process may use.
 """
 
 from __future__ import annotations
@@ -156,3 +156,23 @@ def peak_rss_mb() -> Optional[float]:
         return peak / 2**20 if sys.platform == "darwin" else peak / 2**10
     except ImportError:
         return rss_mb()
+
+
+# --------------------------------------------------------------------------
+# CPUs
+# --------------------------------------------------------------------------
+def usable_cpus() -> int:
+    """The CPUs this process may use. os.cpu_count() is the host's: a container (a rented
+    GPU box) may see 48 cores and be allowed 6 by its CPU quota (cgroup v2 cpu.max), and
+    threads sized for 48 then spend the quota spinning, throttled, while the GPU waits."""
+    try:
+        count = len(os.sched_getaffinity(0))
+    except AttributeError:  # Windows, macOS
+        count = os.cpu_count() or 4
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()
+        if quota != "max":
+            count = min(count, max(1, int(quota) // int(period)))
+    except (OSError, ValueError):
+        pass
+    return count

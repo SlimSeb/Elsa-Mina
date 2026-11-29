@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import os
 import random
 import subprocess
 from pathlib import Path
@@ -44,7 +43,7 @@ log = logging.getLogger("gladion")
 
 def setup(args, run_dir: Optional[Path] = None) -> torch.device:
     runtime.setup_logging(run_dir / "train.log" if run_dir else None)
-    torch.set_num_threads(max(1, (os.cpu_count() or 4) // 2))
+    torch.set_num_threads(max(1, runtime.usable_cpus() // 2))
     try:
         device = pick_device(args.device)
     except ValueError as e:

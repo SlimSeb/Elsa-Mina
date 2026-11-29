@@ -1,6 +1,6 @@
 # Gladion: battle models for ElsaMina
 
-Small transformers that play gen 9 random battles in ElsaMina (`-strategy gladionv1-22m+search`, see
+Small transformers that play gen 9 random battles in ElsaMina (`-strategy gladionv1.1-22m+search`, see
 [Using a model in ElsaMina](#using-a-model-in-elsamina)). They learn from human ladder games: a public
 Showdown replay holds the battle's input log, so re-simulating it rebuilds what each player saw, and the
 model is trained offline on the choices of the players rated 1500+, by behavioural cloning (BC) or
@@ -9,7 +9,9 @@ advantage-weighted BC (AWBC), as Metamon did (Grigsby et al., RLC 2025,
 At decision time, ElsaMina can also search one turn ahead on Showdown's simulator.
 
 `GladionV1_22M` (AWBC on 258k human battles, ~22M parameters) plays at 1800+ on the gen9randombattle
-ladder with search (Nov 2026). The models before it, trained by self-play PPO up to `MiniPokeV2_1_22M`,
+ladder with search (Nov 2026). `GladionV1_1_22M` (454k battles, order-free move pooling, trained with
+opponent heads) beat it 59.0% over 4,000 games (54.9% with search on both sides) and is the bot's
+default. The models before them, trained by self-play PPO up to `MiniPokeV2_1_22M`,
 stayed around 1300, and PPO fine-tuning made the human-data model worse (see
 [Results](#results)), so the self-play training code and those models were removed in Nov 2026: git
 history has them.
@@ -35,6 +37,7 @@ old numbering (`checkpoints/v3/`, `runs/v3/`: Gladion v1's runs).
 `replays/`, `data/`, `checkpoints/`, `runs/`, `export/`, `showdown-versions/` and the Showdown clone
 stay in this directory, ignored by git.
 [docs/ubuntu.md](docs/ubuntu.md) runs steps 1 to 5 on the replay server and the GPU box.
+[docs/vastai.md](docs/vastai.md) runs step 4 on a GPU rented by the hour, as Gladion v1.1 was trained.
 
 ## Setup
 
@@ -341,6 +344,29 @@ grew to 0.2 by iteration 30 and stayed there: the anchor did not hold it. The he
 flat (90.5-94.5%). Paired, its iteration 60 (636k states) won **44.7%** (43.3-46.2%) against
 `GladionV1_22M`. That is when self-play was dropped.
 
+**`GladionV1_1_22M`** (Gladion v1.1, Nov 28-29) is AWBC `large` on `human-v21-20261128`: 454k battles of
+players rated 1500+, 24.2M training decisions up to Sep 20, validation to Oct 10, test battles from Oct
+10 to Nov 28. Two runs trained side by side on one rented RTX 3090 (`--epochs 8 --amp bf16`, about 13.5
+hours for both): V1's recipe, and the same with `--move-pool meanmax --opp-heads`. Both peaked at epoch 7
+(val NLL 1.041 and 1.023) and were slightly worse at epoch 8. The second became v1.1
+(`checkpoints/human-v21-20261128/awbc-large-oppmm/offline.pt`). On the test battles (1.65M choices, 1.27M
+of them by 1700+ players), which none of these models trained on:
+
+| | top-1 (1700+) | NLL (1700+) | top-1 (all) | value AUC |
+|---|---|---|---|---|
+| `GladionV1_22M` | 60.1% | 1.067 | 59.9% | 0.759 |
+| AWBC, V1's recipe | 61.2% | 1.036 | 60.9% | 0.763 |
+| **AWBC, meanmax and opponent heads (`GladionV1_1_22M`)** | **61.9%** | **1.014** | **61.6%** | **0.766** |
+
+Its opponent heads, on the same battles: the opponent's choice top-1 57.2% (NLL 1.160), tera 96.0%, and
+among what is not revealed yet, items 86.7%, abilities 96.3%, tera types 64.2%, moves recall@4 91.7%. In
+games, against `GladionV1_22M` (its checkpoint `checkpoints/v3/awbc-large-v21b/offline.pt`, identical to
+the export, so both played on the GPU):
+- Paired, 4,000 games on 2,000 team pairs (greedy): **59.0%** (57.6-60.4%).
+- With search on both sides (`--search --vs-search-depth 1`), paired: **54.9%** (51.2-58.6%) over 596
+  games. 1,000 were asked for, but each process stops at its time limit, 10 s per battle it plays (2,500
+  s): a search took about 1.5 s and changed 23% of the decisions.
+
 ## Measuring
 
 ### On the human test battles: `offline-eval`
@@ -524,7 +550,7 @@ export). Architecture options for a new model: `--move-tokens` (one token per Po
 move head reads our active's move tokens after the transformer) and `--typed-ffn` (one feed-forward
 block per token type). They change no observation, and gained nothing under self-play.
 
-**Move pooling (`--move-pool`, not measured yet).** Without move tokens, a Pokémon token reads its 4
+**Move pooling (`--move-pool`, measured with the opponent heads in Gladion v1.1).** Without move tokens, a Pokémon token reads its 4
 known move vectors end to end (`concat`, 4 x d_model inputs: Gladion v1's). The slots come from poke-env's
 `mon.moves` order: the request's for our Pokémon, the order they were revealed in for the opponent's, so
 the same set gives different tokens depending on the order it was seen in. `meanmax` reads their mean
@@ -533,7 +559,7 @@ the same in any order. The move head still scores each slot, so the actions don'
 the V2.1 observation has 1.05M fewer parameters. The export's inputs, outputs and `encoder_spec.json`
 are the same either way. An option for new models: `--init` keeps its checkpoint's.
 
-**Opponent heads (`--opp-heads`, training only, not measured yet).** A re-simulated replay holds both
+**Opponent heads (`--opp-heads`, training only, measured with meanmax in Gladion v1.1).** A re-simulated replay holds both
 sides' requests and choices, so each decision can also learn what its player could not see
 (`opp_targets.py`). Showdown sends both sides a request in each batch (a `wait` one to the side with
 nothing to choose), so the k-th requests of the two sides pair up; a battle whose sides have different
@@ -571,13 +597,16 @@ tracker must keep beyond poke-env's state). The outputs are `logits [B, 14]` and
 Each exported model is named after its **version** and its size in parameters: `GladionV1_22M`
 (strategy `gladionv1-22m`). A Gladion version is a model generation: v1 is the first trained on human
 replays, a new major version changes the training or the observation, and a minor version adds input
-flags to its version's observation (written `1_1` in names, `gladionv1.1-...` as a strategy). The
+flags to its version's observation or improves the network or its data on the same observation (written
+`1_1` in names, `gladionv1.1-...` as a strategy: v1.1 reads v1's observation, `GladionEncoderV2`
+included). The
 observation has its own version, the encoder's: `encoder.py` is V1, `encoder_v2.py` V2, and
 `encoder_v2.py --move-effects` V2.1, which Gladion v1 reads. (minipoke numbered its models after the
 observation, `MiniPokeV2_1_22M` for V2.1, until v3 numbered a training change: see [History](#history).)
 Models of one encoder share their C# encoder: `GladionV1_22M` plays with `GladionEncoderV2`, which reads
-the flags from the spec. ElsaMina keeps the models worth playing: today `gladionv1-22m`, alone or
-`+search` (`-strategy gladion` picks the latest model); the bot starts with `gladionv1-22m+search`, and
+the flags from the spec. ElsaMina keeps the models worth playing: today `gladionv1-22m` and
+`gladionv1.1-22m`, alone or `+search` (`-strategy gladion` picks the latest model); the bot starts with
+`gladionv1.1-22m+search`, and
 `-strategy calc` switches to the damage calc strategy the models fall back on.
 
 The C# side reproduces what the model sees in training:
@@ -712,8 +741,9 @@ v3 is Gladion v1; no earlier minipoke model is still released.
 | Nov 13 | **Offline RL**, small, 9.4k battles: BC, then AWBC (the plan: a Q head only if AWBC did not beat BC) | AWBC beat BC on every metric and beat the self-play `MiniPokeV2_1_1M` head to head (53.6%); BC lost to it (47.5%). The Q head was never needed |
 | Nov 15-21 | `large` on the GPU box: BC and AWBC on 103k battles, then AWBC on 258k: **minipoke v3, `MiniPokeV3_22M`** (`minipokev3-22m`) | test top-1 59.95%; beat `MiniPokeV2_1_22M` 82.3%; PPO from it lost to it (44.7% at iteration 60); with search, 1800+ on the ladder |
 | Nov 22 | Self-play PPO, the BC-from-heuristic and distillation commands, the Q head and the self-play models removed | |
-| Nov 22 | **Move pooling that ignores slot order** (`--move-pool meanmax`) and **training-only opponent heads** (`--opp-heads`: the opponent's choice and real sets, from both sides of the re-simulations) | not measured yet |
+| Nov 22 | **Move pooling that ignores slot order** (`--move-pool meanmax`) and **training-only opponent heads** (`--opp-heads`: the opponent's choice and real sets, from both sides of the re-simulations) | measured together in Gladion v1.1: +0.7 points of test top-1 and -0.022 NLL over V1's recipe on the same data |
 | Nov 23 | **minipoke renamed Gladion**: minipoke v3 becomes Gladion v1 (`GladionV1_22M`, strategy `gladionv1-22m`, same weights), the code moves to `tools/gladion` and `Strategies/Gladion*` | |
+| Nov 28-29 | **Gladion v1.1** (`GladionV1_1_22M`, strategy `gladionv1.1-22m`): v1's observation, meanmax and opponent heads, AWBC on 454k battles for 8 epochs on a rented RTX 3090 | test top-1 61.9% (v1: 60.1%); beat v1 59.0% over 4,000 games, 54.9% over 596 with search on both sides; the bot's default |
 
 Never tried: training the network on the search's choices (expert iteration), and the PPO step-size
 ablation (bigger learning rate, more epochs, bigger batches) planned for minipoke v3 before the human

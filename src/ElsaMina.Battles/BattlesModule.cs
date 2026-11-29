@@ -33,6 +33,7 @@ public class BattlesModule : Module
         builder.RegisterType<GladionTurnSearch>().AsSelf().SingleInstance();
         // Gladion models: one line each (see tools/gladion/README.md)
         RegisterGladion<GladionEncoderV2>(builder, BattleDecisionStrategy.GladionV1_22M);
+        RegisterGladion<GladionEncoderV2>(builder, BattleDecisionStrategy.GladionV1_1_22M);
         builder.RegisterType<BattleDecisionManager>().As<IBattleDecisionService>().As<IBattleDecisionManager>().SingleInstance();
         builder.RegisterType<BattleService>().As<IBattleService>().SingleInstance();
         builder.RegisterType<BattleTeamsService>().As<IBattleTeamsService>().SingleInstance();
