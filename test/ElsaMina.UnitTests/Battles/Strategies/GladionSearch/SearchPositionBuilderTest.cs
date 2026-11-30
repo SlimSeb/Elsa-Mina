@@ -69,6 +69,36 @@ public class SearchPositionBuilderTest
     }
 
     [Test]
+    public void Test_Build_ShouldCountProtectsInARow_WhenTheActivesProtected()
+    {
+        // Arrange
+        _battle.Apply("|move|p1a: Sandaconda|Protect|p1a: Sandaconda");
+        _battle.Apply("|-singleturn|p1a: Sandaconda|Protect");
+        _battle.Apply("|move|p2a: Eelektross|Detect|p2a: Eelektross");
+        _battle.Apply("|-singleturn|p2a: Eelektross|Detect");
+        _battle.Apply("|turn|2");
+        _battle.Apply("|move|p2a: Eelektross|Detect|p2a: Eelektross");
+        _battle.Apply("|-singleturn|p2a: Eelektross|Detect");
+        _battle.Apply("|move|p1a: Sandaconda|Earthquake|p2a: Eelektross");
+        _battle.Apply("|-activate|p2a: Eelektross|move: Protect");
+        _battle.Apply("|turn|3");
+
+        // Act
+        var position = SearchPositionBuilder.Build(_battle.Context);
+
+        // Assert
+        var sandaconda = position["sides"]["p1"]["pokemon"][0];
+        var eelektross = position["sides"]["p2"]["pokemon"][0];
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sandaconda["volatiles"].AsArray().Select(entry => (string)entry["id"]),
+                Does.Not.Contain("stall"));
+            var stall = eelektross["volatiles"].AsArray().Single(entry => (string)entry["id"] == "stall");
+            Assert.That((int)stall["count"], Is.EqualTo(2));
+        }
+    }
+
+    [Test]
     public void Test_NameOf_ShouldKeepTheNameAfterTheSide()
     {
         // Act & Assert

@@ -10,7 +10,7 @@ import pytest
 from encoder_v2 import EncoderV1
 from search import (SearchConfig, SearchPlayer, SimPool, leaf_battle, leaf_candidates, position_of, sim_action,
                     solve_zero_sum)
-from tests.battles import default_team, make_battle, opponent_switch
+from tests.battles import default_team, feed, make_battle, mon, opponent_switch
 
 SHOWDOWN = Path.home() / "Documents/minipoke/pokemon-showdown"
 ROTOM = opponent_switch("Rotom-Wash")
@@ -39,6 +39,23 @@ def test_position_holds_our_request_and_what_the_opponent_revealed():
     rotom, = theirs["pokemon"]
     assert rotom["name"] == "Rotom-Wash" and rotom["moves"] == [{"id": "hydropump", "pp": 7}]
     assert rotom["item"] is None and rotom["hpFraction"] == 1.0 and theirs["size"] == 6
+
+
+PROTECTED = [ROTOM, "|turn|1", "|move|p1a: Toxapex|Protect|p1a: Toxapex", "|-singleturn|p1a: Toxapex|Protect",
+             "|move|p2a: Rotom-Wash|Hydro Pump|p1a: Toxapex", "|-activate|p1a: Toxapex|move: Protect", "|turn|2"]
+
+
+def protect_team():
+    return [mon("Toxapex", ["Protect", "Surf", "Toxic", "Recover"], level=86, ability="regenerator", active=True),
+            *default_team(0)[1:]]
+
+
+def test_position_counts_the_protects_in_a_row_of_an_active():
+    battle = make_battle(protect_team(), PROTECTED)
+    toxapex = position_of(battle)["sides"]["p1"]["pokemon"][0]
+    assert {"id": "stall", "count": 1} in toxapex["volatiles"]
+    feed(battle, "|move|p1a: Toxapex|Surf|p2a: Rotom-Wash", "|turn|3")
+    assert not any(v["id"] == "stall" for v in position_of(battle)["sides"]["p1"]["pokemon"][0]["volatiles"])
 
 
 def test_sim_actions_name_switches_and_moves():
@@ -177,6 +194,26 @@ def test_showdown_plays_each_pair_of_actions_from_the_position():
     earthquake = det["leaves"][0][0][0]["lines"]
     assert "|-immune|p2a: Rotom-Wash|[from] ability: Levitate" in earthquake
     assert any(line.startswith("|switch|p1a: Rotom-Wash") for line in det["leaves"][1][0][0]["lines"])
+
+
+@pytest.mark.skipif(shutil.which("node") is None or not (SHOWDOWN / "dist").exists(),
+                    reason="needs Node and the Showdown clone")
+def test_showdown_fails_a_protect_in_a_row_as_often_as_the_battle_would():
+    battle = make_battle(protect_team(), PROTECTED)
+    request = {"position": position_of(battle), "determinizations": 20, "samples": 1, "seed": 11,
+               "ours": [sim_action(6, battle)]}
+
+    async def run():
+        sims = SimPool(SHOWDOWN, 1)
+        try:
+            return await sims.simulate(request)
+        finally:
+            await sims.aclose()
+
+    leaves = [leaf for det in asyncio.run(run())["determinizations"] for samples in det["leaves"][0]
+              for leaf in samples if leaf is not None]
+    succeeded = sum("|-singleturn|p1a: Toxapex|Protect" in leaf["lines"] for leaf in leaves)
+    assert len(leaves) >= 60 and 0.2 < succeeded / len(leaves) < 0.47  # Showdown: 1 in 3
 
 
 @pytest.mark.skipif(shutil.which("node") is None or not (SHOWDOWN / "dist").exists(),

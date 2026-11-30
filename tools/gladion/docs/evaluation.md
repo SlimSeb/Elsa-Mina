@@ -103,8 +103,9 @@ the model's value head. At a turn with two or more legal actions:
    `--search-determinizations` times (2). Our team comes from the request: sets, exact HP, stats, PP,
    disabled moves. Each rebuild guesses the opponent's hidden sets with Showdown's random battle generator,
    made to agree with what was revealed (moves, ability, item, tera type). HP, status, boosts, tera, a few
-   volatiles, hazards, screens, weather and terrain are written onto the battle. The opponent's unrevealed
-   Pokémon are random sets it never switches to;
+   volatiles, the protect-like moves used in a row (so the next one fails as often as in the battle),
+   hazards, screens, weather and terrain are written onto the battle. The opponent's unrevealed Pokémon are
+   random sets it never switches to;
 3. for each candidate and each of the opponent's actions (usable moves, with and without tera, and switches
    to its revealed Pokémon), one turn is played from that state (`--search-samples` times, 1);
 4. each simulated turn is replayed into a copy of our poke-env battle and scored like the returns the value
