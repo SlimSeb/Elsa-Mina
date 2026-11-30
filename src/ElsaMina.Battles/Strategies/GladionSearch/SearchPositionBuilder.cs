@@ -195,12 +195,21 @@ public static partial class SearchPositionBuilder
         return boosts;
     }
 
+    /// <summary>
+    /// The volatiles search_sim.js writes onto an active Pokémon; "stall" counts its protect-like moves in a row, which
+    /// make its next one likely to fail.
+    /// </summary>
     private static JsonArray Volatiles(TrackedPokemon tracked)
     {
         var volatiles = new JsonArray();
         foreach (var effect in tracked.Effects.Where(VOLATILES.ContainsKey))
         {
             volatiles.Add(new JsonObject { ["id"] = VOLATILES[effect] });
+        }
+
+        if (tracked.ProtectCounter > 0)
+        {
+            volatiles.Add(new JsonObject { ["id"] = "stall", ["count"] = tracked.ProtectCounter });
         }
 
         return volatiles;

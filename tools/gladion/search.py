@@ -98,7 +98,12 @@ def _gender(mon) -> str:
 
 
 def _volatiles(mon) -> List[dict]:
-    return [{"id": VOLATILES[e.name]} for e in mon.effects if e.name in VOLATILES]
+    """The volatiles search_sim.js writes onto an active Pokémon; "stall" counts its
+    protect-like moves in a row, which make its next one likely to fail."""
+    volatiles = [{"id": VOLATILES[e.name]} for e in mon.effects if e.name in VOLATILES]
+    if mon.protect_counter > 0:
+        volatiles.append({"id": "stall", "count": mon.protect_counter})
+    return volatiles
 
 
 def _condition(text: str) -> Tuple[int, int, str]:

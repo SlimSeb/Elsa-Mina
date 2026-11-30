@@ -33,7 +33,7 @@
  * its revealed moves first, then the set's, its revealed ability, item and tera type), and
  * its unrevealed Pokémon are random battle sets of random species, never switched to (they
  * only keep the battle from ending early). The position is then written onto a fresh battle
- * (HP, status, boosts, PP, items, tera, a few volatiles, side conditions, weather, terrain)
+ * (HP, status, boosts, PP, items, tera, a few volatiles and the protects in a row, side conditions, weather, terrain)
  * and each pair of actions is played from that state with its own random seed.
  */
 'use strict';
@@ -48,6 +48,7 @@ const {State} = require(path.join(SHOWDOWN, 'dist/sim/state'));
 const FORMAT = 'gen9randombattle';
 const DEX = Dex.forFormat(FORMAT);
 const SET_ATTEMPTS = 12;
+const STALL_COUNTER_MAX = 729;
 const DEFAULT_TURNS = {weather: 5, terrain: 5, pseudo: 5, reflect: 5, lightscreen: 5, auroraveil: 5,
 	tailwind: 4, safeguard: 5, mist: 5};
 
@@ -196,7 +197,12 @@ function addVolatile(battle, p, volatile) {
 	else if (id === 'confusion') data.time = 2;
 	else if (id === 'taunt' || id === 'yawn') data.duration = id === 'yawn' ? 2 : 3;
 	else if (id === 'choicelock') data.move = volatile.move;
-	else if (!['focusenergy', 'saltcure'].includes(id)) return;
+	else if (id === 'stall') {
+		// Protect-like moves used in a row: the next one succeeds 1 time in 3^count, and the counter lapses at the
+		// end of this turn unless the Pokémon protects again (Showdown's stall condition)
+		data.counter = Math.min(STALL_COUNTER_MAX, 3 ** Math.max(1, volatile.count || 1));
+		data.duration = 1;
+	} else if (!['focusenergy', 'saltcure'].includes(id)) return;
 	p.volatiles[id] = effectState(battle, data);
 }
 
