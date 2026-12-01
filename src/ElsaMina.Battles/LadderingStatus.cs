@@ -20,4 +20,10 @@ public sealed record LadderingStatus(
     int FailedSearchCount)
 {
     public bool IsLaddering => Format != null;
+
+    /// <summary>The Elo at which laddering stops, null when laddering until stopped.</summary>
+    public int? TargetElo { get; init; }
+
+    /// <summary>The bot's rating is being checked against <see cref="TargetElo"/> before the next search.</summary>
+    public bool IsCheckingRating { get; init; }
 }
