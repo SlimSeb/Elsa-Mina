@@ -84,8 +84,9 @@ public class BattleStatusCommand : Command
             return "off";
         }
 
+        var target = status.TargetElo == null ? "" : $" until Elo {status.TargetElo}";
         var duration = status.Since == null ? "" : $" for {FormatDuration(now - status.Since.Value)}";
-        return $"{status.Format}{duration}, {DescribeSearch(status, now)}";
+        return $"{status.Format}{target}{duration}, {DescribeSearch(status, now)}";
     }
 
     private static string DescribeSearch(LadderingStatus status, DateTimeOffset now)
@@ -98,6 +99,11 @@ public class BattleStatusCommand : Command
         if (status.IsSearching)
         {
             return "searching for an opponent";
+        }
+
+        if (status.IsCheckingRating)
+        {
+            return "checking its Elo before the next search";
         }
 
         if (status.IsWaitingForConfirmation)

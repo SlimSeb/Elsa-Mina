@@ -260,8 +260,10 @@ damage-based choice.
 
 - **Challenges**: accepts any user's challenge. Random battles need no team; other formats use the team picked with
   `-useteam`, or else a saved team the server validates. Without one, the bot rejects the challenge and says why.
+  While laddering, it rejects every challenge.
 - **Laddering**: `-laddering <format>` searches a new battle after each one ends, staying under Showdown's search
-  rate limit (`-laddering off` stops it). `-search <format>` starts a single search.
+  rate limit (`-laddering off` stops it). `-ladderinguntil <elo>, <format>` does the same until the bot's Elo in that
+  format reaches the target, checked after each battle. `-search <format>` starts a single search.
 - **Tournaments**: `-jointour` makes the bot join the room's tournament and play its matches, `-leavetour` takes
   it out (it forfeits once the tournament has started). The room parameter `AutoJoinTournaments` makes it join
   every tournament created in the room. Only [Gen 9] Random Battle tournaments are supported.

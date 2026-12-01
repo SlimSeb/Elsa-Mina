@@ -151,4 +151,24 @@ public class BattleStatusCommandTest
             Assert.That(_reply, Does.Contain("Ladder:      unavailable, pokemonshowdown.com did not answer"));
         }
     }
+
+    [Test]
+    public async Task Test_RunAsync_ShouldTellTargetElo_WhenLadderingUntilTarget()
+    {
+        // Arrange
+        _ladderingService.Status.Returns(new LadderingStatus(FORMAT, NOW.AddMinutes(-3), false, false, false, null, 0)
+        {
+            TargetElo = 2200,
+            IsCheckingRating = true
+        });
+        _ladderRatingService.GetRatingsAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<string, UserDataRankingDto>());
+
+        // Act
+        await _command.RunAsync(_context);
+
+        // Assert
+        Assert.That(_reply, Does.Contain(
+            "Laddering:   gen9randombattle until Elo 2200 for 3m 00s, checking its Elo before the next search"));
+    }
 }

@@ -1,5 +1,7 @@
 using ElsaMina.Core.Services.Clock;
 using ElsaMina.Core.Services.System;
+using ElsaMina.Core.Services.UserData;
+using ElsaMina.Core.Utils;
 using ElsaMina.Logging;
 
 namespace ElsaMina.Battles;
@@ -19,14 +21,21 @@ public class LadderingService : ILadderingService
     // The rate limit window lasts 3 minutes at most, waiting longer brings nothing
     public static readonly TimeSpan MAX_RETRY_DELAY = TimeSpan.FromMinutes(3);
 
+    // The ladder is updated once a battle has ended, through the login server: the new rating only shows up
+    // on pokemonshowdown.com a moment after the battle
+    public static readonly TimeSpan RATING_UPDATE_DELAY = TimeSpan.FromSeconds(5);
+
     private readonly IBattleTeamSender _teamSender;
     private readonly IBattleTeamsService _battleTeamsService;
     private readonly IClockService _clockService;
     private readonly ISystemService _systemService;
+    private readonly ILadderRatingService _ladderRatingService;
     private readonly Lock _lock = new();
     private readonly Queue<DateTimeOffset> _recentSearchTimes = new();
 
     private string _format;
+    private int? _targetElo;
+    private Action<int> _onTargetReached;
     private DateTimeOffset? _since;
     private bool _isSearchUnconfirmed;
     private int _failedSearchCount;
@@ -34,14 +43,16 @@ public class LadderingService : ILadderingService
     private DateTimeOffset? _nextSearchAt;
     private bool _isSearching;
     private bool _isInGame;
+    private bool _isCheckingRating;
 
     public LadderingService(IBattleTeamSender teamSender, IBattleTeamsService battleTeamsService,
-        IClockService clockService, ISystemService systemService)
+        IClockService clockService, ISystemService systemService, ILadderRatingService ladderRatingService)
     {
         _teamSender = teamSender;
         _battleTeamsService = battleTeamsService;
         _clockService = clockService;
         _systemService = systemService;
+        _ladderRatingService = ladderRatingService;
     }
 
     public bool IsLaddering
@@ -73,14 +84,23 @@ public class LadderingService : ILadderingService
             lock (_lock)
             {
                 return new LadderingStatus(_format, _since, _isSearching, _isInGame, _isSearchUnconfirmed,
-                    _nextSearchAt, _failedSearchCount);
+                    _nextSearchAt, _failedSearchCount)
+                {
+                    TargetElo = _targetElo,
+                    IsCheckingRating = _isCheckingRating
+                };
             }
         }
     }
 
     private bool IsSearchInProgress => _isSearchUnconfirmed || _scheduledStep != null;
 
-    public void Start(string format)
+    public void Start(string format) => Start(format, null, null);
+
+    public void StartUntil(string format, int targetElo, Action<int> onTargetReached) =>
+        Start(format, targetElo, onTargetReached);
+
+    private void Start(string format, int? targetElo, Action<int> onTargetReached)
     {
         lock (_lock)
         {
@@ -90,8 +110,10 @@ public class LadderingService : ILadderingService
             }
 
             _format = format;
+            _targetElo = targetElo;
+            _onTargetReached = onTargetReached;
             _failedSearchCount = 0;
-            RequestSearch();
+            RequestSearch(TimeSpan.Zero);
         }
     }
 
@@ -99,11 +121,18 @@ public class LadderingService : ILadderingService
     {
         lock (_lock)
         {
-            _format = null;
-            _since = null;
-            _isSearchUnconfirmed = false;
-            CancelScheduledStep();
+            StopLaddering();
         }
+    }
+
+    private void StopLaddering()
+    {
+        _format = null;
+        _targetElo = null;
+        _onTargetReached = null;
+        _since = null;
+        _isSearchUnconfirmed = false;
+        CancelScheduledStep();
     }
 
     public void OnBattleEnded()
@@ -113,7 +142,7 @@ public class LadderingService : ILadderingService
             // The updatesearch sent when the battle ended may already have started the next search
             if (_format != null && !IsSearchInProgress)
             {
-                RequestSearch();
+                RequestSearch(RATING_UPDATE_DELAY);
             }
         }
     }
@@ -141,12 +170,98 @@ public class LadderingService : ILadderingService
             // Neither searching nor playing: a battle just ended, or the server dropped the search on a reconnection
             if (!IsSearchInProgress)
             {
-                RequestSearch();
+                RequestSearch(RATING_UPDATE_DELAY);
             }
         }
     }
 
-    private void RequestSearch()
+    /// <summary>
+    /// Searches a battle, once the bot's rating is checked when laddering until a target Elo. After a battle, the
+    /// rating is read once the ladder had time to count it.
+    /// </summary>
+    private void RequestSearch(TimeSpan ratingUpdateDelay)
+    {
+        if (_targetElo == null)
+        {
+            SearchWithinRateLimit();
+            return;
+        }
+
+        CancelScheduledStep();
+        var cancellationTokenSource = new CancellationTokenSource();
+        _scheduledStep = cancellationTokenSource;
+        _isCheckingRating = true;
+        _ = CheckRatingThenSearchAsync(ratingUpdateDelay, cancellationTokenSource);
+    }
+
+    private async Task CheckRatingThenSearchAsync(TimeSpan delay, CancellationTokenSource cancellationTokenSource)
+    {
+        var cancellationToken = cancellationTokenSource.Token;
+        IReadOnlyDictionary<string, UserDataRankingDto> ratings;
+        try
+        {
+            await _systemService.SleepAsync(delay, cancellationToken).ConfigureAwait(false);
+            ratings = await _ladderRatingService.GetRatingsAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception)
+        {
+            // Laddering goes on: the rating is checked again after the next battle
+            Log.Error(exception, "Could not get the bot's ladder ratings");
+            ratings = null;
+        }
+
+        Action<int> onTargetReached;
+        int reachedElo;
+        lock (_lock)
+        {
+            // Cancelled or replaced while waiting
+            if (_scheduledStep != cancellationTokenSource || _format == null)
+            {
+                return;
+            }
+
+            _scheduledStep = null;
+            _isCheckingRating = false;
+            cancellationTokenSource.Dispose();
+            if (!TryGetReachedElo(ratings, out reachedElo))
+            {
+                SearchWithinRateLimit();
+                return;
+            }
+
+            Log.Information("Elo {Elo} in {Format} reached the target of {TargetElo}, laddering stopped",
+                reachedElo, _format, _targetElo);
+            onTargetReached = _onTargetReached;
+            StopLaddering();
+        }
+
+        onTargetReached?.Invoke(reachedElo);
+    }
+
+    // Compares the Elo rounded as the ladder shows it
+    private bool TryGetReachedElo(IReadOnlyDictionary<string, UserDataRankingDto> ratings, out int elo)
+    {
+        elo = 0;
+        if (ratings == null)
+        {
+            Log.Warning("Could not check the bot's Elo in {Format}, searching anyway", _format);
+            return false;
+        }
+
+        if (!ratings.TryGetValue(_format.ToLowerAlphaNum(), out var rating))
+        {
+            return false;
+        }
+
+        elo = (int)Math.Round(rating.Elo, MidpointRounding.AwayFromZero);
+        return elo >= _targetElo;
+    }
+
+    private void SearchWithinRateLimit()
     {
         var delay = GetRateLimitDelay(_clockService.CurrentUtcDateTimeOffset);
         if (delay > TimeSpan.Zero)
@@ -223,6 +338,7 @@ public class LadderingService : ILadderingService
     private void CancelScheduledStep()
     {
         _nextSearchAt = null;
+        _isCheckingRating = false;
         if (_scheduledStep == null)
         {
             return;
