@@ -18,7 +18,9 @@ public sealed class NameTakenHandler : Handler
     {
         if (parts.Length >= 2 && parts[1] == "nametaken")
         {
-            Log.Error("Login failed, check username or password validity. Exiting");
+            // |nametaken|NAME|REASON: pkmn.bot gives the reason (wrong token, too many logins...)
+            var reason = parts.Length > 3 ? string.Join("|", parts[3..]) : string.Empty;
+            Log.Error("Login failed, check username or password validity. Exiting. Reason: {0}", reason);
             _systemService.Kill();
         }
 

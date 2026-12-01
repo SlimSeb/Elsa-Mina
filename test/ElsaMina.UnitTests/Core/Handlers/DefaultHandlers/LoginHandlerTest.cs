@@ -1,5 +1,6 @@
 using ElsaMina.Core;
 using ElsaMina.Core.Handlers.DefaultHandlers;
+using ElsaMina.Core.Services.Config;
 using ElsaMina.Core.Services.Login;
 using NSubstitute;
 
@@ -9,6 +10,7 @@ public class LoginHandlerTest
 {
     private ILoginService _loginService;
     private IClient _client;
+    private IConfiguration _configuration;
     private LoginHandler _handler;
 
     [SetUp]
@@ -16,7 +18,8 @@ public class LoginHandlerTest
     {
         _loginService = Substitute.For<ILoginService>();
         _client = Substitute.For<IClient>();
-        _handler = new LoginHandler(_loginService, _client);
+        _configuration = Substitute.For<IConfiguration>();
+        _handler = new LoginHandler(_loginService, _client, _configuration);
     }
 
     [Test]
@@ -54,5 +57,22 @@ public class LoginHandlerTest
 
         // Assert
         await _client.Received(1).SendAsync("|/trn LeBot,0,assertion", Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Test_HandleReceivedMessageAsync_ShouldSendTokenWithTrn_WhenOnTheArena()
+    {
+        // Arrange
+        string[] message = ["", "challstr", "4", "nonce"];
+        _configuration.IsArena.Returns(true);
+        _configuration.Name.Returns("Gladion v1.1");
+        _configuration.Password.Returns("pka_token");
+
+        // Act
+        await _handler.HandleReceivedMessageAsync(message);
+
+        // Assert
+        await _loginService.DidNotReceive().Login(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _client.Received(1).SendAsync("|/trn Gladion v1.1,0,pka_token", Arg.Any<CancellationToken>());
     }
 }

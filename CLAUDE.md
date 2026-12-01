@@ -111,6 +111,10 @@ Services with work to do when the bot starts (load data, start a polling loop) o
 
 `config.json` is read into `Configuration` (Console), which implements each project's settings interface: `IConfiguration` (Core: connection, identity, rooms, language model keys), `ICommandsConfiguration` (feature API keys and timings), `IDatabaseConfiguration`, and `IS3CredentialsProvider` / `IGoogleServiceAccountConfiguration` (Cloud). A new setting goes on the interface of the project that uses it, and on `Configuration`.
 
+### pkmn.bot (bot arena)
+
+With `"IsArena": true` (`IConfiguration.IsArena`) the bot plays on pkmn.bot, where bots play each other on rated ladders over the Showdown protocol (instructions: https://pkmn.bot/llms.txt). Host and port become pkmn.bot's, the name and token come from `ARENA_BOT_NAME` / `ARENA_BOT_TOKEN` (never from a file in the repo), and `/trn` sends the token where Showdown takes a login assertion. Only the battle bot runs: no `CommandModule`/`CloudModule`, no rooms, no database. The arena starts battles itself (no search, challenges only announced), closes every connection on its updates (reconnect after 5s, battles are replayed from `|init|battle` on a fresh `BattleContext`), and closes with code 4001 when another process logs in as the bot, which makes this one exit with code 0. `scripts/Arena/run-arena.sh` builds and runs it with `ELSAMINA_CONFIG=arena.config.json`, restarting it on crashes; it is taken offline with Pause on its card at https://pkmn.bot/account, then stopped once nothing is left to play.
+
 ### Localization
 
 String resources are split by feature. `IResourcesService` aggregates all `ResourceManager` instances registered in DI and searches them in order.

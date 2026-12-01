@@ -26,4 +26,11 @@ public interface IConfiguration : ILoggingConfiguration
     string ChatGptApiKey { get; }
     string GeminiApiKey { get; }
     TimeSpan LoginRetryDelay { get; }
+
+    /// <summary>
+    /// Connected to pkmn.bot, the bot arena, instead of a Showdown server: the password is the bot's token, sent with
+    /// /trn where Showdown takes a login assertion, and the arena starts the bot's battles itself. It has no rooms, chat
+    /// or challenges to answer, and closes every connection on its updates, so the bot reconnects sooner.
+    /// </summary>
+    bool IsArena { get; }
 }

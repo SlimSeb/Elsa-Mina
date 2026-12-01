@@ -13,7 +13,8 @@ var container = ContainerBootstrapper.Build(configuration);
 var botHost = new BotHost(
     container.Resolve<IBot>(),
     container.Resolve<IClient>(),
-    container.Resolve<IIncomingMessageDispatcher>());
+    container.Resolve<IIncomingMessageDispatcher>(),
+    exitsWhenConnectionIsLost: configuration.IsArena);
 botHost.Start();
 
 System.Console.CancelKeyPress += (sender, eventArgs) =>

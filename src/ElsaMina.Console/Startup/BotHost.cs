@@ -13,15 +13,19 @@ public sealed class BotHost
     private readonly IBot _bot;
     private readonly IClient _client;
     private readonly IIncomingMessageDispatcher _dispatcher;
+    private readonly bool _exitsWhenConnectionIsLost;
     private readonly TaskCompletionSource _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Lock _shutdownLock = new();
     private Task _shutdownTask;
 
-    public BotHost(IBot bot, IClient client, IIncomingMessageDispatcher dispatcher)
+    /// <param name="exitsWhenConnectionIsLost">Exit with an error code when the client stops reconnecting, for whatever
+    /// runs the bot to start it again (pkmn.bot, where the bot must come back to its battles)</param>
+    public BotHost(IBot bot, IClient client, IIncomingMessageDispatcher dispatcher, bool exitsWhenConnectionIsLost = false)
     {
         _bot = bot;
         _client = client;
         _dispatcher = dispatcher;
+        _exitsWhenConnectionIsLost = exitsWhenConnectionIsLost;
     }
 
     public void Start()
@@ -89,6 +93,35 @@ public sealed class BotHost
             info.WillReconnect
         );
         _bot.OnDisconnect();
+
+        if (info.CloseStatus == Client.LOGGED_IN_ELSEWHERE)
+        {
+            // Another process logged in as the bot: it plays from now on, and this one stops for good (exit code 0, so
+            // whatever restarts the bot on a crash leaves it stopped)
+            Log.Error("Another process logged in as the bot. Exiting");
+            _ = ShutdownAsync();
+            return;
+        }
+
+        if (!info.WillReconnect && _exitsWhenConnectionIsLost && !IsShuttingDown)
+        {
+            // The client takes some lost connections (a socket aborted by the keep-alive) for closed on purpose and stops
+            // there: an error exit code has the bot started again, back in time for its battles
+            Log.Error("The connection is lost for good. Exiting to be started again");
+            Environment.ExitCode = 1;
+            _ = ShutdownAsync();
+        }
+    }
+
+    private bool IsShuttingDown
+    {
+        get
+        {
+            lock (_shutdownLock)
+            {
+                return _shutdownTask != null;
+            }
+        }
     }
 
     private void OnClientConnected(object sender, WebSocketConnectedEventArgs info)

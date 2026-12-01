@@ -74,4 +74,38 @@ public class Configuration : ICommandsConfiguration, IDatabaseConfiguration, IS3
     public string ReplaysDirectory { get; set; } = string.Empty;
     public string ShowdownDirectory { get; set; } = string.Empty;
     public string NodePath { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Plays on pkmn.bot instead of Showdown, as the bot registered there: see <see cref="UseArena"/>.
+    /// </summary>
+    public bool IsArena { get; set; }
+
+    public const string ARENA_HOST = "pkmn.bot";
+    public const string ARENA_PORT = "443";
+
+    /// <summary>
+    /// The arena's settings: its address, the bot's name and token (from the environment, never from a file), and none
+    /// of the rooms or chat features, which the arena does not have. Only the battle bot runs.
+    /// </summary>
+    public void UseArena(string botName, string botToken)
+    {
+        if (string.IsNullOrWhiteSpace(botName) || string.IsNullOrWhiteSpace(botToken))
+        {
+            throw new InvalidOperationException(
+                "IsArena needs the bot's name and token in the ARENA_BOT_NAME and ARENA_BOT_TOKEN environment variables");
+        }
+
+        Host = ARENA_HOST;
+        Port = ARENA_PORT;
+        Name = botName;
+        Password = botToken;
+        Trigger ??= "-";
+        Rooms = [];
+        RoomBlacklist = [];
+        Whitelist ??= [];
+        Avatar = string.Empty;
+        DefaultLocaleCode ??= "en-US";
+        EventAnnounces ??= new Dictionary<string, IEnumerable<string>>();
+        GoogleServiceAccountData ??= new Dictionary<string, string>();
+    }
 }

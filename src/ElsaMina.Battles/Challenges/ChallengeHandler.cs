@@ -26,7 +26,9 @@ public class ChallengeHandler : Handler
     public override Task HandleReceivedMessageAsync(string[] parts, string roomId = null,
         CancellationToken cancellationToken = default)
     {
-        if (parts.Length < 5 || parts[1] != "pm" || !parts[4].StartsWith(CHALLENGE_PREFIX, StringComparison.Ordinal))
+        // pkmn.bot puts the bot in a challenge's battle by itself: its pm only announces it, /accept does nothing
+        if (_configuration.IsArena || parts.Length < 5 || parts[1] != "pm" ||
+            !parts[4].StartsWith(CHALLENGE_PREFIX, StringComparison.Ordinal))
         {
             return Task.CompletedTask;
         }

@@ -1,6 +1,10 @@
 # Configuration
 *config.json
 
+# Environment files, such as the one holding pkmn.bot's token
+.env
+*.env
+
 # IDE
 .idea
 

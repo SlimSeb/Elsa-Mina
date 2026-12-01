@@ -24,11 +24,21 @@ public static class ContainerBootstrapper
             .As<IGoogleServiceAccountConfiguration>()
             .As<IBattlesConfiguration>()
             .SingleInstance();
+        // pkmn.bot has no rooms or chat: only the battle bot runs there, without the features (and their database).
+        // DataAccess stays registered: only used on demand (rooms, saved teams), it needs no database to start
+        var withFeatures = !configuration.IsArena;
         builder.RegisterModule<DataAccessModule>();
-        builder.RegisterModule<CloudModule>();
+        if (withFeatures)
+        {
+            builder.RegisterModule<CloudModule>();
+        }
+
         builder.RegisterModule<CoreModule>();
         builder.RegisterModule<BattlesModule>();
-        builder.RegisterModule<CommandModule>();
+        if (withFeatures)
+        {
+            builder.RegisterModule<CommandModule>();
+        }
         builder.RegisterType<VersionProvider>().As<IVersionProvider>();
         overrides?.Invoke(builder);
         return builder.Build();
