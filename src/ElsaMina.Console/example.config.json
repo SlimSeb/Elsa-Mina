@@ -2,6 +2,7 @@
 {
   "Host": "sim3.psim.us",
   "Port": 443,
+  "IsArena": false,
   "Name": "name",
   "Password": "pwd",
   "Trigger": "-",

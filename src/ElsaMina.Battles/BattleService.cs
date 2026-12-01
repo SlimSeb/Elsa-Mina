@@ -54,7 +54,9 @@ public class BattleService : IBattleService
             return;
         }
 
-        var context = _contexts.GetOrAdd(roomId, id => new BattleContext(id));
+        var context = parts.Length > 1 && parts[1] == "init"
+            ? StartOver(roomId)
+            : _contexts.GetOrAdd(roomId, id => new BattleContext(id));
         context.Lines.Add(string.Join("|", parts));
         var isApplied = _messageParser.TryApplyMessage(parts, roomId, context, out var result);
         var reaction = _battleChatService.GetReaction(parts, context);
@@ -121,11 +123,31 @@ public class BattleService : IBattleService
         }
     }
 
+    /// <summary>
+    /// A battle's state from its |init|battle line. The server sends the whole battle again from there when the bot
+    /// joins it back after a reconnection: its log is replayed on a fresh state, which still remembers that the start
+    /// was announced and counted.
+    /// </summary>
+    private BattleContext StartOver(string roomId)
+    {
+        var context = new BattleContext(roomId);
+        if (_contexts.TryGetValue(roomId, out var previous))
+        {
+            context.HasAnnouncedStart = previous.HasAnnouncedStart;
+            context.HasAnnouncedEnd = previous.HasAnnouncedEnd;
+            context.Strategy = previous.Strategy;
+        }
+
+        _contexts[roomId] = context;
+        return context;
+    }
+
     private static string BuildCommand(BattleDecision decision, int rqid)
     {
         var command = decision.Type switch
         {
-            BattleDecisionType.TeamPreview => $"/team {decision.Choices[0]}",
+            // "/choose team", which pkmn.bot takes too (Showdown's /team is a shortcut for it)
+            BattleDecisionType.TeamPreview => $"/choose team {decision.Choices[0]}",
             BattleDecisionType.Switch => $"/choose {string.Join(", ", decision.Choices.Select(index => $"switch {index}"))}",
             BattleDecisionType.Move => $"/choose {string.Join(", ", decision.Choices.Select(index => decision.UseTerastallize ? $"move {index} terastallize" : $"move {index}"))}",
             _ => string.Empty

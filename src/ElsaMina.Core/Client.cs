@@ -11,9 +11,20 @@ public class Client : IClient
 {
     private const string WEB_SOCKET_LOG_TEMPLATE = "[WebSocket] {0}";
 
-    private static readonly TimeSpan RECONNECT_DELAY = TimeSpan.FromSeconds(30);
+    /// <summary>
+    /// pkmn.bot closes a connection with this code when the bot logs in from another one: two processes would keep
+    /// logging each other out, so this one stops instead of reconnecting.
+    /// </summary>
+    public const WebSocketCloseStatus LOGGED_IN_ELSEWHERE = (WebSocketCloseStatus)4001;
+
+    public static readonly TimeSpan RECONNECT_DELAY = TimeSpan.FromSeconds(30);
+
+    // The arena closes every connection on its updates while battles go on, on the clock: a decision has 45s
+    public static readonly TimeSpan ARENA_RECONNECT_DELAY = TimeSpan.FromSeconds(5);
+
     private readonly IConfiguration _configuration;
     private readonly WebSocketClient _webSocketClient;
+    private readonly Ipv4FirstWebSocketConnector _connector;
     private readonly IAsyncEnumerable<string> _messages;
     private bool _disposed;
 
@@ -21,10 +32,18 @@ public class Client : IClient
     {
         _configuration = configuration;
 
-        _webSocketClient = WebSocketClientBuilder.Create(Uri)
-            .WithFixedReconnect(RECONNECT_DELAY)
-            .WithLogger(LogClientMessage, WebSocketLogLevel.Debug)
-            .Build();
+        // The library pings every 30s by default and drops a connection whose pong does not come back
+        var builder = WebSocketClientBuilder.Create(Uri)
+            .WithReconnect(context => GetReconnectDelay(context.CloseStatus, configuration.IsArena))
+            .WithLogger(LogClientMessage, WebSocketLogLevel.Debug);
+        if (configuration.IsArena)
+        {
+            // The arena's battles go on while the bot is away: reconnecting must not wait on a broken IPv6
+            _connector = new Ipv4FirstWebSocketConnector();
+            builder.WithConnector(_connector);
+        }
+
+        _webSocketClient = builder.Build();
 
         // Reading the Messages property is what allocates the inbound buffer. Doing it here, before the
         // connection starts, means nothing that arrives before the first enumeration can be dropped.
@@ -32,6 +51,20 @@ public class Client : IClient
     }
 
     private Uri Uri => new($"wss://{_configuration.Host}:{_configuration.Port}/showdown/websocket");
+
+    /// <summary>
+    /// How long to wait before reconnecting, or null to stay disconnected: when the bot logged in from another
+    /// connection.
+    /// </summary>
+    public static TimeSpan? GetReconnectDelay(WebSocketCloseStatus? closeStatus, bool isArena)
+    {
+        if (closeStatus == LOGGED_IN_ELSEWHERE)
+        {
+            return null;
+        }
+
+        return isArena ? ARENA_RECONNECT_DELAY : RECONNECT_DELAY;
+    }
 
     public IAsyncEnumerable<string> Messages => _messages;
 
@@ -118,6 +151,7 @@ public class Client : IClient
         if (disposing)
         {
             _webSocketClient.Dispose();
+            _connector?.Dispose();
         }
 
         _disposed = true;

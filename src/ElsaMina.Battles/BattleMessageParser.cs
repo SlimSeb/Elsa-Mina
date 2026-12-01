@@ -9,8 +9,9 @@ namespace ElsaMina.Battles;
 public class BattleMessageParser : IBattleMessageParser
 {
     private const string MOVE_PREFIX = "move: ";
-    // Only the first turn (about 25 lines) comes before the first request; a watched battle never sends one
-    private const int MAX_PENDING_LINES = 200;
+    // Only the first turn (about 25 lines) comes before the first request, unless the bot joins a battle back after a
+    // reconnection: the whole battle so far comes first then. A watched battle never sends one
+    private const int MAX_PENDING_LINES = 5000;
     private static readonly JsonSerializerOptions JSON_OPTIONS = new()
     {
         PropertyNameCaseInsensitive = true,

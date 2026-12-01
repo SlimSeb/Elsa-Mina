@@ -16,6 +16,9 @@ public class BattleServiceTest
     private static readonly string[] REQUEST_PARTS = ["", "request", "{\"rqid\":1}"];
     private static readonly string[] WIN_LINES = ["|win|Elsa-Mina"];
     private static readonly string[] CRIT_PARTS = ["", "-crit", "p2a: Garchomp"];
+    private static readonly string[] INIT_PARTS = ["", "init", "battle"];
+    private static readonly string[] INIT_LINES = ["|init|battle"];
+    private static readonly string[] INIT_AND_START_LINES = ["|init|battle", "|start"];
 
     private IBattleMessageParser _messageParser;
     private IBot _bot;
@@ -23,6 +26,7 @@ public class BattleServiceTest
     private IBattleResultsService _battleResultsService;
     private IReplaySavingService _replaySavingService;
     private IBattleChatService _battleChatService;
+    private IBattleDecisionService _decisionService;
     private BattleService _battleService;
 
     [SetUp]
@@ -34,7 +38,8 @@ public class BattleServiceTest
         _battleResultsService = Substitute.For<IBattleResultsService>();
         _replaySavingService = Substitute.For<IReplaySavingService>();
         _battleChatService = Substitute.For<IBattleChatService>();
-        _battleService = new BattleService(_messageParser, Substitute.For<IBattleDecisionService>(), _bot,
+        _decisionService = Substitute.For<IBattleDecisionService>();
+        _battleService = new BattleService(_messageParser, _decisionService, _bot,
             _ladderingService, _battleResultsService, _replaySavingService, _battleChatService);
     }
 
@@ -243,5 +248,73 @@ public class BattleServiceTest
 
         // Assert
         Assert.That(battles.Select(battle => battle.RoomId), Is.EqualTo(new[] { playingRoom }));
+    }
+
+    [Test]
+    public async Task Test_HandleMessageAsync_ShouldReplayBattleOnFreshState_WhenServerSendsItAgain()
+    {
+        // Arrange: the battle started, then the bot reconnected and the server sends it again from |init|battle
+        var contexts = new List<BattleContext>();
+        _messageParser.TryApplyMessage(Arg.Any<string[]>(), ROOM_ID, Arg.Do<BattleContext>(contexts.Add),
+            out Arg.Any<BattleMessageResult>()).Returns(false);
+        _messageParser.TryApplyMessage(START_PARTS, ROOM_ID, Arg.Any<BattleContext>(), out Arg.Any<BattleMessageResult>())
+            .Returns(callInfo =>
+            {
+                callInfo[3] = new BattleMessageResult(BattleMessageType.BattleStarted);
+                return true;
+            });
+        await _battleService.HandleMessageAsync(INIT_PARTS, ROOM_ID);
+        await _battleService.HandleMessageAsync(START_PARTS, ROOM_ID);
+
+        // Act
+        await _battleService.HandleMessageAsync(INIT_PARTS, ROOM_ID);
+        await _battleService.HandleMessageAsync(START_PARTS, ROOM_ID);
+
+        // Assert: a new state, which knows the start was already announced and counted
+        var replayed = contexts[^1];
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(replayed, Is.Not.SameAs(contexts[0]));
+            Assert.That(replayed.Lines, Is.EqualTo(INIT_AND_START_LINES));
+            Assert.That(replayed.HasAnnouncedStart, Is.True);
+        }
+
+        _battleResultsService.Received(1).OnBattleStarted(Arg.Any<BattleContext>());
+    }
+
+    [Test]
+    public async Task Test_HandleMessageAsync_ShouldStartNewState_WhenBattleBegins()
+    {
+        // Arrange
+        BattleContext context = null;
+        _messageParser.TryApplyMessage(INIT_PARTS, ROOM_ID, Arg.Do<BattleContext>(received => context = received),
+            out Arg.Any<BattleMessageResult>()).Returns(false);
+
+        // Act
+        await _battleService.HandleMessageAsync(INIT_PARTS, ROOM_ID);
+
+        // Assert
+        Assert.That(context.Lines, Is.EqualTo(INIT_LINES));
+    }
+
+    [Test]
+    public async Task Test_HandleMessageAsync_ShouldChooseTeamWithRqid_WhenTeamPreviewIsRequested()
+    {
+        // Arrange
+        _messageParser.TryApplyMessage(REQUEST_PARTS, ROOM_ID, Arg.Any<BattleContext>(), out Arg.Any<BattleMessageResult>())
+            .Returns(callInfo =>
+            {
+                callInfo.ArgAt<BattleContext>(2).Rqid = 5;
+                callInfo[3] = new BattleMessageResult(BattleMessageType.RequestUpdated);
+                return true;
+            });
+        _decisionService.GetDecisionAsync(Arg.Any<BattleContext>(), Arg.Any<CancellationToken>())
+            .Returns(new BattleDecision(BattleDecisionType.TeamPreview, [1]));
+
+        // Act
+        await _battleService.HandleMessageAsync(REQUEST_PARTS, ROOM_ID);
+
+        // Assert
+        _bot.Received(1).Say(ROOM_ID, "/choose team 1|5");
     }
 }
