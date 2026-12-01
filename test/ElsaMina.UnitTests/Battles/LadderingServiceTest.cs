@@ -1,6 +1,7 @@
 using ElsaMina.Battles;
 using ElsaMina.Core.Services.Clock;
 using ElsaMina.Core.Services.System;
+using ElsaMina.Core.Services.UserData;
 using NSubstitute;
 
 namespace ElsaMina.UnitTests.Battles;
@@ -11,15 +12,18 @@ public class LadderingServiceTest
     private const string FORMAT = "gen9randombattle";
     private const string SEARCH = "/search gen9randombattle";
     private const string TEAM = "packedteam";
+    private const int TARGET_ELO = 2200;
     private static readonly DateTimeOffset START = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private IBattleTeamSender _teamSender;
     private IBattleTeamsService _battleTeamsService;
     private IClockService _clockService;
     private ISystemService _systemService;
+    private ILadderRatingService _ladderRatingService;
     private LadderingService _ladderingService;
     private DateTimeOffset _now;
     private readonly List<(TimeSpan Delay, TaskCompletionSource Completion)> _sleeps = [];
+    private readonly List<int> _reachedElos = [];
 
     [SetUp]
     public void SetUp()
@@ -29,8 +33,10 @@ public class LadderingServiceTest
         _battleTeamsService.GetTeam(FORMAT).Returns(TEAM);
         _clockService = Substitute.For<IClockService>();
         _systemService = Substitute.For<ISystemService>();
+        _ladderRatingService = Substitute.For<ILadderRatingService>();
         _now = START;
         _sleeps.Clear();
+        _reachedElos.Clear();
         _clockService.CurrentUtcDateTimeOffset.Returns(_ => _now);
         _systemService.SleepAsync(Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(callInfo =>
         {
@@ -39,8 +45,19 @@ public class LadderingServiceTest
             _sleeps.Add((callInfo.Arg<TimeSpan>(), completion));
             return completion.Task;
         });
-        _ladderingService = new LadderingService(_teamSender, _battleTeamsService, _clockService, _systemService);
+        _ladderingService = new LadderingService(_teamSender, _battleTeamsService, _clockService, _systemService,
+            _ladderRatingService);
     }
+
+    private void SetElo(double elo) => SetRatings(new Dictionary<string, UserDataRankingDto>
+    {
+        [FORMAT] = new() { Elo = elo }
+    });
+
+    private void SetRatings(IReadOnlyDictionary<string, UserDataRankingDto> ratings) =>
+        _ladderRatingService.GetRatingsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult(ratings));
+
+    private void StartUntilTarget() => _ladderingService.StartUntil(FORMAT, TARGET_ELO, _reachedElos.Add);
 
     // Completed from the thread pool, where the service's continuation runs inline before Task.Run ends
     private async Task ElapseLastSleepAsync()
@@ -368,5 +385,224 @@ public class LadderingServiceTest
 
         // Assert: the retry was sent
         Assert.That(_ladderingService.Status.NextSearchAt, Is.Null);
+    }
+
+    [Test]
+    public async Task Test_StartUntil_ShouldSearch_WhenEloIsBelowTarget()
+    {
+        // Arrange
+        SetElo(2150);
+        StartUntilTarget();
+
+        // Assert: nothing is searched before the rating is known
+        _teamSender.DidNotReceiveWithAnyArgs().SendWithTeam(default, default);
+
+        // Act
+        await ElapseLastSleepAsync();
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_sleeps[0].Delay, Is.EqualTo(TimeSpan.Zero));
+            Assert.That(_reachedElos, Is.Empty);
+            Assert.That(_ladderingService.IsLaddering, Is.True);
+        }
+
+        _teamSender.Received(1).SendWithTeam(TEAM, SEARCH);
+    }
+
+    [Test]
+    public async Task Test_StartUntil_ShouldStopWithoutSearching_WhenEloAlreadyReachesTarget()
+    {
+        // Arrange: the ladder shows 2199.5 as 2200
+        SetElo(2199.5);
+        StartUntilTarget();
+
+        // Act
+        await ElapseLastSleepAsync();
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_reachedElos, Is.EqualTo(new[] { TARGET_ELO }));
+            Assert.That(_ladderingService.IsLaddering, Is.False);
+            Assert.That(_ladderingService.Status.TargetElo, Is.Null);
+        }
+
+        _teamSender.DidNotReceiveWithAnyArgs().SendWithTeam(default, default);
+    }
+
+    [Test]
+    public async Task Test_OnBattleEnded_ShouldStopOnceLadderIsUpdated_WhenEloReachesTarget()
+    {
+        // Arrange
+        SetElo(2190);
+        StartUntilTarget();
+        await ElapseLastSleepAsync();
+        _ladderingService.OnSearchStateUpdated(false, true);
+        SetElo(2213.2);
+
+        // Act
+        _ladderingService.OnBattleEnded();
+
+        // Assert: the rating is read once the ladder had time to count the battle
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_sleeps[^1].Delay, Is.EqualTo(LadderingService.RATING_UPDATE_DELAY));
+            Assert.That(_reachedElos, Is.Empty);
+        }
+
+        // Act
+        await ElapseLastSleepAsync();
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_reachedElos, Has.Count.EqualTo(1).And.Contains(2213));
+            Assert.That(_ladderingService.IsLaddering, Is.False);
+        }
+
+        _teamSender.Received(1).SendWithTeam(TEAM, SEARCH);
+    }
+
+    [Test]
+    public async Task Test_OnBattleEnded_ShouldSearchAgain_WhenEloIsStillBelowTarget()
+    {
+        // Arrange
+        SetElo(2190);
+        StartUntilTarget();
+        await ElapseLastSleepAsync();
+        _ladderingService.OnSearchStateUpdated(false, true);
+        SetElo(2176);
+
+        // Act
+        _ladderingService.OnBattleEnded();
+        await ElapseLastSleepAsync();
+
+        // Assert
+        Assert.That(_reachedElos, Is.Empty);
+        _teamSender.Received(2).SendWithTeam(TEAM, SEARCH);
+    }
+
+    [Test]
+    public async Task Test_OnSearchStateUpdated_ShouldNotCheckRatingTwice_WhenBattleEndAlreadyStartedCheck()
+    {
+        // Arrange
+        SetElo(2190);
+        StartUntilTarget();
+        await ElapseLastSleepAsync();
+        _ladderingService.OnSearchStateUpdated(false, true);
+        _ladderingService.OnBattleEnded();
+        var sleepCount = _sleeps.Count;
+
+        // Act
+        _ladderingService.OnSearchStateUpdated(false, false);
+        await ElapseLastSleepAsync();
+
+        // Assert
+        Assert.That(_sleeps, Has.Count.EqualTo(sleepCount + 1));
+        await _ladderRatingService.Received(2).GetRatingsAsync(Arg.Any<CancellationToken>());
+        _teamSender.Received(2).SendWithTeam(TEAM, SEARCH);
+    }
+
+    [Test]
+    public async Task Test_StartUntil_ShouldSearch_WhenBotIsNotRatedInFormatYet()
+    {
+        // Arrange
+        SetRatings(new Dictionary<string, UserDataRankingDto>());
+        StartUntilTarget();
+
+        // Act
+        await ElapseLastSleepAsync();
+
+        // Assert
+        Assert.That(_reachedElos, Is.Empty);
+        _teamSender.Received(1).SendWithTeam(TEAM, SEARCH);
+    }
+
+    [Test]
+    public async Task Test_StartUntil_ShouldSearchAnyway_WhenRatingsAreUnavailable()
+    {
+        // Arrange
+        SetRatings(null);
+        StartUntilTarget();
+
+        // Act
+        await ElapseLastSleepAsync();
+
+        // Assert
+        Assert.That(_ladderingService.IsLaddering, Is.True);
+        _teamSender.Received(1).SendWithTeam(TEAM, SEARCH);
+    }
+
+    [Test]
+    public async Task Test_StartUntil_ShouldSearchAnyway_WhenGettingRatingsFails()
+    {
+        // Arrange
+        _ladderRatingService.GetRatingsAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<IReadOnlyDictionary<string, UserDataRankingDto>>(
+                new HttpRequestException("unreachable")));
+        StartUntilTarget();
+
+        // Act
+        await ElapseLastSleepAsync();
+
+        // Assert
+        Assert.That(_ladderingService.IsLaddering, Is.True);
+        _teamSender.Received(1).SendWithTeam(TEAM, SEARCH);
+    }
+
+    [Test]
+    public async Task Test_Stop_ShouldCancelRatingCheck()
+    {
+        // Arrange
+        SetElo(2250);
+        StartUntilTarget();
+
+        // Act
+        _ladderingService.Stop();
+        await ElapseLastSleepAsync();
+
+        // Assert
+        Assert.That(_reachedElos, Is.Empty);
+        await _ladderRatingService.DidNotReceiveWithAnyArgs().GetRatingsAsync();
+        _teamSender.DidNotReceiveWithAnyArgs().SendWithTeam(default, default);
+    }
+
+    [Test]
+    public void Test_Start_ShouldLadderWithoutTarget_WhenLadderingUntilTarget()
+    {
+        // Arrange
+        StartUntilTarget();
+
+        // Act
+        _ladderingService.Start(FORMAT);
+
+        // Assert
+        Assert.That(_ladderingService.Status.TargetElo, Is.Null);
+        _teamSender.Received(1).SendWithTeam(TEAM, SEARCH);
+    }
+
+    [Test]
+    public async Task Test_Status_ShouldTellTargetAndRatingCheck_WhenLadderingUntilTarget()
+    {
+        // Arrange
+        SetElo(2150);
+        StartUntilTarget();
+
+        // Act
+        var checking = _ladderingService.Status;
+        await ElapseLastSleepAsync();
+        var searching = _ladderingService.Status;
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(checking.TargetElo, Is.EqualTo(TARGET_ELO));
+            Assert.That(checking.IsCheckingRating, Is.True);
+            Assert.That(searching.TargetElo, Is.EqualTo(TARGET_ELO));
+            Assert.That(searching.IsCheckingRating, Is.False);
+            Assert.That(searching.IsWaitingForConfirmation, Is.True);
+        }
     }
 }

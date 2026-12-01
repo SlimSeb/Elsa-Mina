@@ -58,6 +58,7 @@ public class BattlesModule : Module
         builder.RegisterCommand<SearchCommand>();
         builder.RegisterCommand<UseTeamCommand>();
         builder.RegisterCommand<LadderingCommand>();
+        builder.RegisterCommand<LadderingUntilCommand>();
         builder.RegisterCommand<BattleStrategyCommand>();
         builder.RegisterCommand<SaveReplaysCommand>();
         builder.RegisterCommand<BattleChatCommand>();
