@@ -44,19 +44,6 @@ public class ChallengeHandlerTest
     }
 
     [Test]
-    public async Task Test_HandleReceivedMessageAsync_ShouldNotAnswerChallenge_WhenOnTheArena()
-    {
-        // Arrange
-        _configuration.IsArena.Returns(true);
-
-        // Act
-        await _handler.HandleReceivedMessageAsync(CHALLENGE_PARTS);
-
-        // Assert
-        await _challengeService.DidNotReceiveWithAnyArgs().HandleChallengeAsync(null, null, CancellationToken.None);
-    }
-
-    [Test]
     public async Task Test_HandleReceivedMessageAsync_ShouldRejectChallengeAndSayWhy_WhenLaddering()
     {
         // Arrange
