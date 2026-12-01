@@ -6,6 +6,13 @@ public interface ILadderingService
     string Format { get; }
     LadderingStatus Status { get; }
     void Start(string format);
+
+    /// <summary>
+    /// Ladders in a format until the bot's Elo there, rounded as the ladder shows it, reaches a target: the rating is
+    /// checked before each search, and once it reaches the target laddering stops and <paramref name="onTargetReached"/>
+    /// is called with it.
+    /// </summary>
+    void StartUntil(string format, int targetElo, Action<int> onTargetReached);
     void Stop();
     void OnBattleEnded();
 
