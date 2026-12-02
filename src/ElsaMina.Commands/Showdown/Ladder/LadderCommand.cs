@@ -44,11 +44,13 @@ public class LadderCommand : Command
             var parts = context.Target.Split(",");
             var tier = parts[0].ToLowerAlphaNum();
             var prefix = parts.Length > 1 ? parts[1].Trim().ToLower() : string.Empty;
-            var response = await _httpService.SendAsync<LadderDto>(
-                HttpRequest.Get(string.Format(LADDER_RESOURCE_URL, tier))
-                    .WithQueryParameter(INCLUDE_BOTS_QUERY_PARAM, "true"), cancellationToken);
+            var request = HttpRequest.Get(string.Format(LADDER_RESOURCE_URL, tier));
+            if (context.Command == "ladderwithbots")
+            {
+                request.WithQueryParameter(INCLUDE_BOTS_QUERY_PARAM, "true");
+            }
+            var response = await _httpService.SendAsync<LadderDto>(request, cancellationToken);
             var hasPrefix = !string.IsNullOrWhiteSpace(prefix);
-            var includeBots = context.Command == "ladderwithbots";
 
             if (response?.Data?.TopList == null)
             {
