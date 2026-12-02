@@ -100,6 +100,41 @@ public class LadderCommandTest
     }
 
     [Test]
+    public async Task Test_RunAsync_ShouldNotIncludeBots_WhenCommandIsLadder()
+    {
+        // Arrange
+        _httpService.SendAsync<LadderDto>(Arg.Any<HttpRequest>()).ReturnsNull();
+        _context.Command.Returns("ladder");
+        _context.Target.Returns("gen8ou");
+
+        // Act
+        await _ladderCommand.RunAsync(_context);
+
+        // Assert
+        await _httpService.Received(1).SendAsync<LadderDto>(Arg.Is<HttpRequest>(request =>
+            request.Uri == "https://pokemonshowdown.com/ladder/gen8ou.json" &&
+            !request.QueryParameters.ContainsKey("includebots")));
+    }
+
+    [Test]
+    public async Task Test_RunAsync_ShouldIncludeBots_WhenCommandIsLadderWithBots()
+    {
+        // Arrange
+        _httpService.SendAsync<LadderDto>(Arg.Any<HttpRequest>()).ReturnsNull();
+        _context.Command.Returns("ladderwithbots");
+        _context.Target.Returns("gen8ou");
+
+        // Act
+        await _ladderCommand.RunAsync(_context);
+
+        // Assert
+        await _httpService.Received(1).SendAsync<LadderDto>(Arg.Is<HttpRequest>(request =>
+            request.Uri == "https://pokemonshowdown.com/ladder/gen8ou.json" &&
+            request.QueryParameters.ContainsKey("includebots") &&
+            request.QueryParameters["includebots"] == "true"));
+    }
+
+    [Test]
     public async Task Test_RunAsync_ShouldReplyWithErrorMessage_WhenExceptionOccurs()
     {
         // Arrange
