@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://play.pokemonshowdown.com/sprites/trainers/lusamine.png" alt="Lusamine" width="160">
+  <img src="https://play.pokemonshowdown.com/sprites/trainers/lusamine.png" alt="Lusamine" width="80" height="80">
 </p>
 
 <h1 align="center">Elsa-Mina</h1>
@@ -35,7 +35,7 @@ cd src/ElsaMina.Console && dotnet run
 - [Features](docs/features.md): games, tournaments, profiles, AI, room management and more
 - [Battles](docs/battles.md): the gen 9 battle bot and its Gladion models
 - [Development](docs/development.md): project layout, tests, scripts
-- [Contributing](CONTRIBUTING.md) • [Roadmap](TODO.md)
+- [Contributing](CONTRIBUTING.md) • [Roadmap](ROADMAP.md)
 
 ## License
 
