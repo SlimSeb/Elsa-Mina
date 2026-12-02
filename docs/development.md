@@ -1,0 +1,43 @@
+# Development
+
+## Project Layout
+| Project | Role |
+|---|---|
+| `ElsaMina.Console` | Entry point: reads `config.json`, builds the Autofac container, runs the bot |
+| `ElsaMina.Core` | Bot runtime: connection, per-room message dispatch, handlers, commands, rooms, templates, shared services |
+| `ElsaMina.Commands` | Every chat feature: commands, handlers and their services, one folder per feature |
+| `ElsaMina.Battles` | Autonomous battle bot: protocol parsing, battle tracking, decision strategies (Gladion models) |
+| `ElsaMina.DataAccess` | EF Core models, migrations and repositories (PostgreSQL) |
+| `ElsaMina.Cloud` | S3 uploads, Google Drive and Google Sheets |
+| `ElsaMina.Logging` | Logging abstraction over Serilog |
+| `tools/gladion` | Python training code for the battle models (see [its README](../tools/gladion/README.md)) |
+| `tools/showdown-assistant` | Firefox extension and local server that show the Gladion model's advice in your own battles (see [its README](../tools/showdown-assistant/README.md)) |
+
+Dependencies between projects are checked by a unit test: Core knows no feature or infrastructure project, and
+`Commands` and `Battles` never reference each other. See [CLAUDE.md](../CLAUDE.md) and [CONTRIBUTING.md](../CONTRIBUTING.md)
+for the architecture and conventions.
+
+## Testing
+The code is unit-tested with NUnit and NSubstitute. Two test projects are available:
+- `ElsaMina.UnitTests` for unit tests, including architecture rules, a container smoke test that resolves every
+  command and handler, and parity tests that replay recorded battles through the Gladion encoders.
+- `ElsaMina.IntegrationTests` for more complex integration tests.
+
+To run the tests, run the following command in the root directory:
+```bash
+./scripts/Build/test.sh
+```
+
+Every project builds with the SonarCloud analyzers. `./scripts/Build/code-analysis.sh` fails on any issue
+SonarCloud would report, like the `code-analysis` CI job.
+
+## Scripts
+The following scripts are available:
+```bash
+./scripts/Build/restore.sh       # Restore NuGet packages
+./scripts/Build/build.sh         # Build the solution
+./scripts/Build/test.sh          # Run all tests
+./scripts/Build/code-analysis.sh # Fail on any analyzer issue SonarCloud reports
+./scripts/Build/publish.sh       # Publish for deployment
+./scripts/Build/full_publish.sh  # Do a full restore, test, build and publish
+```
