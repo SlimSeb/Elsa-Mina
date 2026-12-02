@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/lusamine.svg" alt="Lusamine" width="180">
+  <img src="https://play.pokemonshowdown.com/sprites/trainers/lusamine.png" alt="Lusamine" width="160">
 </p>
 
 <h1 align="center">Elsa-Mina</h1>
