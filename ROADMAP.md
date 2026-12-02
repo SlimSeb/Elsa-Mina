@@ -2,8 +2,12 @@
 
 ## Planned
 
-- **Docker-based deployment**: rework the deployment so the bot ships and runs as a Docker image, replacing the
-  current publish scripts.
+- **Deployment rework**:
+  - **Docker-based deployment**: ship and run the bot as a Docker image, replacing the current publish scripts.
+  - **Release branches**: run the tests on every commit, and deploy only from `release/vX.Y.Z` branches instead of
+    on every commit to `main`.
+  - **Versioning from the release branch**: read the version from the `release/vX.Y.Z` branch name to stamp the
+    assemblies and feed the version provider.
 - **Gladion-guided search**: a deeper battle search guided by the Gladion model, using its policy to pick which
   options to explore and its value to score the positions reached, beyond today's one-turn search.
 - **Command hot reload**: reload commands without restarting the bot, if it turns out to be possible.
