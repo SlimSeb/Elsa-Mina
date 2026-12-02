@@ -40,12 +40,17 @@ public static partial class SearchPositionBuilder
         var state = context.Tracked;
         var ours = state.PlayerRole;
         var theirs = ours == "p1" ? "p2" : "p1";
+        var locks = MoveLocks.Read(context.Lines.Select(line => line.Split('|')));
         return new JsonObject
         {
             ["us"] = ours,
             ["turn"] = state.Turn,
             ["field"] = Field(state),
-            ["sides"] = new JsonObject { [ours] = OurSide(context), [theirs] = TheirSide(state, theirs) }
+            ["sides"] = new JsonObject
+            {
+                [ours] = OurSide(context, locks.GetValueOrDefault(ours ?? "") ?? []),
+                [theirs] = TheirSide(state, theirs, locks.GetValueOrDefault(theirs) ?? [])
+            }
         };
     }
 
@@ -58,7 +63,7 @@ public static partial class SearchPositionBuilder
         return separator < 0 ? ident : ident[(separator + 2)..];
     }
 
-    private static JsonObject OurSide(BattleContext context)
+    private static JsonObject OurSide(BattleContext context, JsonArray locks)
     {
         var state = context.Tracked;
         var activeMoves = context.ActiveSlots.Count > 0 ? context.ActiveSlots[0].Moves : [];
@@ -66,7 +71,7 @@ public static partial class SearchPositionBuilder
         foreach (var request in context.SidePokemon)
         {
             var tracked = TrackedBattleState.Find(state.Team, request.Ident);
-            pokemon.Add(OurPokemon(request, tracked, activeMoves));
+            pokemon.Add(OurPokemon(request, tracked, activeMoves, locks));
         }
 
         return new JsonObject
@@ -79,7 +84,7 @@ public static partial class SearchPositionBuilder
     }
 
     private static JsonObject OurPokemon(BattlePokemonState request, TrackedPokemon tracked,
-        List<BattleMoveState> activeMoves)
+        List<BattleMoveState> activeMoves, JsonArray locks)
     {
         var details = request.Details.Split(", ");
         var level = details.Select(part => LevelPattern().Match(part)).FirstOrDefault(match => match.Success);
@@ -119,7 +124,7 @@ public static partial class SearchPositionBuilder
         {
             entry["boosts"] = Boosts(tracked);
             entry["activeTurns"] = tracked.ActiveTurns;
-            var volatiles = Volatiles(tracked);
+            var volatiles = Volatiles(tracked, locks);
             var enabled = activeMoves.Where(move => !move.IsDisabled).ToList();
             if ((request.Item ?? "").StartsWith(CHOICE_PREFIX, StringComparison.Ordinal) && enabled.Count == 1 &&
                 activeMoves.Count > 1)
@@ -133,12 +138,12 @@ public static partial class SearchPositionBuilder
         return entry;
     }
 
-    private static JsonObject TheirSide(TrackedBattleState state, string role)
+    private static JsonObject TheirSide(TrackedBattleState state, string role, JsonArray locks)
     {
         var pokemon = new JsonArray();
         foreach (var tracked in state.OpponentTeam)
         {
-            pokemon.Add(TheirPokemon(tracked));
+            pokemon.Add(TheirPokemon(tracked, locks));
         }
 
         var size = state.TeamSizes.GetValueOrDefault(role, DEFAULT_TEAM_SIZE);
@@ -151,7 +156,7 @@ public static partial class SearchPositionBuilder
         };
     }
 
-    private static JsonObject TheirPokemon(TrackedPokemon tracked)
+    private static JsonObject TheirPokemon(TrackedPokemon tracked, JsonArray locks)
     {
         var moves = new JsonArray();
         foreach (var move in tracked.Moves.Values.Take(BattleObservation.MoveCount)
@@ -180,7 +185,7 @@ public static partial class SearchPositionBuilder
             ["active"] = tracked.Active,
             ["boosts"] = tracked.Active ? Boosts(tracked) : new JsonObject(),
             ["activeTurns"] = tracked.Active ? tracked.ActiveTurns : 0,
-            ["volatiles"] = tracked.Active ? Volatiles(tracked) : new JsonArray()
+            ["volatiles"] = tracked.Active ? Volatiles(tracked, locks) : new JsonArray()
         };
     }
 
@@ -197,11 +202,17 @@ public static partial class SearchPositionBuilder
 
     /// <summary>
     /// The volatiles search_sim.js writes onto an active Pokémon; "stall" counts its protect-like moves in a row, which
-    /// make its next one likely to fail.
+    /// make its next one likely to fail; <paramref name="locks"/> are its side's Encore and Disable
+    /// (<see cref="MoveLocks"/>).
     /// </summary>
-    private static JsonArray Volatiles(TrackedPokemon tracked)
+    private static JsonArray Volatiles(TrackedPokemon tracked, JsonArray locks)
     {
         var volatiles = new JsonArray();
+        foreach (var locked in locks)
+        {
+            volatiles.Add(locked?.DeepClone());
+        }
+
         foreach (var effect in tracked.Effects.Where(VOLATILES.ContainsKey))
         {
             volatiles.Add(new JsonObject { ["id"] = VOLATILES[effect] });

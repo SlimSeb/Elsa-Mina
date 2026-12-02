@@ -288,18 +288,21 @@ def test_parity_check_on_a_replayed_log(model):
         assert A.check_choice(logits[k], obs["mask"][k], worst) == "mismatch"
 
 
-def attributed_battle(start: int, picks: list, vetoes: dict = None) -> A.Battle:
-    """Decisions where model "one" plays move 6 (then 8) and "four" plays 7; `vetoes`
-    is what ElsaMina's guard vetoes at each decision."""
+def attributed_battle(start: int, picks: list, vetoes: dict = None, logits_by_model: dict = None) -> A.Battle:
+    """Decisions where model "one" plays move 6 (then 8) and "four" plays 7 (unless
+    `logits_by_model` says otherwise); `vetoes` is what ElsaMina's guard vetoes at each
+    decision."""
     log = A.LogInfo(our_side="p1", start_time=start)
     decisions = []
     for action in picks:
         mask = np.ones(14, bool)
         models = {}
-        for name, logits in {"one": np.eye(14)[6] + 0.5 * np.eye(14)[8], "four": np.eye(14)[7]}.items():
+        for name, logits in (logits_by_model
+                             or {"one": np.eye(14)[6] + 0.5 * np.eye(14)[8], "four": np.eye(14)[7]}).items():
             own = {"logits": logits}
             own["guarded"], own["guarded_mask"] = A.guarded(logits, mask, vetoes or {})
-            own["candidates"] = A.search_candidates(logits, own["guarded_mask"])
+            own["candidates"] = {guard: A.search_candidates(logits, own["guarded_mask"] if guard else mask)
+                                 for guard in (False, True)}
             models[name] = own
         decisions.append({"status": "committed", "choice": "move x", "action": action, "mask": mask,
                           "models": models})
@@ -336,6 +339,35 @@ def test_attribution_tells_whether_the_search_played():
     A.attribute_models(battles, ["one", "four"])
     assert [b.search for b in battles] == [True, True, False]
     assert [b.search_attribution for b in battles] == ["choices", "nearest in time", "choices"]
+
+
+def test_attribution_counts_the_search_candidates():
+    # "one" ranks 6, 8, 7 and "four" 7, 0, 1: "four"'s argmax explains more choices,
+    # but only "one"'s candidates explain them all (a battle played with the search)
+    ranked = {"one": np.eye(14)[6] + 0.5 * np.eye(14)[8] + 0.25 * np.eye(14)[7], "four": np.eye(14)[7]}
+    searched = attributed_battle(100, [7, 7, 8], logits_by_model=ranked)
+    A.attribute_models([searched], ["one", "four"])
+    assert (searched.played_by, searched.attribution, searched.search) == ("one", "choices", True)
+    assert searched.model_matches == {"one": 3, "four": 2}
+    assert searched.argmax_matches == {"one": 0, "four": 2}
+    # as many explained either way: the model whose argmax explains every choice (no search)
+    plain = attributed_battle(100, [7, 7], logits_by_model=ranked)
+    A.attribute_models([plain], ["one", "four"])
+    assert (plain.played_by, plain.attribution) == ("four", "choices")
+    # as many explained, by candidates only for both: nothing tells them apart
+    both = {"one": ranked["one"], "four": np.eye(14)[7] + 0.5 * np.eye(14)[8]}
+    battles = [attributed_battle(100, [6, 6], logits_by_model=both), attributed_battle(150, [8, 8], logits_by_model=both)]
+    A.attribute_models(battles, ["one", "four"])
+    assert [(b.played_by, b.attribution) for b in battles] == [("one", "choices"), ("one", "nearest in time")]
+
+
+def test_attribution_reads_the_guard_from_the_search_candidates():
+    # 8 is vetoed but not the argmax: the guard takes it out of the candidates, so 1
+    # (fourth without the guard) becomes the third candidate
+    battle = attributed_battle(100, [6, 1, 6], {8: "immune", 12: "immune"})
+    A.attribute_models([battle], ["one", "four"])
+    assert battle.guard_matches == {"without": 2, "with": 2}
+    assert (battle.played_by, battle.guard, battle.guard_attribution, battle.search) == ("one", True, "choices", True)
 
 
 def test_search_candidates_are_the_likely_allowed_actions():
@@ -381,6 +413,25 @@ def test_guard_counts_hazard_layers():
     assert guard(spikes * 2, moves=("earthquake", "spikes"))[7] == "hazard"
 
 
+def test_guard_vetoes_boosting_moves_at_max_boosts():
+    moves = ("calmmind", "shellsmash", "charge", "earthquake")
+    maxed = {"spa": 6, "spd": 6, "atk": 6, "spe": 6, "def": 0}
+    assert {k: v for k, v in guard([], moves=moves).items() if v == "boosts"} == {}
+    vetoes = A.guard_vetoes(["|switch|p1a: Sandaconda|Sandaconda, L84|258/258"], "p1", GUARD_REQUEST, moves, maxed)
+    # Shell Smash only lowers defenses once its raised stats are maxed; Charge's volatile does more
+    assert {k for k, v in vetoes.items() if v == "boosts"} == {6, 10, 7, 11}
+    assert 6 not in A.guard_vetoes([], "p1", GUARD_REQUEST, moves, {**maxed, "spd": 5})
+
+
+def test_a_guard_rule_the_battle_contradicts_is_left_out():
+    played = {"status": "committed", "choice": "move calmmind", "action": 6, "mask": np.ones(14, bool),
+              "vetoes": {6: "boosts", 10: "boosts", 8: "heal"}}
+    assert A.contradicted_rules([played]) == {"boosts"}       # an older build, or no guard
+    only = np.eye(14, dtype=bool)[6]
+    assert A.contradicted_rules([{**played, "mask": only}]) == set()   # all vetoed: the guard keeps it
+    assert A.contradicted_rules([{**played, "action": 7}]) == set()
+
+
 def test_guard_remembers_a_hidden_trap_until_an_active_changes():
     error = ["|error|" + A.TRAPPED_ERROR]
     assert all(guard(error)[slot] == "trapped" for slot in range(6))
@@ -393,6 +444,11 @@ def test_guarded_plays_the_best_action_left():
     logits, mask = np.arange(14, dtype=float), np.ones(14, bool)
     assert A.guarded(logits, mask, {})[0] == 13
     assert A.guarded(logits, mask, {13: "immune", 9: "immune"})[0] == 12
+    # a vetoed action leaves the mask even when the argmax is not vetoed, as in
+    # GladionBattleDecisionService.Allowed: the search chooses among what is left
+    action, allowed = A.guarded(logits, mask, {12: "immune"})
+    assert action == 13 and not allowed[12] and allowed.sum() == 13
+    assert A.search_candidates(logits, allowed) == {13, 11, 10}
     only = np.zeros(14, bool)
     only[13] = True
     assert A.guarded(logits, only, {13: "immune"})[0] == 13   # nothing left: the model's choice

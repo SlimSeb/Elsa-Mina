@@ -59,11 +59,13 @@ to be wasted:
   terastallized since (Tera Blast, Weather Ball, Endeavor and the like excepted);
 - a move that only heals, at full HP; Sleep Talk and Snore while awake;
 - a hazard the opponent's side already has every layer of;
+- a status move that raises the user's stats, when every stat it raises is already at +6 (Charge and
+  Defense Curl excepted: their volatile does more);
 - every switch after Showdown answered "Can't switch: The active Pokémon is trapped", until either active
   Pokémon changes.
 
 `analyze_replays.py` applies the same rules (`guard_vetoes`) to check saved ladder games: change both
-together.
+together. A battle whose own choices contradict a rule (an older build, or no guard) is checked without it.
 
 **The value calibration** (`value_calibration.json` next to the model, optional).
 `analyze_replays.py --write-calibration` fits expected return = scale x value + offset on the ladder battles
@@ -83,6 +85,10 @@ search of [evaluation.md](evaluation.md#the-one-turn-search). Configuration (`co
 to the bot), `SearchPositionBuilder` is `position_of`, and each simulated turn is scored by replaying the
 battle's lines plus the turn's through ElsaMina's own tracker, so the model sees exactly the state it would
 see live. The search chooses among the actions `GladionActionGuard` allows and takes about 0.5 s.
+`MoveLocks` is `move_locks` (the Encore and Disable the tracker can't describe), `OpponentHistory` is
+`opponent_history`, and `GladionSearchOptions` holds `SearchConfig`'s settings:
+`HistoryPseudoCount` (2; `double.PositiveInfinity` predicts the equilibrium alone) and `PlayMix` (true; false
+always plays the best score, as before December 2026) are the ones to flip when measuring on the ladder.
 
 Fallbacks: past 8 s, or if anything fails, the bot plays the model's choice; after 5 failures in a row the
 simulator turns itself off until the bot restarts. With `LogLevel` Debug, the log shows every decision the

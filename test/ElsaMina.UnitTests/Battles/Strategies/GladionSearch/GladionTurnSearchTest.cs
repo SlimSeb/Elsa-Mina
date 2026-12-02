@@ -9,17 +9,21 @@ namespace ElsaMina.UnitTests.Battles.Strategies.GladionSearch;
 
 /// <summary>
 /// The search with a scripted simulator: Earthquake hits Eelektross's Levitate, Rock Blast takes it to 40%, and the
-/// value is the opponent's missing HP. tools/gladion/tests/test_search.py checks the Python search the same way.
+/// value is the opponent's active's missing HP. tools/gladion/tests/test_search.py checks the Python search the same way.
 /// </summary>
 public class GladionTurnSearchTest
 {
     private const int EARTHQUAKE = 6;
     private const int ROCK_BLAST = 7;
-    private const int OPPONENT_ACTIVE_SLOT = 6;
+    private const int FIRST_OPPONENT_SLOT = 6;
+    private const int SLOTS = 12;
+    private const int ACTIVE_FEATURE = 3;
     private const int HP_FEATURE = 5;
     private static readonly GladionModelOptions OPTIONS = new(BattleDecisionStrategy.GladionV1_22M,
         Path.Join(AppContext.BaseDirectory, "Models", "GladionV1_22M"));
     private static readonly string[] END_OF_TURN = ["|upkeep", "|turn|2"];
+    private static readonly string[] NEXT_TURN = ["|upkeep", "|turn|9"];
+    private const string MAGNEZONE_IN = "|switch|p2a: Magnezone|Magnezone, L85|100/100";
 
     private SearchTestBattle _battle;
     private IShowdownSimulator _simulator;
@@ -37,8 +41,10 @@ public class GladionTurnSearchTest
         _model.Evaluate(Arg.Any<BattleObservation>()).Returns(call =>
         {
             var observation = call.Arg<BattleObservation>();
-            var hp = observation.MonFeatures[OPPONENT_ACTIVE_SLOT * observation.MonFeatureSize + HP_FEATURE];
-            return (new float[BattleObservation.ActionCount], -hp);
+            var size = observation.MonFeatureSize;
+            var active = Enumerable.Range(FIRST_OPPONENT_SLOT, SLOTS - FIRST_OPPONENT_SLOT)
+                .FirstOrDefault(slot => observation.MonFeatures[slot * size + ACTIVE_FEATURE] > 0, FIRST_OPPONENT_SLOT);
+            return (new float[BattleObservation.ActionCount], -observation.MonFeatures[active * size + HP_FEATURE]);
         });
         _encoder = new GladionEncoderV2(OPTIONS, TestBattleDex.Instance);
         _search = new GladionTurnSearch(_simulator, _battle.Parser);
@@ -54,6 +60,44 @@ public class GladionTurnSearchTest
             new SimulationDeterminization(["coil"], [[[earthquake]], [[rockBlast]], [[null]]])
         ], null);
         _simulator.SimulateAsync(Arg.Any<JsonObject>(), Arg.Any<CancellationToken>()).Returns(reply);
+    }
+
+    /// <summary>
+    /// A guessing game: Eelektross stays in and uses Thunderbolt, or Magnezone comes in. Earthquake only hurts Magnezone
+    /// (to 10%, Eelektross has Levitate), Rock Blast hurts Eelektross (to 40%) more than Magnezone (to 90%). The
+    /// equilibrium mixes: Eelektross stays 4 times in 7, we play Earthquake 5 times in 14, Rock Blast 9 times in 14.
+    /// </summary>
+    private void SimulatorRepliesWithAGuessingGame()
+    {
+        var reply = new SimulationReply(
+        [
+            new SimulationDeterminization(["thunderbolt", "Magnezone"],
+            [
+                [
+                    [Turn("|move|p1a: Sandaconda|Earthquake|p2a: Eelektross",
+                        "|-immune|p2a: Eelektross|[from] ability: Levitate")],
+                    [Turn(MAGNEZONE_IN, "|move|p1a: Sandaconda|Earthquake|p2a: Magnezone",
+                        "|-damage|p2a: Magnezone|10/100")]
+                ],
+                [
+                    [Turn("|move|p1a: Sandaconda|Rock Blast|p2a: Eelektross", "|-damage|p2a: Eelektross|40/100")],
+                    [Turn(MAGNEZONE_IN, "|move|p1a: Sandaconda|Rock Blast|p2a: Magnezone",
+                        "|-damage|p2a: Magnezone|90/100")]
+                ],
+                [[null], [null]]
+            ])
+        ], null);
+        _simulator.SimulateAsync(Arg.Any<JsonObject>(), Arg.Any<CancellationToken>()).Returns(reply);
+    }
+
+    private static SimulationLeaf Turn(params string[] lines) => new([..lines, ..NEXT_TURN], null);
+
+    private void Play(params string[] lines)
+    {
+        foreach (var line in lines)
+        {
+            _battle.Apply(line);
+        }
     }
 
     private Task<int?> ChooseAsync()
@@ -115,6 +159,72 @@ public class GladionTurnSearchTest
         // Arrange
         SimulatorReplies(new SimulationLeaf(["|win|Elsa"], "p1"),
             Leaf("|move|p1a: Sandaconda|Rock Blast|p2a: Eelektross", "|-damage|p2a: Eelektross|0 fnt"));
+
+        // Act
+        var action = await ChooseAsync();
+
+        // Assert
+        Assert.That(action, Is.EqualTo(EARTHQUAKE));
+    }
+
+    [Test]
+    public async Task Test_ChooseAsync_ShouldPlayTheBestScoreAgainstTheEquilibrium_WhenNotPlayingTheMix()
+    {
+        // Arrange: against the opponent's equilibrium both candidates score the same, the model prefers Earthquake
+        _search = new GladionTurnSearch(_simulator, _battle.Parser, new GladionSearchOptions { PlayMix = false });
+        SimulatorRepliesWithAGuessingGame();
+
+        // Act
+        var action = await ChooseAsync();
+
+        // Assert
+        Assert.That(action, Is.EqualTo(EARTHQUAKE));
+    }
+
+    [Test]
+    [TestCase(0.2, EARTHQUAKE)]
+    [TestCase(0.5, ROCK_BLAST)]
+    [TestCase(0.9, ROCK_BLAST)]
+    public async Task Test_ChooseAsync_ShouldDrawFromOurEquilibriumMix_WhenTheOpponentHasNoHistoryInTheMatchup(
+        double draw, int expected)
+    {
+        // Arrange: Earthquake weighs 5/14 in our mix
+        _search = new GladionTurnSearch(_simulator, _battle.Parser,
+            new GladionSearchOptions { Random = new FixedRandom(draw) });
+        SimulatorRepliesWithAGuessingGame();
+
+        // Act
+        var action = await ChooseAsync();
+
+        // Assert
+        Assert.That(action, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task Test_ChooseAsync_ShouldExpectTheOpponentToStay_WhenItStayedInBeforeInTheSameMatchup()
+    {
+        // Arrange: a draw that would play Earthquake from the mix
+        _search = new GladionTurnSearch(_simulator, _battle.Parser,
+            new GladionSearchOptions { Random = new FixedRandom(0.2) });
+        Play("|move|p2a: Eelektross|Thunderbolt|p1a: Sandaconda", "|-immune|p1a: Sandaconda", "|upkeep", "|turn|2");
+        SimulatorRepliesWithAGuessingGame();
+
+        // Act
+        var action = await ChooseAsync();
+
+        // Assert
+        Assert.That(action, Is.EqualTo(ROCK_BLAST));
+    }
+
+    [Test]
+    public async Task Test_ChooseAsync_ShouldExpectTheSwitch_WhenTheOpponentSwitchedBeforeInTheSameMatchup()
+    {
+        // Arrange: a draw that would play Rock Blast from the mix; Magnezone came in on turn 1, Eelektross back on 2
+        _search = new GladionTurnSearch(_simulator, _battle.Parser,
+            new GladionSearchOptions { Random = new FixedRandom(0.9) });
+        Play(MAGNEZONE_IN, "|move|p1a: Sandaconda|Rock Blast|p2a: Magnezone", "|-damage|p2a: Magnezone|90/100",
+            "|upkeep", "|turn|2", "|switch|p2a: Eelektross|Eelektross, L87, F|100/100", "|upkeep", "|turn|3");
+        SimulatorRepliesWithAGuessingGame();
 
         // Act
         var action = await ChooseAsync();

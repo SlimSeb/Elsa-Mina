@@ -33,7 +33,8 @@
  * its revealed moves first, then the set's, its revealed ability, item and tera type), and
  * its unrevealed Pokémon are random battle sets of random species, never switched to (they
  * only keep the battle from ending early). The position is then written onto a fresh battle
- * (HP, status, boosts, PP, items, tera, a few volatiles and the protects in a row, side conditions, weather, terrain)
+ * (HP, status, boosts, PP, items, tera, a few volatiles and the protects in a row, Encore and Disable with their move and
+ * turns left, side conditions, weather, terrain)
  * and each pair of actions is played from that state with its own random seed.
  */
 'use strict';
@@ -197,6 +198,12 @@ function addVolatile(battle, p, volatile) {
 	else if (id === 'confusion') data.time = 2;
 	else if (id === 'taunt' || id === 'yawn') data.duration = id === 'yawn' ? 2 : 3;
 	else if (id === 'choicelock') data.move = volatile.move;
+	else if (id === 'encore' || id === 'disable') {
+		// Locked into (or kept from) one of its own moves for `turns` more ends of turn (search.move_locks)
+		if (!volatile.move || !p.getMoveData(volatile.move)) return;
+		data.move = volatile.move;
+		data.duration = Math.max(1, volatile.turns || 1);
+	}
 	else if (id === 'stall') {
 		// Protect-like moves used in a row: the next one succeeds 1 time in 3^count, and the counter lapses at the
 		// end of this turn unless the Pokémon protects again (Showdown's stall condition)
@@ -254,8 +261,31 @@ function build(position, seed) {
 	applySide(battle, battle[us], ours);
 	applySide(battle, battle[them], theirs);
 	applyField(battle, position.field || {});
+	disableMoves(battle);
 	battle.makeRequest('move');
 	return battle;
+}
+
+/**
+ * What Showdown's turn start (Battle.nextTurn) does before asking for choices, and the requests built here would
+ * otherwise miss: the moves an active Pokémon can't select are marked disabled (Encore, Disable, Taunt, a choice
+ * lock, Assault Vest...), so the opponent's actions and the choices Showdown accepts are the ones it really has.
+ */
+function disableMoves(battle) {
+	for (const side of battle.sides) {
+		for (const pokemon of side.active) {
+			if (!pokemon || pokemon.fainted) continue;
+			pokemon.maybeDisabled = false;
+			for (const moveSlot of pokemon.moveSlots) {
+				moveSlot.disabled = false;
+				moveSlot.disabledSource = '';
+			}
+			battle.runEvent('DisableMove', pokemon);
+			for (const moveSlot of pokemon.moveSlots) {
+				battle.singleEvent('DisableMove', battle.dex.getActiveMove(moveSlot.id), null, pokemon);
+			}
+		}
+	}
 }
 
 function ourChoice(battle, side, action) {

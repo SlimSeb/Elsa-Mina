@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 
 from encoder_v2 import EncoderV1
-from search import (SearchConfig, SearchPlayer, SimPool, leaf_battle, leaf_candidates, position_of, sim_action,
-                    solve_zero_sum)
+from search import (SearchConfig, SearchPlayer, SimPool, leaf_battle, leaf_candidates, move_locks, opponent_history,
+                    position_of, predicted_mix, sim_action, solve_zero_sum)
 from tests.battles import default_team, feed, make_battle, mon, opponent_switch
 
 SHOWDOWN = Path.home() / "Documents/minipoke/pokemon-showdown"
@@ -56,6 +56,48 @@ def test_position_counts_the_protects_in_a_row_of_an_active():
     assert {"id": "stall", "count": 1} in toxapex["volatiles"]
     feed(battle, "|move|p1a: Toxapex|Surf|p2a: Rotom-Wash", "|turn|3")
     assert not any(v["id"] == "stall" for v in position_of(battle)["sides"]["p1"]["pokemon"][0]["volatiles"])
+
+
+# MoveLocksTest's lines: we are p1, Jumpluff against Cobalion
+LOCK_START = ["|switch|p1a: Jumpluff|Jumpluff, L87|100/100", "|switch|p2a: Cobalion|Cobalion, L80|100/100", "|turn|1",
+              "|move|p2a: Cobalion|Calm Mind|p2a: Cobalion", "|-boost|p2a: Cobalion|spa|1", "|upkeep", "|turn|2"]
+ENCORED_FIRST = [*LOCK_START, "|move|p1a: Jumpluff|Encore|p2a: Cobalion", "|-start|p2a: Cobalion|Encore",
+                 "|move|p2a: Cobalion|Calm Mind|p2a: Cobalion", "|upkeep", "|turn|3"]
+
+
+def locks(side, lines):
+    return [(v["id"], v["move"], v["turns"]) for v in move_locks([line.split("|") for line in lines])[side]]
+
+
+def test_move_locks_read_the_encore_and_its_turns_left():
+    assert locks("p2", ENCORED_FIRST) == [("encore", "calmmind", 2)]
+    after = [*LOCK_START, "|move|p2a: Cobalion|Flash Cannon|p1a: Jumpluff", "|move|p1a: Jumpluff|Encore|p2a: Cobalion",
+             "|-start|p2a: Cobalion|Encore", "|upkeep", "|turn|3"]
+    assert locks("p2", after) == [("encore", "flashcannon", 3)]          # it had moved: one more turn
+    assert locks("p2", [*ENCORED_FIRST, "|-end|p2a: Cobalion|Encore", "|turn|4"]) == []
+    assert locks("p2", [*ENCORED_FIRST, "|switch|p2a: Rotom|Rotom-Wash, L86|100/100", "|turn|4"]) == []
+    assert locks("p2", [*ENCORED_FIRST, "|turn|4", "|turn|5"]) == []
+    assert locks("p1", ENCORED_FIRST) == []
+
+
+def test_move_locks_read_the_disabled_move():
+    disabled = [*LOCK_START, "|move|p2a: Cobalion|Flash Cannon|p1a: Jumpluff",
+                "|move|p1a: Jumpluff|Disable|p2a: Cobalion", "|-start|p2a: Cobalion|Disable|Flash Cannon", "|upkeep",
+                "|turn|3"]
+    assert locks("p2", disabled) == [("disable", "flashcannon", 4)]
+    cursed = [*LOCK_START, "|move|p1a: Jumpluff|Acrobatics|p2a: Cobalion", "|-damage|p2a: Cobalion|60/100",
+              "|-start|p1a: Jumpluff|Disable|Acrobatics|[from] ability: Cursed Body|[of] p2a: Cobalion", "|upkeep",
+              "|turn|3"]
+    assert locks("p1", cursed) == [("disable", "acrobatics", 3)]
+
+
+ENCORED_ROTOM = [ROTOM, "|turn|1", "|move|p2a: Rotom-Wash|Hydro Pump|p1a: Garchomp", "|-damage|p1a: Garchomp|150/250",
+                 "|move|p1a: Garchomp|Encore|p2a: Rotom-Wash", "|-start|p2a: Rotom-Wash|Encore", "|upkeep", "|turn|2"]
+
+
+def test_position_writes_the_encore_of_an_active():
+    rotom, = position_of(make_battle(default_team(), ENCORED_ROTOM))["sides"]["p2"]["pokemon"]
+    assert {"id": "encore", "move": "hydropump", "turns": 3} in rotom["volatiles"]
 
 
 def test_sim_actions_name_switches_and_moves():
@@ -118,6 +160,111 @@ def test_search_plays_the_candidate_with_the_best_simulated_turn():
     order = asyncio.run(player._choose(battle))
     assert "outrage" in order.message
     assert (player.stats.searched, player.stats.changed) == (1, 1)
+
+
+# OpponentHistoryTest's lines: we are p1, Lunala against Terapagos and Giratina
+HISTORY = [
+    "|switch|p1a: Lunala|Lunala, L80|100/100", "|switch|p2a: Terapagos|Terapagos, L77|100/100", "|turn|1",
+    # Lunala vs Terapagos: switches to Giratina
+    "|switch|p2a: Giratina|Giratina-Origin, L72|100/100", "|move|p1a: Lunala|Focus Blast|p2a: Giratina",
+    "|-immune|p2a: Giratina", "|upkeep", "|turn|2",
+    # Lunala vs Giratina (another matchup): switches back
+    "|switch|p2a: Terapagos|Terapagos, L77|100/100", "|move|p1a: Lunala|Moongeist Beam|p2a: Terapagos",
+    "|-immune|p2a: Terapagos", "|upkeep", "|turn|3",
+    # Lunala vs Terapagos: terastallizes and attacks after our move
+    "|-terastallize|p2a: Terapagos|Stellar", "|move|p1a: Lunala|Calm Mind|p1a: Lunala",
+    "|move|p2a: Terapagos|Tera Starstorm|p1a: Lunala", "|-damage|p1a: Lunala|50/100", "|upkeep", "|turn|4",
+    # Lunala vs Terapagos: U-turn, then the switch it makes is no choice
+    "|move|p2a: Terapagos|U-turn|p1a: Lunala", "|switch|p2a: Giratina|Giratina-Origin, L72|100/100", "|upkeep",
+    "|turn|5",
+    # Lunala vs Giratina: can't move, faints, Terapagos replaces it
+    "|cant|p2a: Giratina|par", "|move|p1a: Lunala|Moongeist Beam|p2a: Giratina", "|faint|p2a: Giratina",
+    "|upkeep", "|switch|p2a: Terapagos|Terapagos, L77|100/100", "|turn|6",
+    # Lunala vs Terapagos: locked into Outrage, no choice
+    "|move|p2a: Terapagos|Outrage|p1a: Lunala|[from]lockedmove", "|upkeep", "|turn|7",
+]
+
+
+def test_opponent_history_counts_its_choices_in_the_current_matchup():
+    split = [line.split("|") for line in HISTORY]
+    assert opponent_history(split, "p1") == {"Giratina": 1, "terastarstorm+tera": 1, "uturn": 1}
+    assert opponent_history(split[:HISTORY.index("|turn|5") + 1], "p1") == {"Terapagos": 1}
+    assert opponent_history(split, None) == {}
+
+
+def test_predicted_mix_blends_the_equilibrium_with_the_history():
+    equilibrium = np.array([0.5, 0.5])
+    assert predicted_mix(equilibrium, ["thunderbolt", "Heatran"], {}, 2.0) == (pytest.approx([0.5, 0.5]), False)
+    mix, used = predicted_mix(equilibrium, ["thunderbolt", "Heatran"], {"Heatran": 2, "uturn": 5}, 2.0)
+    assert used and mix == pytest.approx([0.25, 0.75])     # 2 turns of history weigh half
+    mix, used = predicted_mix(equilibrium, ["thunderbolt", "Heatran"], {"thunderbolt+tera": 1}, 1.0)
+    assert used and mix == pytest.approx([0.75, 0.25])     # a tera move counts for the plain one
+
+
+class FakeActiveBatcher(FakeBatcher):
+    """FakeBatcher, valued by the HP of the opponent's active Pokémon (features 3 and 5)."""
+
+    async def act(self, obs, greedy=False):
+        action, logp, _, probs = await super().act(obs, greedy)
+        feats = obs["mon_feats"]
+        active = next((slot for slot in range(6, 12) if feats[slot, 3] > 0), 6)
+        return action, logp, float(-feats[active, 5]), probs
+
+
+HEATRAN = opponent_switch("Heatran", level=80)
+
+
+class FakeGuessSims:
+    """GladionTurnSearchTest's guessing game: Rotom-Wash stays in (Hydro Pump) or Heatran comes
+    in. Earthquake only hurts Heatran (to 10%, Rotom has Levitate), Outrage hurts Rotom (to
+    40%) more than Heatran (to 90%). The equilibrium mixes: Rotom stays 4 times in 7, we play
+    Earthquake 5 times in 14."""
+
+    async def simulate(self, request):
+        end = ["|upkeep", "|turn|9"]
+        leaves = [
+            [[{"lines": ["|move|p1a: Garchomp|Earthquake|p2a: Rotom-Wash",
+                         "|-immune|p2a: Rotom-Wash|[from] ability: Levitate", *end], "winner": None}],
+             [{"lines": [HEATRAN, "|move|p1a: Garchomp|Earthquake|p2a: Heatran", "|-damage|p2a: Heatran|10/100",
+                         *end], "winner": None}]],
+            [[{"lines": ["|move|p1a: Garchomp|Outrage|p2a: Rotom-Wash", "|-damage|p2a: Rotom-Wash|40/100", *end],
+               "winner": None}],
+             [{"lines": [HEATRAN, "|move|p1a: Garchomp|Outrage|p2a: Heatran", "|-damage|p2a: Heatran|90/100", *end],
+               "winner": None}]]]
+        return {"determinizations": [{"theirs": ["hydropump", "Heatran"], "leaves": leaves}]}
+
+
+class FixedRng:
+    def __init__(self, draw: float):
+        self.draw = draw
+
+    def random(self) -> float:
+        return self.draw
+
+
+def guess(lines, draw: float = 0.5, **config) -> str:
+    battle = make_battle(default_team(), [ROTOM, "|turn|1", *lines])
+    player = SearchPlayer(FakeActiveBatcher(), FakeGuessSims(), SearchConfig(top_k=2, **config), start_listening=False)
+    player.rng = FixedRng(draw)
+    return asyncio.run(player._choose(battle)).message
+
+
+def test_search_without_the_mix_plays_the_best_score_against_the_equilibrium():
+    assert "earthquake" in guess([], play_mix=False)     # a tie: the model's choice
+
+
+@pytest.mark.parametrize("draw, move", [(0.2, "earthquake"), (0.5, "outrage"), (0.9, "outrage")])
+def test_search_draws_from_our_equilibrium_mix_without_history(draw, move):
+    assert move in guess([], draw)
+
+
+def test_search_expects_the_opponent_to_do_what_it_did_in_the_same_matchup():
+    stayed = ["|move|p2a: Rotom-Wash|Hydro Pump|p1a: Garchomp", "|-damage|p1a: Garchomp|150/250", "|upkeep",
+              "|turn|2"]
+    assert "outrage" in guess(stayed, 0.2)
+    switched = [HEATRAN, "|move|p1a: Garchomp|Outrage|p2a: Heatran", "|-damage|p2a: Heatran|90/100", "|upkeep",
+                "|turn|2", ROTOM, "|upkeep", "|turn|3"]
+    assert "earthquake" in guess(switched, 0.9)
 
 
 END = ["|upkeep", "|turn|2"]
@@ -214,6 +361,34 @@ def test_showdown_fails_a_protect_in_a_row_as_often_as_the_battle_would():
               for leaf in samples if leaf is not None]
     succeeded = sum("|-singleturn|p1a: Toxapex|Protect" in leaf["lines"] for leaf in leaves)
     assert len(leaves) >= 60 and 0.2 < succeeded / len(leaves) < 0.47  # Showdown: 1 in 3
+
+
+def opponent_actions(battle) -> set:
+    request = {"position": position_of(battle), "determinizations": 3, "samples": 1, "seed": 5,
+               "ours": [sim_action(6, battle)]}
+
+    async def run():
+        sims = SimPool(SHOWDOWN, 1)
+        try:
+            return await sims.simulate(request)
+        finally:
+            await sims.aclose()
+
+    return {label for det in asyncio.run(run())["determinizations"] for label in det["theirs"]}
+
+
+@pytest.mark.skipif(shutil.which("node") is None or not (SHOWDOWN / "dist").exists(),
+                    reason="needs Node and the Showdown clone")
+def test_showdown_keeps_an_encored_or_disabled_opponent_to_its_moves():
+    free = opponent_actions(make_battle(default_team(), [ROTOM, "|turn|1", *ENCORED_ROTOM[2:4], "|upkeep", "|turn|2"]))
+    encored = opponent_actions(make_battle(default_team(), ENCORED_ROTOM))
+    disabled = opponent_actions(make_battle(default_team(), [*ENCORED_ROTOM[:4],
+                                                            "|move|p1a: Garchomp|Disable|p2a: Rotom-Wash",
+                                                            "|-start|p2a: Rotom-Wash|Disable|Hydro Pump", "|upkeep",
+                                                            "|turn|2"]))
+    assert "hydropump" in free and len(free - {"hydropump", "hydropump+tera"}) > 0
+    assert encored == {"hydropump", "hydropump+tera"}        # nothing else: no other Pokémon revealed
+    assert "hydropump" not in disabled and len(disabled) > 0
 
 
 @pytest.mark.skipif(shutil.which("node") is None or not (SHOWDOWN / "dist").exists(),

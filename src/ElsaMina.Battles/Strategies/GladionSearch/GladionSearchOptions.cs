@@ -30,6 +30,25 @@ public sealed record GladionSearchOptions
 
     public int Iterations { get; init; } = 400;
 
+    /// <summary>
+    /// How much the opponent's equilibrium mix weighs against what it chose before in the same matchup
+    /// (<see cref="OpponentHistory"/>), in turns: after n such turns, its predicted mix is n / (n + this) its past
+    /// choices. <see cref="double.PositiveInfinity"/>: the equilibrium alone.
+    /// </summary>
+    public double HistoryPseudoCount { get; init; } = 2;
+
+    /// <summary>
+    /// Without history in the matchup, play from our own equilibrium mix instead of the best score against the
+    /// opponent's, so that the same position doesn't always get the same answer. False: always the best score.
+    /// </summary>
+    public bool PlayMix { get; init; } = true;
+
+    /// <summary>Candidates weighing less than this in our mix are left out of it.</summary>
+    public double MixFloor { get; init; } = 0.1;
+
+    /// <summary>Where the mix is drawn from (seeded in tests).</summary>
+    public Random Random { get; init; } = Random.Shared;
+
     /// <summary>Past this, the decision is the model's own.</summary>
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(8);
 }

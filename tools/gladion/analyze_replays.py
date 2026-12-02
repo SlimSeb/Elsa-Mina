@@ -94,7 +94,7 @@ PLAYED_BY = "GladionV1_22M"  # the model the report is about
 # Another released model (a folder of MODELS_DIR) run on the same states (step 6), and a candidate
 # for attribution; None: no comparison
 COMPARE_WITH: Optional[str] = None
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 
 # The value head's return, as human_data.py builds it: +-1 at the end, 0.1 per faint difference
 # after each decision, discounted by GAMMA per decision
@@ -425,6 +425,7 @@ def snapshot(battle, line: int, encoders: Dict[str, object]) -> dict:
         "opponent_team": list(battle.opponent_team),
         "request_team": [p["ident"] for p in (request.get("side") or {}).get("pokemon", [])],
         "moves": [m.id for m in move_options(battle)],
+        "boosts": dict(battle.active_pokemon.boosts) if battle.active_pokemon is not None else {},
         "fainted": [mine, theirs],
         "state": f"{describe_mon(battle.active_pokemon)} vs "
                  f"{describe_mon(battle.opponent_active_pokemon)} "
@@ -648,15 +649,31 @@ GUARD_HAZARD_LAYERS = {"stealthrock": 1, "stickyweb": 1, "spikes": 3, "toxicspik
 GUARD_ENTRANCES = ("switch", "drag", "replace")
 GUARD_OUTCOME_END = ("move", "switch", "drag", "replace", "turn", "cant", "upkeep")
 GUARD_SLEEP_MOVES = {"sleeptalk", "snore"}
+GUARD_BOOSTING_TARGETS = {"self", "allies"}
+GUARD_BOOSTS_AND_MORE = {"charge", "defensecurl"}   # their volatile does more than the boosts
+MAX_BOOST = 6
 GUARD_REASONS = {"immune": "no effect on it before", "heal": "heals at full HP",
-                 "asleep": "only works asleep", "hazard": "hazard already set", "trapped": "trapped"}
+                 "asleep": "only works asleep", "hazard": "hazard already set", "boosts": "boosts already maxed",
+                 "trapped": "trapped"}
 
 
-def guard_vetoes(lines: Sequence[str], ours: str, request: dict, moves: Sequence[str]) -> Dict[int, str]:
+def boosts_maxed(move: str, boosts: Dict[str, int]) -> bool:
+    """GladionActionGuard.BoostsMaxed: a status move that raises the user's stats, every
+    one of them already at +6 (Charge and Defense Curl excepted)."""
+    entry = MOVES.get(move) or {}
+    if (move in GUARD_BOOSTS_AND_MORE or entry.get("category") != "Status"
+            or entry.get("target") not in GUARD_BOOSTING_TARGETS):
+        return False
+    raised = [stat for stat, amount in (entry.get("boosts") or {}).items() if amount > 0]
+    return bool(raised) and all(boosts.get(stat, 0) >= MAX_BOOST for stat in raised)
+
+
+def guard_vetoes(lines: Sequence[str], ours: str, request: dict, moves: Sequence[str],
+                 boosts: Optional[Dict[str, int]] = None) -> Dict[int, str]:
     """GladionActionGuard.GetVetoes: the actions it vetoes (0-13) and why ("immune",
-    "heal", "asleep", "hazard", "trapped"), from the lines received so far (the
-    request included), our side, the request and the moves of actions 6-9
-    (move_options)."""
+    "heal", "asleep", "hazard", "boosts", "trapped"), from the lines received so far (the
+    request included), our side, the request, the moves of actions 6-9 (move_options)
+    and our active Pokémon's boosts (poke-env's, as ElsaMina's tracker has them)."""
     theirs = other(ours)
     active: Dict[str, Optional[str]] = {ours: None, theirs: None}
     last_entrance = trapped_error = -1
@@ -712,6 +729,8 @@ def guard_vetoes(lines: Sequence[str], ours: str, request: dict, moves: Sequence
             reason = "asleep"
         elif move in GUARD_HAZARD_LAYERS and hazards[theirs][move] >= GUARD_HAZARD_LAYERS[move]:
             reason = "hazard"
+        elif boosts is not None and boosts_maxed(move, boosts):
+            reason = "boosts"
         if reason:
             vetoes[6 + j] = vetoes[10 + j] = reason
     force_switch = bool((request.get("forceSwitch") or [False])[0])
@@ -725,16 +744,17 @@ def is_chosen_move(line: Sequence[str]) -> bool:
 
 
 def guarded(logits: np.ndarray, mask: np.ndarray, vetoes: Dict[int, str]) -> Tuple[int, np.ndarray]:
-    """What ElsaMina plays with the guard: (action, the mask it took it from). The
-    argmax, unless vetoed and another legal action is not: then the best of those."""
-    best = int(np.argmax(np.where(mask, logits, -np.inf))) if mask.any() else -1
-    if best not in vetoes:
-        return best, mask
+    """What ElsaMina plays with the guard: (action, the actions it allows). Like
+    GladionBattleDecisionService.Allowed, every vetoed action leaves the mask (all the
+    legal ones stay when it would veto them all), whether or not the argmax is vetoed:
+    the search chooses among the allowed actions too."""
     allowed = mask.copy()
-    allowed[list(vetoes)] = False
+    if vetoes:
+        allowed[list(vetoes)] = False
     if not allowed.any():
-        return best, mask
-    return int(np.argmax(np.where(allowed, logits, -np.inf))), allowed
+        allowed = mask
+    best = int(np.argmax(np.where(allowed, logits, -np.inf))) if allowed.any() else -1
+    return best, allowed
 
 
 # The search's candidates (search.py SearchConfig, GladionSearchOptions.cs)
@@ -1156,12 +1176,15 @@ class Battle:
     obs: Dict[str, Dict[str, np.ndarray]] = field(default_factory=dict, repr=False)  # until evaluated
     played_by: str = PLAYED_BY
     attribution: str = ""            # how played_by was found: "choices", "nearest in time"
-    model_matches: Dict[str, int] = field(default_factory=dict)  # model -> committed choices it explains
+    # model -> committed choices it explains as its argmax or a search candidate / as its argmax
+    model_matches: Dict[str, int] = field(default_factory=dict)
+    argmax_matches: Dict[str, int] = field(default_factory=dict)
     guard: bool = False              # played with ElsaMina's guard (GladionActionGuard)
     guard_attribution: str = ""      # how guard was found, like attribution
     guard_matches: Dict[str, int] = field(default_factory=dict)  # "without" / "with" -> choices explained
     search: bool = False             # played with ElsaMina's search (GladionTurnSearch)
     search_attribution: str = ""     # how search was found, like attribution
+    rules_off: set = field(default_factory=set)  # guard rules its choices contradict (contradicted_rules)
 
     @property
     def us(self) -> str:
@@ -1320,15 +1343,20 @@ def analyze(folder: Path, out: Path, refresh: bool, compare: bool, limit: Option
                                                  if choice else (None, None))
             d["mask"] = outputs[PLAYED_BY]["mask"][index]
             d["vetoes"] = guard_vetoes(battle.lines[:d["line"] + 1], battle.us,
-                                       request_at(battle.lines, d["line"]), d["moves"])
+                                       request_at(battle.lines, d["line"]), d["moves"], d.get("boosts"))
+            index += 1
+        battle.rules_off = contradicted_rules(battle.decisions)
+        for d in battle.decisions:
+            d["vetoes"] = {a: reason for a, reason in d["vetoes"].items() if reason not in battle.rules_off}
             d["models"] = {}
             for name, o in outputs.items():
-                own = {key: o[key][index] for key in ("logits", "probs", "argmax", "value", "entropy")}
+                own = {key: o[key][d["index"]] for key in ("logits", "probs", "argmax", "value", "entropy")}
                 own["guarded"], own["guarded_mask"] = guarded(own["logits"], d["mask"], d["vetoes"])
-                own["candidates"] = set() if d["force_switch"] else search_candidates(
-                    own["logits"], own["guarded_mask"])
+                # the search's candidates without the guard (False) and with it (True); it
+                # never searches a forced switch (GladionTurnSearch.ChooseAsync)
+                own["candidates"] = {guard: set() if d["force_switch"] else search_candidates(
+                    own["logits"], own["guarded_mask"] if guard else d["mask"]) for guard in (False, True)}
                 d["models"][name] = own
-            index += 1
     attribute_models(battles, list(outputs))
     for battle in battles:
         for d in battle.decisions:
@@ -1340,7 +1368,8 @@ def analyze(folder: Path, out: Path, refresh: bool, compare: bool, limit: Option
                                    if int(own["guarded"]) != int(own["argmax"]) else None)
             mask = own["guarded_mask"] if battle.guard else d["mask"]
             d["check"] = check_choice(own["logits"], mask, d["action"]) if d["choice"] else None
-            if battle.search and d["check"] in ("mismatch", "illegal") and d["action"] in own["candidates"]:
+            if battle.search and d["check"] in ("mismatch", "illegal") \
+                    and d["action"] in own["candidates"][battle.guard]:
                 d["check"] = "searched"
             d["gap"] = (float(own["logits"][d["argmax"]] - own["logits"][d["action"]])
                         if d["check"] in ("mismatch", "tie") else None)
@@ -1355,11 +1384,31 @@ def analyze(folder: Path, out: Path, refresh: bool, compare: bool, limit: Option
             "models": [m.name for m in models], "folder": folder, "seconds": time.time() - t0}
 
 
-def explains(d: dict, name: str, guard: bool) -> bool:
-    """`name`'s argmax (with the guard or without) is the committed choice."""
+def contradicted_rules(decisions: Sequence[dict]) -> set:
+    """The guard's rules a battle's own choices contradict: it committed an action vetoed
+    for that reason while another legal action was not vetoed. A battle played by an older
+    build (before the rule) or without the guard does that; its vetoes leave such rules
+    out, so that the battle is still checked against the guard it had."""
+    off = set()
+    for d in decisions:
+        reason = d["vetoes"].get(d["action"]) if d["status"] == "committed" and d["choice"] else None
+        if reason and any(legal and a not in d["vetoes"] for a, legal in enumerate(d["mask"])):
+            off.add(reason)
+    return off
+
+
+def explains(d: dict, name: str, guard: bool, search: bool = False) -> bool:
+    """`name`'s argmax (with the guard or without) is the committed choice or, with
+    `search`, one of the search's candidates is."""
     own = d["models"][name]
     mask = own["guarded_mask"] if guard else d["mask"]
-    return check_choice(own["logits"], mask, d["action"]) in ("match", "tie")
+    if check_choice(own["logits"], mask, d["action"]) in ("match", "tie"):
+        return True
+    return search and d["action"] in own["candidates"][guard]
+
+
+def committed_choices(b: Battle) -> List[dict]:
+    return [d for d in b.decisions if d["status"] == "committed" and d["choice"]]
 
 
 def nearest_in_time(b: Battle, decided: List[Battle]) -> Optional[Battle]:
@@ -1367,19 +1416,29 @@ def nearest_in_time(b: Battle, decided: List[Battle]) -> Optional[Battle]:
 
 
 def attribute_models(battles: List[Battle], names: Sequence[str]) -> None:
-    """Which model played each battle: the one whose argmax (with ElsaMina's guard or
-    without) explains strictly more of its committed choices than any other. Then
-    whether it played with the guard: the variant that explains strictly more. A
-    battle no choice tells apart (none committed, or both explain them all) takes the
-    model (or the guard) of the nearest such battle in time: ElsaMina's strategy is
-    switched by hand, between battles, and the guard came with a new build."""
+    """Which model played each battle. The search plays any of the model's likely
+    actions, so a battle goes to the model that explains strictly more of its committed
+    choices as its argmax or one of its search candidates (with ElsaMina's guard or
+    without). When several explain as many, it goes to the only one of them whose
+    argmax explains every choice (a battle played without the search), if there is
+    one: counting argmaxes alone is noise on a battle played with the search, where
+    about a fifth of the choices are not the argmax. Then whether it played with the
+    guard: the variant whose argmax explains strictly more, else the one whose
+    candidates explain strictly more (the guard takes every vetoed action out of the
+    search's candidates). A battle nothing tells apart takes the model (or the guard)
+    of the nearest such battle in time: ElsaMina's strategy is switched by hand,
+    between battles, and the guard came with a new build."""
     decided, guard_decided = [], []
     for b in battles:
-        committed = [d for d in b.decisions if d["status"] == "committed" and d["choice"]]
-        b.model_matches = {name: sum(explains(d, name, False) or explains(d, name, True) for d in committed)
-                           for name in names}
+        committed = committed_choices(b)
+        b.model_matches = {name: sum(explains(d, name, False, True) or explains(d, name, True, True)
+                                     for d in committed) for name in names}
+        b.argmax_matches = {name: sum(explains(d, name, False) or explains(d, name, True) for d in committed)
+                            for name in names}
         best = max(b.model_matches.values(), default=0)
         winners = [name for name in names if b.model_matches[name] == best]
+        if len(winners) > 1:
+            winners = [name for name in winners if b.argmax_matches[name] == len(committed)]
         if best > 0 and len(winners) == 1:
             b.played_by, b.attribution = winners[0], "choices"
             decided.append(b)
@@ -1388,13 +1447,17 @@ def attribute_models(battles: List[Battle], names: Sequence[str]) -> None:
             nearest = nearest_in_time(b, decided)
             b.played_by = nearest.played_by if nearest is not None else names[0]
             b.attribution = "nearest in time" if nearest is not None else "default"
-        committed = [d for d in b.decisions if d["status"] == "committed" and d["choice"]]
+        committed = committed_choices(b)
         b.guard_matches = {"without": sum(explains(d, b.played_by, False) for d in committed),
                            "with": sum(explains(d, b.played_by, True) for d in committed)}
-        if b.guard_matches["with"] != b.guard_matches["without"]:
-            b.guard = b.guard_matches["with"] > b.guard_matches["without"]
-            b.guard_attribution = "choices"
-            guard_decided.append(b)
+        searched = {"without": sum(explains(d, b.played_by, False, True) for d in committed),
+                    "with": sum(explains(d, b.played_by, True, True) for d in committed)}
+        for matches in (b.guard_matches, searched):
+            if matches["with"] != matches["without"]:
+                b.guard = matches["with"] > matches["without"]
+                b.guard_attribution = "choices"
+                guard_decided.append(b)
+                break
     for b in battles:
         if not b.guard_attribution:
             nearest = nearest_in_time(b, guard_decided)
@@ -1410,10 +1473,9 @@ def attribute_search(battles: List[Battle]) -> None:
     nearest battle in time decides, as for the guard."""
     decided = []
     for b in battles:
-        committed = [d for d in b.decisions if d["status"] == "committed" and d["choice"]]
+        committed = committed_choices(b)
         plain = sum(explains(d, b.played_by, b.guard) for d in committed)
-        possible = sum(explains(d, b.played_by, True)
-                       or d["action"] in d["models"][b.played_by]["candidates"] for d in committed)
+        possible = sum(explains(d, b.played_by, b.guard, True) for d in committed)
         if plain < len(committed):
             b.search = possible == len(committed)
             b.search_attribution = "choices"
@@ -1664,12 +1726,13 @@ def parity_section(battles: List[Battle], models: Sequence[str]) -> Tuple[str, d
     text = ["## Parity (C# tracker and encoder vs poke-env)", "",
             "ElsaMina plays the argmax of the legal logits. Replaying each log into poke-env 0.16.1, "
             "encoding every decision point with encoder_v2.py and running the ONNX model, the argmax "
-            "should be the choice the bot committed. Each model below was run on every decision point, "
-            "and a battle is attributed to the model whose argmax explains strictly more of its committed "
-            "choices; a battle no choice tells apart (no choice committed, or every model explains all "
-            "of them) takes the model of the nearest attributed battle in time.", "",
+            "should be the choice the bot committed (with the search, one of the model's candidates). "
+            "Each model below was run on every decision point, and a battle is attributed to the model "
+            "that explains strictly more of its committed choices as its argmax or one of its search "
+            "candidates; on a tie, to the only tied model whose argmax explains all of them; a battle no "
+            "choice tells apart takes the model of the nearest attributed battle in time.", "",
             table(["Played by", "Battles", "attributed by choices", "by time", "Committed choices"]
-                  + [f"{m} explains" for m in models], who_rows), ""]
+                  + [f"{m} explains (argmax or candidate)" for m in models], who_rows), ""]
     if others:
         starts = sorted(b.log.start_time for b in others if b.log.start_time)
         text += [f"**{len(others)} battles were not played by `{strategy(PLAYED_BY)}`** "
@@ -1747,14 +1810,20 @@ def guard_subsection(battles: List[Battle]) -> Tuple[List[str], dict]:
     text = ["### ElsaMina's guard", "",
             "GladionActionGuard.cs vetoes a move our active Pokémon already used on the opposing active with "
             "no effect (neither terastallized since), a move that only heals at full HP, Sleep Talk and Snore "
-            "while awake, a hazard already at "
-            "its max layers, and switches after Showdown said our active is trapped (until either active "
-            "changes); the bot then plays the best action left. guard_vetoes() applies the same rules to each "
-            "decision point, and a battle counts as played with the guard when that explains strictly more "
-            f"of its choices. **{len(with_guard)} of {len(battles)} battles were played with it** "
+            "while awake, a hazard already at its max layers, a status move raising stats already all at +6 "
+            "(Charge and Defense Curl excepted), and switches after Showdown said our active is trapped (until "
+            "either active changes); the bot then plays the best action left, and the search only chooses among the actions "
+            "left. guard_vetoes() applies the same rules to each decision point, and a battle counts as "
+            "played with the guard when that explains strictly more of its choices as the argmax, else as "
+            f"search candidates. **{len(with_guard)} of {len(battles)} battles were played with it** "
             f"({len(with_guard) - by_time} by their choices, {by_time} by time).", "",
             table(["Vetoed (the model's argmax)", "Decisions changed, battles without the guard",
                    "with the guard"], rows), ""]
+    off = Counter(reason for b in battles for reason in b.rules_off)
+    if off:
+        text += ["Some battles' own choices contradict a rule (they played an action it vetoes while another "
+                 "was allowed: an older build, or no guard), so it is left out of their checks: "
+                 + ", ".join(f"{GUARD_REASONS[r]} in {n} battles" for r, n in sorted(off.items())) + ".", ""]
     if without:
         text += [f"Without the guard, {len(without)} of {n_without} decisions "
                  f"({pct(len(without) / n_without, 2) if n_without else 'n/a'}) in "
@@ -2262,6 +2331,8 @@ def guard_finding(g: dict) -> str:
     parts = ", ".join(f"{counts[(r, False)]} {GUARD_REASONS[r]}" for r in GUARD_REASONS if counts[(r, False)])
     played = (f" {g['battles']} battles were played with it." if g["battles"]
               else " No battle here was played with it yet.")
+    if not g["decisions_without"]:
+        return played
     return (f" ElsaMina's guard would have changed {g['without']} of the {g['decisions_without']} decisions "
             f"of the battles played without it" + (f" ({parts})" if parts else "") + "." + played)
 
@@ -2287,10 +2358,11 @@ def findings(battles: List[Battle], s: dict) -> List[str]:
         n_choices = sum(sum(d["status"] == "committed" and d["choice"] is not None for d in b.decisions)
                         for b in others)
         explained = sum(b.model_matches.get(PLAYED_BY, 0) for b in others)
-        parity = (f"**Not every battle is {name}'s.** The last {len(others)} ({fmt_time(starts[0])} to "
+        parity = (f"**Not every battle is {name}'s.** {len(others)} of them ({fmt_time(starts[0])} to "
                   f"{fmt_time(starts[-1])}) were played by "
                   + ", ".join(sorted({f"`{strategy(b.played_by)}`" for b in others}))
-                  + f": {name} explains only {pct(explained / n_choices)} of their {n_choices} choices. "
+                  + f": {name} explains only {pct(explained / n_choices)} of their {n_choices} choices "
+                  f"(as its argmax or a search candidate). "
                   f"The model-specific sections below leave them out. " + parity)
     out.append(parity)
 
@@ -2375,12 +2447,16 @@ def findings(battles: List[Battle], s: dict) -> List[str]:
     out.append(sentence)
 
     low, repeat = totals["us"]["setup_low_hp"], totals["us"]["setup_low_hp_repeated"]
-    if low:
+    if low and repeat:
         out.append(f"**Setup or Protect at <=33% HP is rare ({per100('us', 'setup_low_hp'):.2f} per 100 vs "
                    f"{per100('them', 'setup_low_hp'):.2f} for humans), but {repeat} of its {low} are repeats** "
                    f"(the previous move was setup or Protect too), e.g. "
                    + ", ".join(f"{link(b.id)} ({b.behavior[b.us].examples['setup_low_hp_repeated'][0]})"
                                for b, _ in most("setup_low_hp_repeated")[:2]) + ".")
+    elif low:
+        out.append(f"**Setup or Protect at <=33% HP: {per100('us', 'setup_low_hp'):.2f} per 100 vs "
+                   f"{per100('them', 'setup_low_hp'):.2f} for humans**, none of its {low} right after another "
+                   f"setup or Protect.")
 
     if cmp_:
         model_rows = {row[0]: row for row in res["models"]}
@@ -2416,6 +2492,7 @@ def battle_row(b: Battle) -> dict:
         "id": b.id, "url": b.url, "start": fmt_time(b.log.start_time), "upload": fmt_time(b.replay.upload_time),
         "played_by": strategy(b.played_by), "attribution": b.attribution,
         **{f"{strategy(m)}_explains": n for m, n in b.model_matches.items()},
+        **{f"{strategy(m)}_argmax": n for m, n in b.argmax_matches.items()},
         "our_side": b.us, "opponent": b.log.names.get(b.them, ""), "rated": b.rated,
         "rating_before": b.rating(b.us), "opponent_rating_before": b.rating(b.them),
         "rating_after": b.rating_after(b.us), "opponent_rating_after": b.rating_after(b.them),
@@ -2429,7 +2506,7 @@ def battle_row(b: Battle) -> dict:
         "parity_matches": sum(d["check"] in ("match", "tie") for d in committed),
         "parity_mismatches": sum(d["check"] in ("mismatch", "illegal", "unmapped") for d in committed),
         "errors": len(b.log.errors),
-        "guard": b.guard, "guard_attribution": b.guard_attribution,
+        "guard": b.guard, "guard_attribution": b.guard_attribution, "guard_rules_off": " ".join(sorted(b.rules_off)),
         "search": b.search, "search_attribution": b.search_attribution,
         "guard_changes": sum(bool(d.get("guard_override")) for d in b.decisions),
         "first_value": round(b.decisions[0]["value"], 4) if b.decisions else "",

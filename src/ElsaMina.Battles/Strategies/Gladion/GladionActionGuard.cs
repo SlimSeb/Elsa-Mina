@@ -1,5 +1,6 @@
 using ElsaMina.Battles.Strategies.GladionObservationV2;
 using ElsaMina.Battles.Tracking;
+using ElsaMina.Core.Services.Dex;
 
 namespace ElsaMina.Battles.Strategies.Gladion;
 
@@ -12,6 +13,8 @@ namespace ElsaMina.Battles.Strategies.Gladion;
 /// <item>a move that only heals the user, at full HP;</item>
 /// <item>Sleep Talk and Snore while awake;</item>
 /// <item>a hazard the opponent's side already has every layer of;</item>
+/// <item>a status move that raises the user's stats, when every stat it raises is already at +6 (Calm Mind at +6
+/// Sp. Atk and Sp. Def; Charge and Defense Curl excepted, their volatile does more);</item>
 /// <item>every switch, after Showdown said our active Pokémon is trapped (a trapping ability it doesn't announce),
 /// until either side's active Pokémon changes.</item>
 /// </list>
@@ -27,6 +30,8 @@ public class GladionActionGuard
     private const string COMATOSE = "comatose";
     private const string SELF_TARGET = "self";
     private const string MOVE_PREFIX = "move: ";
+    private const string STATUS_CATEGORY = "Status";
+    private const int MAX_BOOST = 6;
 
     // Their type, or what they hit, can change during a battle
     private static readonly HashSet<string> CHANGING_MOVES =
@@ -41,6 +46,10 @@ public class GladionActionGuard
     };
 
     private static readonly HashSet<string> SLEEP_MOVES = ["sleeptalk", "snore"];
+    private static readonly HashSet<string> BOOSTING_TARGETS = ["self", "allies"];
+
+    // Boosting moves whose volatile does more than the boosts (Charge's next Electric move, Defense Curl's Rollout)
+    private static readonly HashSet<string> BOOSTS_AND_MORE = ["charge", "defensecurl"];
     private static readonly HashSet<string> ENTRANCES = ["switch", "drag", "replace"];
     private static readonly HashSet<string> OUTCOME_END = ["move", "switch", "drag", "replace", "turn", "cant", "upkeep"];
 
@@ -64,11 +73,12 @@ public class GladionActionGuard
         var atFullHp = active is { MaxHp: > 0 } && active.CurrentHp == active.MaxHp;
         var asleep = active != null && (active.Condition.Split(' ').Contains(ASLEEP) ||
                                         ShowdownId.ToId(active.Ability) == COMATOSE);
+        var boosts = context.Tracked.ActivePokemon?.Boosts;
 
         for (var j = 0; j < BattleObservation.MoveCount; j++)
         {
             var move = observation.MoveSlotIds[j];
-            var reason = move == null ? null : MoveVeto(move, history, atFullHp, asleep);
+            var reason = move == null ? null : MoveVeto(move, history, atFullHp, asleep, boosts);
             if (reason != null)
             {
                 vetoes[FIRST_MOVE_ACTION + j] = reason;
@@ -88,7 +98,8 @@ public class GladionActionGuard
         return vetoes;
     }
 
-    private string MoveVeto(string move, GuardHistory history, bool atFullHp, bool asleep)
+    private string MoveVeto(string move, GuardHistory history, bool atFullHp, bool asleep,
+        IReadOnlyDictionary<string, int> boosts)
     {
         if (history.OurActive != null && history.OpponentActive != null && !CHANGING_MOVES.Contains(move) &&
             history.ImmuneLines.TryGetValue((history.OurActive, move, history.OpponentActive), out var line) &&
@@ -116,7 +127,48 @@ public class GladionActionGuard
             return "hazard already set";
         }
 
+        if (boosts != null && BoostsMaxed(move, boosts))
+        {
+            return "boosts already maxed";
+        }
+
         return null;
+    }
+
+    /// <summary>
+    /// A status move that raises the user's stats, every one of them already at +6.
+    /// </summary>
+    private bool BoostsMaxed(string move, IReadOnlyDictionary<string, int> boosts)
+    {
+        if (BOOSTS_AND_MORE.Contains(move) || !_dex.TryGetMove(move, out var entry) ||
+            entry.Category != STATUS_CATEGORY || !BOOSTING_TARGETS.Contains(entry.Target))
+        {
+            return false;
+        }
+
+        var raised = RaisedStats(entry.Boosts).ToList();
+        return raised.Count > 0 && raised.TrueForAll(stat => boosts.GetValueOrDefault(stat) >= MAX_BOOST);
+    }
+
+    private static IEnumerable<string> RaisedStats(StatBoosts boosts)
+    {
+        if (boosts == null)
+        {
+            yield break;
+        }
+
+        var byStat = new (string Stat, int Amount)[]
+        {
+            ("atk", boosts.Atk), ("def", boosts.Def), ("spa", boosts.Spa), ("spd", boosts.Spd), ("spe", boosts.Spe),
+            ("accuracy", boosts.Accuracy), ("evasion", boosts.Evasion)
+        };
+        foreach (var (stat, amount) in byStat)
+        {
+            if (amount > 0)
+            {
+                yield return stat;
+            }
+        }
     }
 
     private static GuardHistory Read(List<string[]> lines, string ours)

@@ -99,6 +99,31 @@ public class SearchPositionBuilderTest
     }
 
     [Test]
+    public void Test_Build_ShouldWriteTheEncore_WithItsMoveAndTurnsLeft()
+    {
+        // Arrange: Eelektross uses Coil, then gets encored into it
+        _battle.Apply("|move|p2a: Eelektross|Coil|p2a: Eelektross");
+        _battle.Apply("|-boost|p2a: Eelektross|atk|1");
+        _battle.Apply("|move|p1a: Sandaconda|Encore|p2a: Eelektross");
+        _battle.Apply("|-start|p2a: Eelektross|Encore");
+        _battle.Apply("|turn|2");
+
+        // Act
+        var position = SearchPositionBuilder.Build(_battle.Context);
+
+        // Assert
+        var encore = position["sides"]["p2"]["pokemon"][0]["volatiles"].AsArray()
+            .Single(entry => (string)entry["id"] == "encore");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((string)encore["move"], Is.EqualTo("coil"));
+            Assert.That((int)encore["turns"], Is.EqualTo(3));
+            Assert.That(position["sides"]["p1"]["pokemon"][0]["volatiles"].AsArray()
+                .Select(entry => (string)entry["id"]), Does.Not.Contain("encore"));
+        }
+    }
+
+    [Test]
     public void Test_NameOf_ShouldKeepTheNameAfterTheSide()
     {
         // Act & Assert

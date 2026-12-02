@@ -103,17 +103,26 @@ the model's value head. At a turn with two or more legal actions:
    `--search-determinizations` times (2). Our team comes from the request: sets, exact HP, stats, PP,
    disabled moves. Each rebuild guesses the opponent's hidden sets with Showdown's random battle generator,
    made to agree with what was revealed (moves, ability, item, tera type). HP, status, boosts, tera, a few
-   volatiles, the protect-like moves used in a row (so the next one fails as often as in the battle),
+   volatiles, Encore and Disable with their move and turns left (`move_locks`, read from the log), the
+   protect-like moves used in a row (so the next one fails as often as in the battle),
    hazards, screens, weather and terrain are written onto the battle. The opponent's unrevealed Pokémon are
    random sets it never switches to;
-3. for each candidate and each of the opponent's actions (usable moves, with and without tera, and switches
-   to its revealed Pokémon), one turn is played from that state (`--search-samples` times, 1);
+3. for each candidate and each of the opponent's actions (the moves Showdown lets it select, Encore, Disable,
+   Taunt, a choice lock or Assault Vest applied, with and without tera, and switches to its revealed
+   Pokémon), one turn is played from that state (`--search-samples` times, 1);
 4. each simulated turn is replayed into a copy of our poke-env battle and scored like the returns the value
    learned: the turn's faint reward (`--search-faint-reward`, 0.1, the dataset's `--faint-reward`) plus
    0.995 x the model's value of the new state, or +-1 when the battle ended;
 5. per guess, the turn is a simultaneous zero-sum game: regret matching finds the opponent's equilibrium mix,
-   each candidate scores its expected value against it, the scores are averaged over the guesses, and the
-   best candidate is played (0.02 x log policy probability breaks near ties).
+   blended with what it chose at its earlier turns with the same two Pokémon facing each other
+   (`opponent_history`: after n such turns, n / (n + 2) of the predicted mix, `history_pseudo_count`), and
+   each candidate scores its expected value against that;
+6. with such history, the scores are averaged over the guesses and the best candidate is played (0.02 x log
+   policy probability breaks near ties). Without, we play from our own equilibrium mix of the game (that
+   prior bonus added to each candidate's row, so exact ties go to the model's choice), averaged over the
+   guesses, candidates under 0.1 left out (`play_mix`, `mix_floor`): a bot that always answers a position
+   the same way can be read, as a human did by switching Giratina and Terapagos every turn for 24 turns
+   against Lunala (gen9randombattle-2722374516).
 
 `--search-depth 2` adds one more decision after the opponent's likeliest replies; `--vs-search-depth N`
 makes `--vs-ckpt` search too, with the same settings. Forced switches and turns with a single legal action
