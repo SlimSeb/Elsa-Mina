@@ -1,5 +1,6 @@
 using ElsaMina.Battles;
 using ElsaMina.Battles.Strategies.Gladion;
+using ElsaMina.UnitTests.Battles.Strategies.GladionSearch;
 
 namespace ElsaMina.UnitTests.Battles.Strategies.Gladion;
 
@@ -13,9 +14,11 @@ public class GladionActionGuardTest
     private const int STEALTH_ROCK = 7;
     private const int RECOVER = 8;
     private const int SLEEP_TALK = 9;
+    private const int COIL = 9;
     private const int TERA_OFFSET = 4;
     private static readonly string[] MOVES = ["earthquake", "stealthrock", "recover", "sleeptalk"];
     private static readonly string[] SPIKES_MOVES = ["earthquake", "spikes"];
+    private static readonly string[] CHARGE_MOVES = ["earthquake", "rockblast", "glare", "charge"];
 
     private static readonly string[] IMMUNE =
     [
@@ -166,6 +169,45 @@ public class GladionActionGuardTest
             Assert.That(two, Does.Not.ContainKey(STEALTH_ROCK));
             Assert.That(three, Does.ContainKey(STEALTH_ROCK));
         }
+    }
+
+    [Test]
+    public void Test_GetVetoes_ShouldVetoBoostingMove_WhenEveryStatItRaisesIsMaxed()
+    {
+        // Arrange: a tracked battle, Sandaconda's Coil raises Attack, Defense and accuracy
+        var battle = new SearchTestBattle();
+        var observation = CreateObservation(SearchTestBattle.SANDACONDA_MOVES);
+        battle.Apply("|-boost|p1a: Sandaconda|atk|6");
+        battle.Apply("|-boost|p1a: Sandaconda|def|6");
+        battle.Apply("|-boost|p1a: Sandaconda|accuracy|5");
+
+        // Act
+        var almost = _guard.GetVetoes(battle.Context, observation);
+        battle.Apply("|-boost|p1a: Sandaconda|accuracy|1");
+        var maxed = _guard.GetVetoes(battle.Context, observation);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(almost, Does.Not.ContainKey(COIL));
+            Assert.That(maxed[COIL], Is.EqualTo("boosts already maxed"));
+            Assert.That(maxed[COIL + TERA_OFFSET], Is.EqualTo(maxed[COIL]));
+            Assert.That(maxed, Does.Not.ContainKey(EARTHQUAKE));
+        }
+    }
+
+    [Test]
+    public void Test_GetVetoes_ShouldNotVetoBoostingMove_WhenItDoesMoreThanBoosting()
+    {
+        // Arrange: Charge also powers up the next Electric move
+        var battle = new SearchTestBattle();
+        battle.Apply("|-boost|p1a: Sandaconda|spd|6");
+
+        // Act
+        var vetoes = _guard.GetVetoes(battle.Context, CreateObservation(CHARGE_MOVES));
+
+        // Assert
+        Assert.That(vetoes, Does.Not.ContainKey(COIL));
     }
 
     [Test]

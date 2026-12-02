@@ -9,10 +9,11 @@ using ElsaMina.Logging;
 
 namespace ElsaMina.Commands.Showdown.Ladder;
 
-[NamedCommand("ladder")]
+[NamedCommand("ladder", "ladderwithbots")]
 public class LadderCommand : Command
 {
     private const string LADDER_RESOURCE_URL = "https://pokemonshowdown.com/ladder/{0}.json";
+    private const string INCLUDE_BOTS_QUERY_PARAM = "includebots";
     private const int MAX_PLAYERS_WITHOUT_PREFIX = 150;
 
     private readonly IHttpService _httpService;
@@ -44,8 +45,10 @@ public class LadderCommand : Command
             var tier = parts[0].ToLowerAlphaNum();
             var prefix = parts.Length > 1 ? parts[1].Trim().ToLower() : string.Empty;
             var response = await _httpService.SendAsync<LadderDto>(
-                HttpRequest.Get(string.Format(LADDER_RESOURCE_URL, tier)), cancellationToken);
+                HttpRequest.Get(string.Format(LADDER_RESOURCE_URL, tier))
+                    .WithQueryParameter(INCLUDE_BOTS_QUERY_PARAM, "true"), cancellationToken);
             var hasPrefix = !string.IsNullOrWhiteSpace(prefix);
+            var includeBots = context.Command == "ladderwithbots";
 
             if (response?.Data?.TopList == null)
             {

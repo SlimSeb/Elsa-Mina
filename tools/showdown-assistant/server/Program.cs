@@ -36,8 +36,9 @@ builder.Services.AddSingleton<IGladionModel>(_ => new GladionOnnxModel(modelOpti
 builder.Services.AddSingleton<IGladionEncoder>(_ => new GladionEncoderV2(modelOptions, dex));
 builder.Services.AddSingleton(_ => new GladionActionGuard(dex));
 builder.Services.AddSingleton<IShowdownSimulator>(_ => new ShowdownSimulator(options));
+// Advice to a human is the best score: a draw from the mix would change at each request
 builder.Services.AddSingleton(services => new GladionTurnSearch(services.GetRequiredService<IShowdownSimulator>(),
-    services.GetRequiredService<IBattleMessageParser>()));
+    services.GetRequiredService<IBattleMessageParser>(), new GladionSearchOptions { PlayMix = false }));
 builder.Services.AddSingleton<BattleAdvisor>();
 builder.Services.ConfigureHttpJsonOptions(json =>
     json.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));

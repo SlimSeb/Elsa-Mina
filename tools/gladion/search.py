@@ -15,9 +15,15 @@ legal actions:
     scored like training scores it: the faint reward of the turn plus gamma x the model's
     value of the new state (+-1 when the battle ended);
  4. per determinization, the turn is a simultaneous zero-sum game: regret matching finds
-    the opponent's equilibrium mix, and each of our candidates gets its expected score
-    against that mix; the scores are averaged over determinizations, and we play the best
-    (its policy probability breaks near ties, `prior_weight` x log probability).
+    the opponent's equilibrium mix, blended with what it chose at its earlier turns in the
+    same matchup (opponent_history: after n of them, n / (n + `history_pseudo_count`) of
+    the predicted mix), and each of our candidates gets its expected score against that;
+ 5. with such history, the scores are averaged over determinizations and we play the best
+    (its policy probability breaks near ties, `prior_weight` x log probability). Without,
+    and with `play_mix`, we play from our own equilibrium mix of the game (that prior
+    bonus added to each candidate's row, so that exact ties go to the model's choice),
+    averaged over determinizations, candidates under `mix_floor` left out: a position that
+    always got the same answer could be read by the opponent.
 
 Forced switches, and turns with one legal action, use the model alone, as does any turn
 whose search fails. `SearchPlayer` is a `ModelPlayer`: anything that plays a model can play
@@ -47,10 +53,10 @@ from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 import numpy as np
-from poke_env.data import GenData
+from poke_env.data import GenData, to_id_str
 
 import encoder as E
-from history import active_turns
+from history import active_turns, is_chosen_move, lines_of
 from players import FAINT_REWARD, ModelPlayer
 
 log = logging.getLogger("gladion")
@@ -79,6 +85,9 @@ class SearchConfig:
     expand_top_k: int = 2        # depth 2: our candidates at that decision
     expand_replies: int = 2      # depth 2: the opponent's replies deepened per determinization...
     expand_min_weight: float = 0.1  # ...those weighing at least this in its equilibrium mix
+    history_pseudo_count: float = 2.0  # the opponent's equilibrium weighs this many turns of its history
+    play_mix: bool = True        # without history in the matchup, play from our equilibrium mix
+    mix_floor: float = 0.1       # candidates weighing less in our mix are left out of it
 
 
 # --------------------------------------------------------------------------
@@ -97,10 +106,60 @@ def _gender(mon) -> str:
     return {"MALE": "M", "FEMALE": "F"}.get(getattr(gender, "name", ""), "")
 
 
-def _volatiles(mon) -> List[dict]:
-    """The volatiles search_sim.js writes onto an active Pokémon; "stall" counts its
+ENCORE_TURNS, DISABLE_TURNS = 3, 4
+
+
+def move_locks(lines: Sequence[Sequence[str]]) -> Dict[str, List[dict]]:
+    """MoveLocks.Read: the Encore and Disable on each side's active Pokémon ("p1" / "p2"),
+    as search_sim.js writes them: {"id": "encore" / "disable", "move": the locked or
+    disabled move, "turns": the ends of turn left}. Encore locks the Pokémon into its last
+    move for 3 turns, the current one included, or 4 when it had already moved that turn;
+    Disable names its move and lasts 4 turns, or 5 when the Pokémon had already moved that
+    turn (Cursed Body's, on the attacker as it moves, 4). Both end with their |-end| line or
+    when the Pokémon leaves the field. poke-env knows a Pokémon is encored, not into which
+    move nor for how long."""
+    sides = {side: {"last": None, "moved": False, "locks": {}} for side in ("p1", "p2")}
+    for line in lines:
+        if len(line) < 2:
+            continue
+        if line[1] == "turn":
+            for state in sides.values():
+                state["moved"] = False
+                state["locks"] = {effect: (move, turns - 1) for effect, (move, turns) in state["locks"].items()
+                                  if turns > 1}
+            continue
+        if len(line) < 3 or line[2][:2] not in sides:
+            continue
+        state, kind = sides[line[2][:2]], line[1]
+        if kind in ("switch", "drag", "faint"):
+            state["locks"], state["last"] = {}, None
+        elif kind == "move":
+            if is_chosen_move(line) or "[from]lockedmove" in line[4:]:
+                state["last"] = to_id_str(line[3])
+            state["moved"] = True
+        elif kind == "cant":
+            state["moved"] = True
+        elif kind == "-start" and len(line) > 3:
+            effect = to_id_str(line[3].replace("move: ", ""))
+            if effect == "encore" and state["last"] is not None:
+                state["locks"]["encore"] = (state["last"], ENCORE_TURNS + int(state["moved"]))
+            elif effect == "disable" and len(line) > 4:
+                from_ability = any(part.startswith("[from] ability:") for part in line[5:])
+                state["locks"]["disable"] = (to_id_str(line[4]),
+                                             DISABLE_TURNS + int(state["moved"] and not from_ability))
+        elif kind == "-end" and len(line) > 3:
+            state["locks"].pop(to_id_str(line[3].replace("move: ", "")), None)
+    return {side: [{"id": effect, "move": move, "turns": turns}
+                   for effect, (move, turns) in sorted(state["locks"].items())]
+            for side, state in sides.items()}
+
+
+def _volatiles(mon, locks: Sequence[dict] = ()) -> List[dict]:
+    """The volatiles search_sim.js writes onto an active Pokémon: `locks` (its side's
+    Encore and Disable, move_locks), then those poke-env tracks; "stall" counts its
     protect-like moves in a row, which make its next one likely to fail."""
-    volatiles = [{"id": VOLATILES[e.name]} for e in mon.effects if e.name in VOLATILES]
+    volatiles = [dict(lock) for lock in locks]
+    volatiles += [{"id": VOLATILES[e.name]} for e in mon.effects if e.name in VOLATILES]
     if mon.protect_counter > 0:
         volatiles.append({"id": "stall", "count": mon.protect_counter})
     return volatiles
@@ -113,7 +172,7 @@ def _condition(text: str) -> Tuple[int, int, str]:
     return int(current or 0), int(maximum or 0), status
 
 
-def _ours(battle, request: dict) -> dict:
+def _ours(battle, request: dict, locks: Sequence[dict] = ()) -> dict:
     side = request.get("side") or {}
     active_request = (request.get("active") or [{}])[0]
     active_pp = {m.get("id"): m.get("pp") for m in active_request.get("moves", [])}
@@ -136,7 +195,7 @@ def _ours(battle, request: dict) -> dict:
         if mon is not None and p.get("active"):
             entry["boosts"] = {k: v for k, v in mon.boosts.items() if v}
             entry["activeTurns"] = active_turns(mon)
-            entry["volatiles"] = _volatiles(mon)
+            entry["volatiles"] = _volatiles(mon, locks)
             item = p.get("item", "")
             if item.startswith("choice") and len(enabled) == 1 and len(active_request.get("moves", [])) > 1:
                 entry["volatiles"].append({"id": "choicelock", "move": enabled[0]})
@@ -145,7 +204,7 @@ def _ours(battle, request: dict) -> dict:
             "conditions": _conditions(battle.side_conditions, battle.turn)}
 
 
-def _theirs(battle) -> dict:
+def _theirs(battle, locks: Sequence[dict] = ()) -> dict:
     pokemon = []
     for key, mon in battle.opponent_team.items():
         item = mon.item
@@ -162,7 +221,7 @@ def _theirs(battle) -> dict:
             "fainted": mon.fainted, "active": bool(mon.active),
             "boosts": {k: v for k, v in mon.boosts.items() if v} if mon.active else {},
             "activeTurns": active_turns(mon) if mon.active else 0,
-            "volatiles": _volatiles(mon) if mon.active else [],
+            "volatiles": _volatiles(mon, locks) if mon.active else [],
         })
     role = "p2" if battle.player_role == "p1" else "p1"
     size = getattr(battle, "_team_size", {}).get(role, 6)
@@ -203,8 +262,10 @@ def position_of(battle) -> dict:
     """What our side knows of the battle, for search_sim.js."""
     us = battle.player_role
     them = "p2" if us == "p1" else "p1"
+    locks = move_locks(lines_of(battle))
     return {"us": us, "turn": battle.turn, "field": _field(battle),
-            "sides": {us: _ours(battle, battle.last_request or {}), them: _theirs(battle)}}
+            "sides": {us: _ours(battle, battle.last_request or {}, locks.get(us, [])),
+                      them: _theirs(battle, locks.get(them, []))}}
 
 
 def sim_action(action: int, battle) -> Optional[dict]:
@@ -333,6 +394,91 @@ def solve_zero_sum(payoff: np.ndarray, iterations: int = 400) -> Tuple[np.ndarra
     return sum_r / sum_r.sum(), sum_c / sum_c.sum()
 
 
+TERA_SUFFIX = "+tera"
+
+
+def opponent_history(lines: Sequence[Sequence[str]], ours: Optional[str]) -> Dict[str, int]:
+    """OpponentHistory.InCurrentMatchup: how many times the opponent chose each action at
+    its earlier turns that began with the same two Pokémon facing each other as the last
+    one, labeled like search_sim.js labels its actions (a move by id, "+tera" when it
+    terastallized that turn; a switch by the name of the Pokémon it brought in). A switch
+    is a choice when it comes before any |move|, |cant| or |faint| of the turn; a move is
+    its first |move| of the turn unless locked into or called ("[from]"), and then, like a
+    |cant| or its Pokémon fainting first, the turn tells nothing."""
+    if ours is None:
+        return {}
+    theirs = "p2" if ours == "p1" else "p1"
+    active: Dict[str, Optional[str]] = {ours: None, theirs: None}
+    choices: Dict[Tuple[Optional[str], Optional[str]], Dict[str, int]] = {}
+    matchup: Tuple[Optional[str], Optional[str]] = (None, None)
+    is_open = resolved = tera = False
+    for line in lines:
+        if len(line) < 2:
+            continue
+        kind = line[1]
+        if kind == "turn":
+            matchup = (active[ours], active[theirs])
+            is_open = None not in matchup
+            resolved = tera = False
+            continue
+        if len(line) < 3:
+            continue
+        side, _, name = line[2].partition(":")
+        side, name = side[:2], name.strip()
+        if kind == "-terastallize" and side == theirs:
+            tera = True
+        elif kind in ("switch", "drag", "replace"):
+            if is_open and not resolved and kind == "switch" and side == theirs:
+                counts = choices.setdefault(matchup, {})
+                counts[name] = counts.get(name, 0) + 1
+                is_open = False
+            if side in active:
+                active[side] = name
+        elif kind in ("move", "cant", "faint"):
+            if is_open and side == theirs:
+                if is_chosen_move(line):
+                    label = to_id_str(line[3]) + (TERA_SUFFIX if tera else "")
+                    counts = choices.setdefault(matchup, {})
+                    counts[label] = counts.get(label, 0) + 1
+                is_open = False
+            resolved = True
+    return dict(choices.get((active[ours], active[theirs]), {}))
+
+
+def predicted_mix(equilibrium: np.ndarray, labels: Sequence[str], history: Dict[str, int],
+                  pseudo_count: float) -> Tuple[np.ndarray, bool]:
+    """GladionTurnSearch.Predict: the opponent's equilibrium mix over the game's columns
+    (`labels`), blended with how often it chose each of them before in this matchup (a
+    "+tera" choice counts for the plain move once it can't terastallize); whether any of
+    its history counted."""
+    labels = list(labels)
+    counts = np.zeros(len(labels))
+    for label, n in history.items():
+        if label not in labels and label.endswith(TERA_SUFFIX):
+            label = label[:-len(TERA_SUFFIX)]
+        if label in labels:
+            counts[labels.index(label)] += n
+    seen = counts.sum()
+    weight = seen / (seen + pseudo_count) if seen > 0 else 0.0
+    if weight <= 0:
+        return equilibrium, False
+    return (1 - weight) * equilibrium + weight * counts / seen, True
+
+
+class Game(NamedTuple):
+    """One determinization's game: its rows and columns, the opponent's predicted mix over
+    those columns, each candidate's expected score against it (NaN without a turn), our
+    equilibrium mix (0 without a turn; computed with play_mix, when the prediction is the
+    equilibrium alone), whether the prediction used the opponent's history."""
+    d: int
+    rows: np.ndarray
+    cols: np.ndarray
+    theirs_mix: np.ndarray
+    q: np.ndarray
+    ours_mix: np.ndarray
+    uses_history: bool
+
+
 class Scored(NamedTuple):
     """A simulated leaf's score: +-1 when it ended the battle, else `reward` (its faint
     reward) plus gamma x the model's value of `battle` (its poke-env copy); `probs` the
@@ -368,6 +514,7 @@ class SearchPlayer(ModelPlayer):
         self.config = config or SearchConfig()
         self.stats = SearchStats()
         self._seed = itertools.count(int(time.time()) % 100000)
+        self.rng = np.random.default_rng()
 
     async def _choose(self, battle):
         obs = self.batcher.encoder.encode(battle)
@@ -408,21 +555,41 @@ class SearchPlayer(ModelPlayer):
         scored = dict(zip(keys, await self._score([(battle, leaf) for leaf in leaves], unmasked=cfg.depth >= 2)))
         totals = {key: leaf_score.score for key, leaf_score in scored.items()}
         self.stats.leaves += len(leaves)
+        history = opponent_history(lines_of(battle), battle.player_role)
+        bonus = cfg.prior_weight * np.log(np.maximum(probs[candidates], 1e-6))
         if cfg.depth >= 2:
-            await self._deepen(request, dets, scored, totals, len(candidates))
-        per_det = [q for *_, q in self._games(dets, totals, len(candidates))]
-        if not per_det:
+            await self._deepen(request, dets, scored, totals, len(candidates), history, bonus)
+        games = self._games(dets, totals, len(candidates), history, bonus)
+        if not games:
             return None
-        stacked = np.vstack(per_det)
+        self.stats.searched += 1
+        self.stats.seconds += time.perf_counter() - t0
+        if cfg.play_mix and not any(game.uses_history for game in games):
+            drawn = self._draw(games)
+            if drawn is not None:
+                return candidates[drawn]
+        stacked = np.vstack([game.q for game in games])
         valid = ~np.isnan(stacked).all(axis=0)
         scores = np.full(len(candidates), np.nan)
         scores[valid] = np.nanmean(stacked[:, valid], axis=0)
-        scores += cfg.prior_weight * np.log(np.maximum(probs[candidates], 1e-6))
-        self.stats.searched += 1
-        self.stats.seconds += time.perf_counter() - t0
+        scores += bonus
         if not np.isfinite(scores).any():
             return None
         return candidates[int(np.nanargmax(scores))]
+
+    def _draw(self, games: List[Game]) -> Optional[int]:
+        """A candidate drawn from our equilibrium mix averaged over the games, those under
+        mix_floor left out; None when none is left."""
+        mix = np.mean([game.ours_mix for game in games], axis=0)
+        kept = np.flatnonzero(mix >= self.config.mix_floor)
+        if len(kept) == 0:
+            return None
+        draw = self.rng.random() * mix[kept].sum()
+        for a in kept:
+            draw -= mix[a]
+            if draw < 0:
+                return int(a)
+        return int(kept[-1])
 
     async def _score(self, pairs: Sequence[Tuple[object, dict]], unmasked: bool = False) -> List[Scored]:
         """Each (parent battle, simulated leaf after it) scored like training scores a turn
@@ -453,9 +620,11 @@ class SearchPlayer(ModelPlayer):
             out.append(Scored(reward + cfg.gamma * value, reward, leaf_battle_, leaf_probs))
         return out
 
-    def _games(self, dets: List[dict], totals: Dict[Tuple[int, int, int, int], float], n_candidates: int):
-        """Per determinization with a game: (d, its rows, its columns, the opponent's
-        equilibrium mix over those columns, each candidate's expected score against it)."""
+    def _games(self, dets: List[dict], totals: Dict[Tuple[int, int, int, int], float], n_candidates: int,
+               history: Dict[str, int], bonus: np.ndarray) -> List[Game]:
+        """The game of each determinization that has one (see Game); `bonus` is each
+        candidate's prior bonus, added to its row for our mix."""
+        cfg = self.config
         out = []
         for d, det in enumerate(dets):
             n_theirs = len(det["theirs"])
@@ -470,20 +639,26 @@ class SearchPlayer(ModelPlayer):
             game, rows, cols = _playable(payoff)
             if game is None:
                 continue
-            _, theirs_mix = solve_zero_sum(game, self.config.iterations)
+            _, equilibrium = solve_zero_sum(game, cfg.iterations)
+            theirs_mix, uses_history = predicted_mix(equilibrium, [det["theirs"][c] for c in cols], history,
+                                                     cfg.history_pseudo_count)
             q = np.full(n_candidates, np.nan)
             q[rows] = game @ theirs_mix
-            out.append((d, rows, cols, theirs_mix, q))
+            ours_mix = np.zeros(n_candidates)
+            if cfg.play_mix and not uses_history:
+                ours_mix[rows], _ = solve_zero_sum(game + bonus[rows][:, None], cfg.iterations)
+            out.append(Game(d, rows, cols, theirs_mix, q, ours_mix, uses_history))
         return out
 
     async def _deepen(self, request: dict, dets: List[dict], scored: Dict[tuple, Scored],
-                      totals: Dict[tuple, float], n_candidates: int) -> None:
+                      totals: Dict[tuple, float], n_candidates: int, history: Dict[str, int],
+                      bonus: np.ndarray) -> None:
         """Depth 2 (see the module docstring): replaces the scores of the leaves after the
         opponent's likeliest replies with their turn's reward plus gamma x the value of the
         next decision."""
         cfg = self.config
         items, parents = [], []
-        for d, rows, cols, theirs_mix, _ in self._games(dets, totals, n_candidates):
+        for d, rows, cols, theirs_mix, *_ in self._games(dets, totals, n_candidates, history, bonus):
             order = np.argsort(-theirs_mix, kind="stable")[:cfg.expand_replies]
             replies = [int(cols[j]) for j in order if theirs_mix[j] >= cfg.expand_min_weight]
             for a in (int(row) for row in rows):
