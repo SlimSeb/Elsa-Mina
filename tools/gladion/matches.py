@@ -160,15 +160,16 @@ class MatchResult:
 
 
 def run_match(a: Player, b: Player, n_battles: int, stall_timeout: float = 180.0, server=None,
-              pairs: Optional[TeamPairs] = None, what: str = "match") -> MatchResult:
+              pairs: Optional[TeamPairs] = None, what: str = "match", battle_seconds: float = 10.0) -> MatchResult:
     """`a` challenges `b` `n_battles` times (with `pairs`: twice per team pair, the teams
-    swapped the second time), then both are closed."""
+    swapped the second time), then both are closed. The match stops after `battle_seconds` per
+    battle (at least 10 minutes)."""
     if pairs is not None:
         make_paired(a, pairs.challenger())
         make_paired(b, pairs.accepter())
         n_battles = 2 * len(pairs)
     res = asyncio.run(_play_pairs([(a, b, n_battles)], [a, b], stall_timeout,
-                                  max(600.0, n_battles * 10.0)))
+                                  max(600.0, n_battles * battle_seconds)))
     if not res.ok:
         log.error("%s stalled: %s", what, res.reason)
         if server is not None:
@@ -182,11 +183,11 @@ def run_match(a: Player, b: Player, n_battles: int, stall_timeout: float = 180.0
 def evaluate(batcher: InferenceBatcher, make_opponent: Callable[[], Player], n_battles: int,
              concurrency: int, stall_timeout: float = 180.0, server=None,
              no_tera_before: int = 0, pairs: Optional[TeamPairs] = None,
-             player: Optional[Player] = None) -> MatchResult:
+             player: Optional[Player] = None, battle_seconds: float = 10.0) -> MatchResult:
     """Greedy play with `batcher`'s model (or `player`, e.g. a SearchPlayer) against a
     fresh opponent."""
     me = player or ModelPlayer(batcher, no_tera_before=no_tera_before, **make_kwargs(concurrency))
-    return run_match(me, make_opponent(), n_battles, stall_timeout, server, pairs, "evaluation")
+    return run_match(me, make_opponent(), n_battles, stall_timeout, server, pairs, "evaluation", battle_seconds)
 
 
 def wilson_interval(wins: float, n: int, z: float = 1.96) -> Tuple[float, float]:

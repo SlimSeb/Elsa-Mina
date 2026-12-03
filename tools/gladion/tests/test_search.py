@@ -439,3 +439,25 @@ def test_depth_two_search_on_showdown_deepens_leaves():
     player, order = asyncio.run(run())
     assert player.stats.failed == 0 and player.stats.searched == 1 and player.stats.expanded > 0
     assert "earthquake" in order.message or "outrage" in order.message
+
+
+@pytest.mark.skipif(shutil.which("node") is None or not (SHOWDOWN / "dist").exists(),
+                    reason="needs Node and the Showdown clone")
+def test_showdown_undoes_what_the_battle_start_did_to_the_leads():
+    # Gyarados's Intimidate fired when search_sim.js started its battle: the position has no boost
+    battle = make_battle(default_team(), [opponent_switch("Gyarados"), "|-ability|p2a: Gyarados|Intimidate|boost",
+                                          "|turn|1"])
+    assert not position_of(battle)["sides"]["p1"]["pokemon"][0].get("boosts")
+    request = {"position": position_of(battle), "determinizations": 1, "samples": 1, "seed": 4, "export": 3,
+               "ours": [sim_action(6, battle)]}
+
+    async def run():
+        sims = SimPool(SHOWDOWN, 1)
+        try:
+            return await sims.simulate(request)
+        finally:
+            await sims.aclose()
+
+    for state in asyncio.run(run())["states"]:
+        assert state["sides"]["p1"]["boosts"]["atk"] == 0
+        assert state["sides"]["p2"]["pokemon"][0]["ability"] == "intimidate"

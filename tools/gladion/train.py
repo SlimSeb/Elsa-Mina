@@ -73,18 +73,20 @@ def server_for(args, run_dir: Optional[Path]) -> ShowdownServer:
 
 def eval_vs(model, infer_device, n: int, concurrency: int, opponent: str = "heuristic",
             no_tera_before: int = 0, pairs: Optional[TeamPairs] = None,
-            search: Optional["SearchSetup"] = None) -> MatchResult:
+            search: Optional["SearchSetup"] = None, stall_timeout: float = 180.0,
+            battle_seconds: float = 10.0) -> MatchResult:
     opp_cls = SCRIPTED[opponent]
     batcher = InferenceBatcher(frozen_copy(model, infer_device), infer_device,
                                max_batch=concurrency * 2)
-    return evaluate(batcher, lambda: opp_cls(**make_kwargs(concurrency)), n, concurrency,
+    return evaluate(batcher, lambda: opp_cls(**make_kwargs(concurrency)), n, concurrency, stall_timeout,
                     no_tera_before=no_tera_before, pairs=pairs,
-                    player=search.player(batcher, concurrency) if search else None)
+                    player=search.player(batcher, concurrency) if search else None, battle_seconds=battle_seconds)
 
 
 def head_to_head(model, other, infer_device, n: int, concurrency: int, no_tera_before: int = 0,
                  pairs: Optional[TeamPairs] = None, search: Optional["SearchSetup"] = None,
-                 vs_search: Optional["SearchSetup"] = None) -> MatchResult:
+                 vs_search: Optional["SearchSetup"] = None, stall_timeout: float = 180.0,
+                 battle_seconds: float = 10.0) -> MatchResult:
     """Greedy `model` (with `search`: searching) vs greedy `other` (with `vs_search`:
     searching), `model`'s results."""
     batcher, other_batcher = (InferenceBatcher(frozen_copy(m, infer_device), infer_device,
@@ -93,37 +95,84 @@ def head_to_head(model, other, infer_device, n: int, concurrency: int, no_tera_b
         make_other = lambda: vs_search.player(other_batcher, concurrency)
     else:
         make_other = lambda: ModelPlayer(other_batcher, **make_kwargs(concurrency))
-    return evaluate(batcher, make_other, n, concurrency, no_tera_before=no_tera_before, pairs=pairs,
-                    player=search.player(batcher, concurrency) if search else None)
+    return evaluate(batcher, make_other, n, concurrency, stall_timeout, no_tera_before=no_tera_before, pairs=pairs,
+                    player=search.player(batcher, concurrency) if search else None, battle_seconds=battle_seconds)
 
 
-def search_config(settings, depth: int):
-    """The SearchConfig of `--search-*` settings (args or an eval spec dict), `depth` deep."""
+# The deep search's settings (`--search-engine mcts`, deep_search.py): option -> SearchConfig field
+DEEP_SETTINGS = {"search_engine": "engine", "search_mcts_ms": "mcts_ms", "search_mcts_iterations": "mcts_iterations",
+                 "search_mcts_determinizations": "mcts_determinizations", "search_mcts_threads": "mcts_threads",
+                 "search_mcts_tera_penalty": "mcts_tera_penalty", "search_combine": "combine",
+                 "search_deep_weight": "deep_weight", "search_tie_margin": "tie_margin"}
+DEEP_SPEC = (*DEEP_SETTINGS, "search_mcts_binary", "search_mcts_workers")
+
+
+def _getter(settings):
+    return settings.get if isinstance(settings, dict) else lambda key: getattr(settings, key, None)
+
+
+def with_deep(config, settings):
+    """`config` with the deep search's settings of `settings` (args or a spec dict) that are set."""
+    get = _getter(settings)
+    for option, field in DEEP_SETTINGS.items():
+        if get(option) is not None:
+            setattr(config, field, get(option))
+    return config
+
+
+def search_config(settings, depth: int, deep: bool = True):
+    """The SearchConfig of `--search-*` settings (args or an eval spec dict), `depth` deep; with
+    `deep`, the deep search's settings too (else the one-turn search alone)."""
     from search import SearchConfig
-    get = settings.get if isinstance(settings, dict) else lambda key: getattr(settings, key)
-    return SearchConfig(top_k=get("search_top_k"), min_prob=get("search_min_prob"),
-                        determinizations=get("search_determinizations"), samples=get("search_samples"),
-                        faint_reward=get("search_faint_reward"), depth=depth)
+    get = _getter(settings)
+    config = SearchConfig(top_k=get("search_top_k"), min_prob=get("search_min_prob"),
+                          determinizations=get("search_determinizations"), samples=get("search_samples"),
+                          faint_reward=get("search_faint_reward"), depth=depth)
+    return with_deep(config, settings) if deep else config
+
+
+def engine_pool(config, settings):
+    """The gladion-mcts processes of a deep search (None for the one-turn search alone)."""
+    if config.engine != "mcts":
+        return None
+    from deep_search import ENGINE_BINARY, EnginePool
+    get = _getter(settings)
+    return EnginePool(get("search_mcts_binary") or ENGINE_BINARY, get("search_mcts_workers") or 1)
+
+
+def searching_player(batcher, sims, engines, config, **kwargs):
+    """A SearchPlayer, or a DeepSearchPlayer when `engines` are given."""
+    if engines is None:
+        from search import SearchPlayer
+        return SearchPlayer(batcher, sims, config, **kwargs)
+    from deep_search import DeepSearchPlayer
+    return DeepSearchPlayer(batcher, sims, engines, config, **kwargs)
 
 
 class SearchSetup:
-    """`--search`: the --ckpt player searches one turn ahead (search.py); `--vs-search-depth`:
-    the --vs-ckpt player too."""
+    """`--search`: the --ckpt player searches one turn ahead (search.py), with `--search-engine
+    mcts` the deep search too (deep_search.py); `--vs-search-depth`: the --vs-ckpt player too,
+    with the one-turn search alone (`deep` False)."""
 
-    def __init__(self, args, depth: Optional[int] = None):
+    def __init__(self, args, depth: Optional[int] = None, deep: bool = True):
         from search import SimPool
-        self.config = search_config(args, args.search_depth if depth is None else depth)
+        self.config = search_config(args, args.search_depth if depth is None else depth, deep)
         self.sims = SimPool(args.showdown_cwd, args.search_workers)
+        self.engines = engine_pool(self.config, args)
         self.players = []
 
     def player(self, batcher, concurrency: int):
-        from search import SearchPlayer
-        player = SearchPlayer(batcher, self.sims, self.config, **make_kwargs(concurrency))
+        player = searching_player(batcher, self.sims, self.engines, self.config, **make_kwargs(concurrency))
         self.players.append(player)
         return player
 
     def describe(self) -> str:
         return "; ".join(p.stats.describe() for p in self.players)
+
+    def close(self) -> None:
+        self.sims.close()
+        if self.engines is not None:
+            self.engines.close()
 
 
 def team_pairs(args, battles: int) -> Optional[TeamPairs]:
@@ -262,7 +311,7 @@ def cmd_offline_eval(args) -> None:
 EVAL_SPEC = ("ckpt", "vs_ckpt", "opponent", "infer_device", "concurrency", "no_tera_before",
              "stall_timeout", "search", "search_top_k", "search_min_prob", "search_determinizations",
              "search_samples", "search_workers", "search_faint_reward", "search_depth", "vs_search_depth",
-             "showdown_cwd")
+             "showdown_cwd", "battle_seconds", *DEEP_SPEC)
 
 
 def _eval_worker(spec: dict) -> dict:
@@ -280,10 +329,12 @@ def _eval_worker(spec: dict) -> dict:
     batcher = InferenceBatcher(frozen_copy(model, infer), infer, max_batch=spec["concurrency"] * 2)
     pools, searchers = [], []
 
-    def searching(searcher_batcher, depth: int, side: str):
-        from search import SearchPlayer, SimPool
-        pools.append(SimPool(spec["showdown_cwd"], spec["search_workers"]))
-        searchers.append(SearchPlayer(searcher_batcher, pools[-1], search_config(spec, depth), **kwargs(side)))
+    def searching(searcher_batcher, depth: int, side: str, deep: bool = True):
+        from search import SimPool
+        config = search_config(spec, depth, deep)
+        sims, engines = SimPool(spec["showdown_cwd"], spec["search_workers"]), engine_pool(config, spec)
+        pools.extend(pool for pool in (sims, engines) if pool is not None)
+        searchers.append(searching_player(searcher_batcher, sims, engines, config, **kwargs(side)))
         searchers[-1]._seed = iter(range(_random.randrange(1 << 20), 1 << 30))
         return searchers[-1]
 
@@ -295,13 +346,13 @@ def _eval_worker(spec: dict) -> dict:
         other = load_policy(spec["vs_ckpt"])
         other_batcher = InferenceBatcher(frozen_copy(other, infer), infer, max_batch=spec["concurrency"] * 2)
         if spec["vs_search_depth"]:
-            opponent = searching(other_batcher, spec["vs_search_depth"], "B")
+            opponent = searching(other_batcher, spec["vs_search_depth"], "B", deep=False)
         else:
             opponent = ModelPlayer(other_batcher, **kwargs("B"))
     else:
         opponent = SCRIPTED[spec["opponent"]](**kwargs("B"))
     result = run_match(player, opponent, 0, spec["stall_timeout"], None,
-                       TeamPairs(spec["first"], spec["second"]), "evaluation")
+                       TeamPairs(spec["first"], spec["second"]), "evaluation", spec["battle_seconds"])
     for pool in pools:
         pool.close()
     return {"scores": result.paired.scores, "games": result.games, "ties": result.ties,
@@ -347,16 +398,16 @@ def cmd_eval(args) -> None:
     server = server_for(args, None)
     pairs = team_pairs(args, args.battles)
     search = SearchSetup(args) if args.search else None
-    vs_search = SearchSetup(args, args.vs_search_depth) if args.vs_ckpt and args.vs_search_depth else None
+    vs_search = SearchSetup(args, args.vs_search_depth, deep=False) if args.vs_ckpt and args.vs_search_depth else None
     if args.vs_ckpt:
         other = load_policy(args.vs_ckpt)
         log.info("%s: %s", args.vs_ckpt, describe_policy(other))
         result = head_to_head(model, other, infer, args.battles, args.concurrency,
-                              args.no_tera_before, pairs, search, vs_search)
+                              args.no_tera_before, pairs, search, vs_search, args.stall_timeout, args.battle_seconds)
         label = vs_label(args)
     else:
         result = eval_vs(model, infer, args.battles, args.concurrency, args.opponent,
-                         args.no_tera_before, pairs, search)
+                         args.no_tera_before, pairs, search, args.stall_timeout, args.battle_seconds)
         label = args.opponent
     server.stop()
     restricted = f" (no tera before turn {args.no_tera_before})" if args.no_tera_before else ""
@@ -364,13 +415,20 @@ def cmd_eval(args) -> None:
     for setup_ in (search, vs_search):
         if setup_:
             print(f"search: {setup_.describe()}")
-            setup_.sims.close()
+            setup_.close()
 
 
 def with_search(args) -> str:
     if not args.search:
         return ""
-    return " with search" + (f" (depth {args.search_depth})" if args.search_depth > 1 else "")
+    text = " with search" + (f" (depth {args.search_depth})" if args.search_depth > 1 else "")
+    if args.search_engine == "mcts":
+        budget = (f"{args.search_mcts_iterations} iterations" if args.search_mcts_iterations
+                  else f"{args.search_mcts_ms} ms")
+        combine = (f"tiebreak {args.search_tie_margin}" if args.search_combine == "tiebreak"
+                   else f"blend w={args.search_deep_weight}")
+        text += f" + deep ({args.search_mcts_determinizations} x {budget}, {combine})"
+    return text
 
 
 def vs_label(args) -> str:
@@ -397,15 +455,16 @@ def _matchup_worker(spec: dict) -> dict:
         model = load_policy(what)
         batcher = InferenceBatcher(frozen_copy(model, infer), infer, max_batch=spec["concurrency"] * 2)
         if kind == "search":
-            from search import SearchConfig, SearchPlayer, SimPool
-            sims.append(SimPool(spec["showdown_cwd"], spec["search_workers"]))
-            return SearchPlayer(batcher, sims[-1], SearchConfig(faint_reward=spec["search_faint_reward"]),
-                                **kwargs)
+            from search import SearchConfig, SimPool
+            config = with_deep(SearchConfig(faint_reward=spec["search_faint_reward"]), spec)
+            pool, engines = SimPool(spec["showdown_cwd"], spec["search_workers"]), engine_pool(config, spec)
+            sims.extend(p for p in (pool, engines) if p is not None)
+            return searching_player(batcher, pool, engines, config, **kwargs)
         return ModelPlayer(batcher, **kwargs)
 
     pairs = TeamPairs(spec["first"], spec["second"]) if spec["first"] else None
     result = run_match(player(*spec["a"], "A"), player(*spec["b"], "B"), spec["battles"],
-                       spec["stall_timeout"], None, pairs, "match")
+                       spec["stall_timeout"], None, pairs, "match", spec["battle_seconds"])
     for pool in sims:
         pool.close()
     return {"score": result.score, "games": result.games, "ties": result.ties,
@@ -423,8 +482,9 @@ def cmd_elo(args) -> None:
         name = Path(path).name if Path(path).is_dir() else name   # a released model's folder
         log.info("%s: %s", name, describe_policy(load_policy(path)))
         players[name] = ("ckpt", path)
+    suffix = "+deep" if args.search_engine == "mcts" else "+search"
     for path in args.search_ckpts:
-        players[f"{Path(path).stem}+search"] = ("search", path)
+        players[f"{Path(path).stem}{suffix}"] = ("search", path)
     for name in args.scripted:
         players[name] = ("scripted", name)
     anchors = {k: v for k, v in parse_anchors(args.anchors).items() if k in players}
@@ -435,8 +495,9 @@ def cmd_elo(args) -> None:
     specs = [{"a": players[a], "b": players[b], "index": i, "tag": tag, "battles": args.battles,
               "infer_device": args.infer_device,
               "concurrency": args.concurrency, "stall_timeout": args.stall_timeout,
+              "battle_seconds": args.battle_seconds,
               "showdown_cwd": args.showdown_cwd, "search_workers": args.search_workers,
-              "search_faint_reward": args.search_faint_reward,
+              "search_faint_reward": args.search_faint_reward, **{k: getattr(args, k) for k in DEEP_SPEC},
               "first": pairs.first if pairs else None, "second": pairs.second if pairs else None}
              for i, (a, b) in enumerate(matchups)]
     if args.processes > 1:
@@ -482,6 +543,9 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--concurrency", type=int, default=32, help="concurrent battles per seat pair")
         p.add_argument("--stall-timeout", type=float, default=180.0,
                        help="end a match if no battle finishes for this long (s)")
+        p.add_argument("--battle-seconds", type=float, default=10.0,
+                       help="end a match after this many seconds per battle it plays (at least 10 minutes); "
+                            "the deep search needs about 120 / --search-mcts-workers")
         p.add_argument("--showdown-cmd", default=None,
                        help='(re)start the server when it is down, e.g. '
                             '"node pokemon-showdown start --no-security"')
@@ -492,6 +556,31 @@ def build_parser() -> argparse.ArgumentParser:
                             "(each team pair played twice, swapped; see paired.py)")
         p.add_argument("--team-seed", type=int, default=None,
                        help="seed of the paired teams (default --seed, else 0)")
+
+    def deep(p):
+        """The deep search's options (deep_search.py), for the players that search (eval --search,
+        elo --search-ckpts)."""
+        p.add_argument("--search-engine", default="showdown", choices=["showdown", "mcts"],
+                       help="mcts: add poke-engine's MCTS to the one-turn search (deep_search.py; "
+                            "--vs-ckpt keeps the one-turn search alone)")
+        p.add_argument("--search-mcts-ms", type=int, default=500, help="MCTS time per determinization (ms)")
+        p.add_argument("--search-mcts-iterations", type=int, default=0,
+                       help="> 0: MCTS iterations per determinization instead of --search-mcts-ms")
+        p.add_argument("--search-mcts-determinizations", type=int, default=4,
+                       help="guesses of the opponent's sets MCTS searches (the first ones are the "
+                            "one-turn search's)")
+        p.add_argument("--search-mcts-threads", type=int, default=1,
+                       help="determinizations searched at once (the bot's host has one core)")
+        p.add_argument("--search-mcts-workers", type=int, default=1, help="gladion-mcts processes per player")
+        p.add_argument("--search-mcts-binary", default=None,
+                       help="gladion-mcts (default tools/gladion/mcts/target/release/gladion-mcts)")
+        p.add_argument("--search-mcts-tera-penalty", type=float, default=0.0,
+                       help="evaluation points a side loses once it terastallized (poke-engine's own: 75)")
+        p.add_argument("--search-combine", default="tiebreak", choices=["tiebreak", "blend"],
+                       help="tiebreak: MCTS decides, the one-turn score breaks ties; blend: a weighted sum")
+        p.add_argument("--search-deep-weight", type=float, default=0.5, help="blend: the deep score's weight")
+        p.add_argument("--search-tie-margin", type=float, default=0.02,
+                       help="tiebreak: deep scores (on the value's [-1, 1] scale) this close are tied")
 
     p = sub.add_parser("offline", help="offline RL on human replays (human_data.py): bc or "
                                         "advantage-weighted bc")
@@ -593,6 +682,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-tera-before", type=int, default=0,
                    help="--ckpt never terastallizes before this turn (poke-env battle.turn); "
                         "with --vs-ckpt the same checkpoint, measures early tera")
+    deep(p)
     p.set_defaults(fn=cmd_eval)
 
     p = sub.add_parser("elo", help="round-robin between checkpoints and scripted players")
@@ -609,10 +699,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--processes", type=int, default=1,
                    help="play this many matches at once, one process each")
     p.add_argument("--search-ckpts", nargs="*", default=[],
-                   help="checkpoints that also play with search (search.py), as <name>+search")
+                   help="checkpoints that also play with search (search.py), as <name>+search "
+                        "(with --search-engine mcts the deep search, as <name>+deep)")
     p.add_argument("--search-workers", type=int, default=2, help="Node simulator processes per search player")
     p.add_argument("--search-faint-reward", type=float, default=0.1,
                    help="the faint reward of the returns the searching models' value learned")
+    deep(p)
     p.set_defaults(fn=cmd_elo)
     return ap
 
