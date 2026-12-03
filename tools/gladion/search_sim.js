@@ -34,8 +34,9 @@
  * its unrevealed Pokémon are random battle sets of random species, never switched to (they
  * only keep the battle from ending early). The position is then written onto a fresh battle
  * (HP, status, boosts, PP, items, tera, a few volatiles and the protects in a row, Encore and Disable with their move and
- * turns left, side conditions, weather, terrain)
- * and each pair of actions is played from that state with its own random seed.
+ * turns left, Slow Start's turns, side conditions, weather, terrain), after undoing what the battle's start did to the
+ * leads (their switch-in abilities' boosts, volatiles and items used), and each pair of actions is played from that
+ * state with its own random seed.
  */
 'use strict';
 
@@ -50,6 +51,8 @@ const FORMAT = 'gen9randombattle';
 const DEX = Dex.forFormat(FORMAT);
 const SET_ATTEMPTS = 12;
 const STALL_COUNTER_MAX = 729;
+const SLOW_START_TURNS = 5;
+const BOOSTS = ['atk', 'def', 'spa', 'spd', 'spe', 'accuracy', 'evasion'];
 const DEFAULT_TURNS = {weather: 5, terrain: 5, pseudo: 5, reflect: 5, lightscreen: 5, auroraveil: 5,
 	tailwind: 4, safeguard: 5, mist: 5};
 
@@ -174,12 +177,16 @@ function applyPokemon(battle, p, mon) {
 	p.statusState = effectState(battle, {id: p.status, target: p});
 	if (p.status === 'slp') p.statusState.startTime = p.statusState.time = mon.sleepTurns || 2;
 	if (p.status === 'tox') p.statusState.stage = mon.toxicStage || 1;
+	// The battle's start switched the leads in: undo what their abilities and items did there (Intimidate,
+	// Download, Booster Energy...), the position says what is true
+	p.boosts = Object.fromEntries(BOOSTS.map(stat => [stat, 0]));
+	p.volatiles = {};
 	for (const [stat, value] of Object.entries(mon.boosts || {})) p.boosts[stat] = value;
 	for (const slot of p.moveSlots) {
 		const known = (mon.moves || []).find(m => m.id === slot.id);
 		if (known && known.pp !== undefined && known.pp !== null) slot.pp = Math.max(0, Math.min(slot.maxpp, known.pp));
 	}
-	if (mon.item !== null && mon.item !== undefined) p.item = mon.item;
+	p.item = mon.item !== null && mon.item !== undefined ? mon.item : toID(p.set.item);
 	if (mon.terastallized) {
 		p.teraType = mon.terastallized;
 		battle.actions.terastallize(p);
@@ -187,6 +194,12 @@ function applyPokemon(battle, p, mon) {
 	if (p.isActive) {
 		p.activeTurns = p.activeMoveActions = mon.activeTurns || 0;
 		for (const volatile of mon.volatiles || []) addVolatile(battle, p, volatile);
+		if (p.ability === 'slowstart') {
+			// 5 turns from its switch-in, not from the battle's start
+			const counter = Math.max(0, SLOW_START_TURNS - p.activeTurns);
+			if (counter) p.abilityState.counter = counter;
+			else delete p.abilityState.counter;
+		}
 	}
 }
 
