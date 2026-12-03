@@ -28,6 +28,13 @@
  *   action] per row]}: "first" the replayed leaf's lines (the client checks they match), and
  *   leaves without "choices". null when the leaf ended the battle or could not be replayed.
  *
+ * Deep search (deep_search.py): "export": E adds "states": [state per determinization 0..E-1]
+ *   to the response, each the built battle as plain data for the MCTS engine (tools/gladion/mcts),
+ *   determinization d being the same guess as the one-turn search's d. E may exceed
+ *   "determinizations": the extra ones are built and exported, not simulated. A state is
+ *   {"us", "turn", "sides": {p1, p2}, "field"}: see exportState. Ids are Showdown's; the engine
+ *   maps them and reports those it can't.
+ *
  * A determinization is one guess of what we don't know: each revealed opponent Pokémon gets
  * a set from Showdown's gen 9 random battle generator (the one closest to what it revealed:
  * its revealed moves first, then the set's, its revealed ability, item and tera type), and
@@ -425,6 +432,79 @@ function root(request, d, us, them, revealed) {
 	return {seed, battle, snapshot: JSON.stringify(State.serializeBattle(battle)), theirs: theirChoices(battle, them, revealed)};
 }
 
+const STATS = ['atk', 'def', 'spa', 'spd', 'spe'];
+
+/** One Pokémon of the built battle as plain data (see exportState). */
+function exportPokemon(p, revealed) {
+	const fainted = p.fainted || p.hp <= 0;
+	const status = fainted ? '' : p.status;
+	const asleep = status === 'slp' ? Math.max(0, (p.statusState.startTime || 0) - (p.statusState.time || 0)) : 0;
+	return {
+		name: p.name, species: p.species.id, level: p.level,
+		types: [...p.types], baseTypes: [...p.species.types],
+		hp: fainted ? 0 : p.hp, maxhp: p.maxhp,
+		stats: Object.fromEntries(STATS.map(stat => [stat, p.storedStats[stat]])),
+		moves: p.moveSlots.map(slot => ({id: slot.id, pp: slot.pp, maxpp: slot.maxpp})),
+		item: p.item || '', ability: p.ability || '', baseAbility: p.baseAbility || '',
+		teraType: toID(p.teraType), terastallized: Boolean(p.terastallized),
+		status, sleepTurns: asleep, weightkg: p.species.weightkg,
+		revealed, fainted,
+	};
+}
+
+/** The active Pokémon's volatiles that matter to the engine, with what each one needs. */
+function exportVolatiles(p) {
+	return Object.entries(p.volatiles).map(([id, state]) => {
+		const out = {id};
+		if (state.duration !== undefined) out.duration = state.duration;
+		if (state.move) out.move = toID(state.move);
+		if (id === 'substitute') out.hp = state.hp;
+		if (id === 'stall') out.count = Math.max(1, Math.round(Math.log(state.counter || 3) / Math.log(3)));
+		if (state.bestStat) out.stat = state.bestStat;   // Protosynthesis, Quark Drive
+		return out;
+	}).concat(p.ability === 'slowstart' && p.abilityState.counter ? [{id: 'slowstart', duration: p.abilityState.counter}] : []);
+}
+
+function exportSide(side, revealed) {
+	const active = side.active[0];
+	const activeIndex = active && !active.fainted ? side.pokemon.indexOf(active) : -1;
+	const conditions = {};
+	for (const [id, state] of Object.entries(side.sideConditions)) {
+		conditions[id] = state.layers !== undefined ? state.layers : (state.duration !== undefined ? state.duration : 1);
+	}
+	return {
+		active: activeIndex,
+		pokemon: side.pokemon.map(p => exportPokemon(p, revealed(p))),
+		boosts: activeIndex < 0 ? {} : Object.fromEntries(BOOSTS.map(stat => [stat, active.boosts[stat] || 0])),
+		volatiles: activeIndex < 0 ? [] : exportVolatiles(active),
+		activeTurns: activeIndex < 0 ? 0 : active.activeMoveActions,
+		toxicStage: activeIndex >= 0 && active.status === 'tox' ? (active.statusState.stage || 0) : 0,
+		conditions,
+	};
+}
+
+/**
+ * Determinization `battle` as the engine reads it: the side we play ("us"), the turn, each side's Pokémon in
+ * Showdown's order (switch i is pokemon[i]) with its active's index (-1 when fainted), boosts, volatiles, turns
+ * active and toxic stage, its side conditions (hazards by layers, timed ones by turns left, others 1), and the
+ * field (weather and terrain with turns left, 0 for no end; pseudo-weathers by turns left). "revealed" marks the
+ * Pokémon the opponent has shown (all of ours): the engine never lets it switch to the others at the root.
+ */
+function exportState(battle, us, revealed) {
+	const field = battle.field;
+	const turnsOf = state => (state && state.duration) || 0;
+	return {
+		us, turn: battle.turn,
+		sides: Object.fromEntries(battle.sides.map(side => [side.id, exportSide(side,
+			p => side.id === us || revealed.has(p.name))])),
+		field: {
+			weather: field.weather || '', weatherTurns: turnsOf(field.weatherState),
+			terrain: field.terrain || '', terrainTurns: turnsOf(field.terrainState),
+			pseudo: Object.fromEntries(Object.entries(field.pseudoWeather).map(([id, state]) => [id, turnsOf(state)])),
+		},
+	};
+}
+
 function simulate(request) {
 	const position = request.position;
 	const us = position.us;
@@ -432,8 +512,14 @@ function simulate(request) {
 	const revealed = new Set(position.sides[them].pokemon.map(mon => mon.name));
 	if (request.expand) return {id: request.id, expansions: expandAll(request, us, them, revealed)};
 	const determinizations = [];
+	const states = [];
+	const exports = request.export || 0;
+	for (let d = request.determinizations; d < exports; d++) {
+		states[d] = exportState(root(request, d, us, them, revealed).battle, us, revealed);
+	}
 	for (let d = 0; d < request.determinizations; d++) {
 		const {seed, battle, snapshot, theirs} = root(request, d, us, them, revealed);
+		if (d < exports) states[d] = exportState(battle, us, revealed);
 		const leaves = request.ours.map((action, a) => {
 			const mine = ourChoice(battle, us, action);
 			return theirs.map((their, b) => {
@@ -451,7 +537,7 @@ function simulate(request) {
 		});
 		determinizations.push({theirs: theirs.map(t => t.label), leaves});
 	}
-	return {id: request.id, determinizations};
+	return exports ? {id: request.id, determinizations, states} : {id: request.id, determinizations};
 }
 
 function expandAll(request, us, them, revealed) {

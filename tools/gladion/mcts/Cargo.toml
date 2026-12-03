@@ -1,0 +1,17 @@
+[package]
+name = "gladion-mcts"
+version = "0.1.0"
+edition = "2021"
+description = "Gladion's deep search: poke-engine's MCTS on positions exported by search_sim.js (JSON lines on stdin / stdout)"
+publish = false
+
+[dependencies]
+# Pinned: 31 commits of gen 9 mechanics fixes after the v0.0.48 release (runs/deep-search/phase0.md)
+poke-engine = { git = "https://github.com/pmariglia/poke-engine", rev = "f7b147f13637ceecc1b0d1e9172ec232af4d45d0", default-features = false, features = ["gen9", "terastallization"] }
+rand = "0.9.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
