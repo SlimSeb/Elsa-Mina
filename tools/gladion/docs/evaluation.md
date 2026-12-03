@@ -105,8 +105,10 @@ the model's value head. At a turn with two or more legal actions:
    made to agree with what was revealed (moves, ability, item, tera type). HP, status, boosts, tera, a few
    volatiles, Encore and Disable with their move and turns left (`move_locks`, read from the log), the
    protect-like moves used in a row (so the next one fails as often as in the battle),
-   hazards, screens, weather and terrain are written onto the battle. The opponent's unrevealed Pokémon are
-   random sets it never switches to;
+   hazards, screens, weather and terrain are written onto the battle, after undoing what the battle's start
+   did to the leads (switch-in abilities' boosts and volatiles, items used up, Slow Start's turns: before
+   December 2026 an Intimidate lead left -1 Attack on every determinization). The opponent's unrevealed
+   Pokémon are random sets it never switches to;
 3. for each candidate and each of the opponent's actions (the moves Showdown lets it select, Encore, Disable,
    Taunt, a choice lock or Assault Vest applied, with and without tera, and switches to its revealed
    Pokémon), one turn is played from that state (`--search-samples` times, 1);
