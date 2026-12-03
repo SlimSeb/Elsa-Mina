@@ -12,7 +12,7 @@ from search import (SearchConfig, SearchPlayer, SimPool, leaf_battle, leaf_candi
                     position_of, predicted_mix, sim_action, solve_zero_sum)
 from tests.battles import default_team, feed, make_battle, mon, opponent_switch
 
-SHOWDOWN = Path.home() / "Documents/minipoke/pokemon-showdown"
+SHOWDOWN = Path(__file__).resolve().parent.parent / "pokemon-showdown"
 ROTOM = opponent_switch("Rotom-Wash")
 
 
