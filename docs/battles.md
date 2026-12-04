@@ -10,6 +10,9 @@ damage-based choice.
 - **Laddering**: `-laddering <format>` searches a new battle after each one ends, staying under Showdown's search
   rate limit (`-laddering off` stops it). `-ladderinguntil <elo>, <format>` does the same until the bot's Elo in that
   format reaches the target, checked after each battle. `-search <format>` starts a single search.
+  `-ladderbots on|off` sets the account's "allow ladder bots" setting (`/allowbots`, `/blockbots`), without an
+  argument it switches it, `-ladderbots status` shows it. It only concerns accounts registered as bots: one running a
+  bot without being registered is matched either way.
 - **Tournaments**: `-jointour` makes the bot join the room's tournament and play its matches, `-leavetour` takes
   it out (it forfeits once the tournament has started). The room parameter `AutoJoinTournaments` makes it join
   every tournament created in the room. Only [Gen 9] Random Battle tournaments are supported.
