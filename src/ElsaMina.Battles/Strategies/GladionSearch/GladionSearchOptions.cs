@@ -49,6 +49,33 @@ public sealed record GladionSearchOptions
     /// <summary>Where the mix is drawn from (seeded in tests).</summary>
     public Random Random { get; init; } = Random.Shared;
 
+    // The deep search (the "+deep" strategies, GladionDeepSearch): poke-engine's MCTS on the candidates, the one-turn
+    // search breaking ties. search.py's mcts_* settings, combine "tiebreak" (the measured winner: blend is Python only)
+
+    /// <summary>Guesses of the opponent's sets the engine searches (the first ones are the one-turn search's).</summary>
+    public int MctsDeterminizations { get; init; } = 4;
+
+    /// <summary>How long the engine searches each guess.</summary>
+    public int MctsMilliseconds { get; init; } = 500;
+
+    /// <summary>When positive, an exact count of iterations per guess instead of <see cref="MctsMilliseconds"/>.</summary>
+    public int MctsIterations { get; init; }
+
+    /// <summary>Guesses searched at once (each on its own thread): the bot's host has one core.</summary>
+    public int MctsThreads { get; init; } = 1;
+
+    /// <summary>
+    /// The evaluation points a side loses once it has terastallized (poke-engine's evaluation: 75). 0: when to tera is
+    /// the model's call, its candidates come from its policy.
+    /// </summary>
+    public double MctsTeraPenalty { get; init; }
+
+    /// <summary>
+    /// Candidates whose deep score (on the value's [-1, 1] scale) is within this of the best are tied: the one-turn
+    /// search's score decides between them.
+    /// </summary>
+    public double TieMargin { get; init; } = 0.02;
+
     /// <summary>Past this, the decision is the model's own.</summary>
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(8);
 }

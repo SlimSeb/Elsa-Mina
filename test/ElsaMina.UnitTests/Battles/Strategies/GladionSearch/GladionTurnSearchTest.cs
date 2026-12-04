@@ -10,6 +10,7 @@ namespace ElsaMina.UnitTests.Battles.Strategies.GladionSearch;
 /// <summary>
 /// The search with a scripted simulator: Earthquake hits Eelektross's Levitate, Rock Blast takes it to 40%, and the
 /// value is the opponent's active's missing HP. tools/gladion/tests/test_search.py checks the Python search the same way.
+/// The deep search's engine is scripted too: its results rank the candidates (Earthquake, Rock Blast, a third).
 /// </summary>
 public class GladionTurnSearchTest
 {
@@ -24,9 +25,14 @@ public class GladionTurnSearchTest
     private static readonly string[] END_OF_TURN = ["|upkeep", "|turn|2"];
     private static readonly string[] NEXT_TURN = ["|upkeep", "|turn|9"];
     private const string MAGNEZONE_IN = "|switch|p2a: Magnezone|Magnezone, L85|100/100";
+    private const double TIED = 0.6;
+    private const double JUST_TIED = 0.605;
+    private const double WORSE = 0.4;
+    private const double BETTER = 0.7;
 
     private SearchTestBattle _battle;
     private IShowdownSimulator _simulator;
+    private IMctsEngine _engine;
     private IGladionModel _model;
     private GladionEncoderV2 _encoder;
     private GladionTurnSearch _search;
@@ -37,6 +43,8 @@ public class GladionTurnSearchTest
         _battle = new SearchTestBattle();
         _simulator = Substitute.For<IShowdownSimulator>();
         _simulator.IsAvailable.Returns(true);
+        _engine = Substitute.For<IMctsEngine>();
+        _engine.IsAvailable.Returns(true);
         _model = Substitute.For<IGladionModel>();
         _model.Evaluate(Arg.Any<BattleObservation>()).Returns(call =>
         {
@@ -52,14 +60,15 @@ public class GladionTurnSearchTest
 
     private static SimulationLeaf Leaf(params string[] lines) => new([..lines, ..END_OF_TURN], null);
 
-    private void SimulatorReplies(SimulationLeaf earthquake, SimulationLeaf rockBlast)
+    private SimulationReply SimulatorReplies(SimulationLeaf earthquake, SimulationLeaf rockBlast)
     {
         // The third candidate's turns are refused (null): the search keeps the two others
         var reply = new SimulationReply(
         [
             new SimulationDeterminization(["coil"], [[[earthquake]], [[rockBlast]], [[null]]])
-        ], null);
+        ], null, [State()]);
         _simulator.SimulateAsync(Arg.Any<JsonObject>(), Arg.Any<CancellationToken>()).Returns(reply);
+        return reply;
     }
 
     /// <summary>
@@ -86,11 +95,37 @@ public class GladionTurnSearchTest
                 ],
                 [[null], [null]]
             ])
-        ], null);
+        ], null, [State()]);
         _simulator.SimulateAsync(Arg.Any<JsonObject>(), Arg.Any<CancellationToken>()).Returns(reply);
     }
 
     private static SimulationLeaf Turn(params string[] lines) => new([..lines, ..NEXT_TURN], null);
+
+    /// <summary>
+    /// The part of search_sim.js's exported state the tests look at (the engine is scripted).
+    /// </summary>
+    private static JsonObject State() => new() { ["us"] = "p1" };
+
+    /// <summary>
+    /// The deep search with the scripted engine (the one-turn search's settings otherwise the defaults).
+    /// </summary>
+    private GladionTurnSearch DeepSearch(GladionSearchOptions options = null) =>
+        new(_simulator, _battle.Parser, _engine, options ?? new GladionSearchOptions());
+
+    /// <summary>
+    /// The engine's reply: per state searched, Earthquake's and Rock Blast's mean scores (the third candidate never
+    /// played there).
+    /// </summary>
+    private MctsReply EngineScores(double earthquake, double rockBlast)
+    {
+        var rows = new List<MctsOptionResult>
+        {
+            new(null, 500, earthquake), new(null, 500, rockBlast), null
+        };
+        var reply = new MctsReply([new MctsStateResult(1000, 500, rows, [], null)], null);
+        _engine.SearchAsync(Arg.Any<JsonObject>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(reply);
+        return reply;
+    }
 
     private void Play(params string[] lines)
     {
@@ -108,6 +143,24 @@ public class GladionTurnSearchTest
         logits[ROCK_BLAST] = 4f;
         return _search.ChooseAsync(_battle.Context, logits, observation.Mask, observation, _model, _encoder);
     }
+
+    private Task<int?> ChooseDeepAsync(GladionTurnSearch search)
+    {
+        var observation = _encoder.Encode(_battle.Context);
+        var logits = Enumerable.Repeat(-10f, BattleObservation.ActionCount).ToArray();
+        logits[EARTHQUAKE] = 5f;
+        logits[ROCK_BLAST] = 4f;
+        return search.ChooseDeepAsync(_battle.Context, logits, observation.Mask, observation, _model, _encoder);
+    }
+
+    /// <summary>
+    /// The one-turn search's choice in <see cref="SimulatorReplies"/>' scenario: Rock Blast.
+    /// </summary>
+    private SimulationReply SimulatorPrefersRockBlast() =>
+        SimulatorReplies(
+            Leaf("|move|p1a: Sandaconda|Earthquake|p2a: Eelektross",
+                "|-immune|p2a: Eelektross|[from] ability: Levitate"),
+            Leaf("|move|p1a: Sandaconda|Rock Blast|p2a: Eelektross", "|-damage|p2a: Eelektross|40/100"));
 
     [Test]
     public async Task Test_ChooseAsync_ShouldPlayTheCandidateWithTheBestSimulatedTurn()
@@ -247,6 +300,157 @@ public class GladionTurnSearchTest
         {
             Assert.That(action, Is.Null);
             await _simulator.DidNotReceive().SimulateAsync(Arg.Any<JsonObject>(), Arg.Any<CancellationToken>());
+        }
+    }
+
+    [Test]
+    public async Task Test_ChooseDeepAsync_ShouldPlayWhatMctsFindsBest_WhenItDisagreesWithTheOneTurnSearch()
+    {
+        // Arrange
+        SimulatorPrefersRockBlast();
+        EngineScores(BETTER, WORSE);
+
+        // Act
+        var action = await ChooseDeepAsync(DeepSearch());
+
+        // Assert
+        Assert.That(action, Is.EqualTo(EARTHQUAKE));
+    }
+
+    [Test]
+    public async Task Test_ChooseDeepAsync_ShouldSendTheExportedStatesAndTheCandidatesToTheEngine()
+    {
+        // Arrange
+        JsonObject simulated = null;
+        JsonObject searched = null;
+        var reply = SimulatorPrefersRockBlast();
+        _simulator.SimulateAsync(Arg.Any<JsonObject>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            simulated = call.Arg<JsonObject>();
+            return reply;
+        });
+        var engineReply = EngineScores(BETTER, WORSE);
+        _engine.SearchAsync(Arg.Any<JsonObject>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            searched = call.Arg<JsonObject>();
+            return engineReply;
+        });
+
+        // Act
+        await ChooseDeepAsync(DeepSearch());
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((int)simulated["export"], Is.EqualTo(4));
+            Assert.That(searched["states"].AsArray(), Has.Count.EqualTo(1));
+            Assert.That((string)searched["states"][0]["us"], Is.EqualTo("p1"));
+            Assert.That(searched["ours"].ToJsonString(), Is.EqualTo(simulated["ours"].ToJsonString()));
+            Assert.That((int)searched["ms"], Is.EqualTo(500));
+            Assert.That((int)searched["threads"], Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task Test_ChooseDeepAsync_ShouldLetTheOneTurnScoreBreakATie()
+    {
+        // Arrange: Earthquake's deep score is a hair better, within the tie margin
+        SimulatorPrefersRockBlast();
+        EngineScores(JUST_TIED, TIED);
+
+        // Act
+        var action = await ChooseDeepAsync(DeepSearch(new GladionSearchOptions { PlayMix = false }));
+
+        // Assert
+        Assert.That(action, Is.EqualTo(ROCK_BLAST));
+    }
+
+    [Test]
+    [TestCase(0.2, EARTHQUAKE)]
+    [TestCase(0.5, ROCK_BLAST)]
+    public async Task Test_ChooseDeepAsync_ShouldDrawFromTheOneTurnMix_WhenMctsTiesTheCandidates(double draw,
+        int expected)
+    {
+        // Arrange: the guessing game, where Earthquake weighs 5/14 in the one-turn mix
+        SimulatorRepliesWithAGuessingGame();
+        EngineScores(TIED, TIED);
+
+        // Act
+        var action = await ChooseDeepAsync(DeepSearch(new GladionSearchOptions { Random = new FixedRandom(draw) }));
+
+        // Assert
+        Assert.That(action, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task Test_ChooseDeepAsync_ShouldPlayMctsClearBest_WhenTheOneTurnMixWouldDrawAnother()
+    {
+        // Arrange: a draw that would play Earthquake from the one-turn mix
+        SimulatorRepliesWithAGuessingGame();
+        EngineScores(WORSE, BETTER);
+
+        // Act
+        var action = await ChooseDeepAsync(DeepSearch(new GladionSearchOptions { Random = new FixedRandom(0.2) }));
+
+        // Assert
+        Assert.That(action, Is.EqualTo(ROCK_BLAST));
+    }
+
+    [Test]
+    public async Task Test_ChooseDeepAsync_ShouldPlayTheOneTurnChoice_WhenTheEngineFails()
+    {
+        // Arrange
+        SimulatorPrefersRockBlast();
+        _engine.SearchAsync(Arg.Any<JsonObject>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<MctsReply>(new InvalidOperationException("gladion-mcts engine error")));
+
+        // Act
+        var action = await ChooseDeepAsync(DeepSearch());
+
+        // Assert
+        Assert.That(action, Is.EqualTo(ROCK_BLAST));
+    }
+
+    [Test]
+    public async Task Test_ChooseDeepAsync_ShouldPlayTheOneTurnChoice_WhenNoStateCouldBeSearched()
+    {
+        // Arrange
+        SimulatorPrefersRockBlast();
+        _engine.SearchAsync(Arg.Any<JsonObject>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
+            .Returns(new MctsReply([new MctsStateResult(0, 0, null, null, "unknown item: scopelens")], null));
+
+        // Act
+        var action = await ChooseDeepAsync(DeepSearch());
+
+        // Assert
+        Assert.That(action, Is.EqualTo(ROCK_BLAST));
+    }
+
+    [Test]
+    public async Task Test_ChooseDeepAsync_ShouldSearchOneTurnAlone_WhenTheEngineIsMissing()
+    {
+        // Arrange
+        _engine.IsAvailable.Returns(false);
+        JsonObject simulated = null;
+        var reply = SimulatorPrefersRockBlast();
+        _simulator.SimulateAsync(Arg.Any<JsonObject>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            simulated = call.Arg<JsonObject>();
+            return reply;
+        });
+        var search = DeepSearch();
+
+        // Act
+        var action = await ChooseDeepAsync(search);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(action, Is.EqualTo(ROCK_BLAST));
+            Assert.That(search.IsDeepAvailable, Is.False);
+            Assert.That(simulated.ContainsKey("export"), Is.False);
+            await _engine.DidNotReceive()
+                .SearchAsync(Arg.Any<JsonObject>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
         }
     }
 }

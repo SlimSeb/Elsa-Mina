@@ -36,6 +36,7 @@
   "ReplaysDirectory": "",
   "ShowdownDirectory": "",
   "NodePath": "",
+  "MctsEnginePath": "",
   "S3BucketName": "",
   "S3EndpointUrl": "",
   "S3AccessKey": "",

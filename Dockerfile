@@ -4,6 +4,14 @@ FROM node:22-bookworm-slim AS showdown
 WORKDIR /opt/showdown
 RUN npm install --omit=dev --no-audit --no-fund pokemon-showdown@0.11.11
 
+# The deep search's engine (MctsEnginePath in config.json: /usr/local/bin/gladion-mcts): poke-engine's MCTS, built
+# from tools/gladion/mcts with the toolchain it is developed with
+FROM rust:1.93-slim-bookworm AS engine
+WORKDIR /src/mcts
+COPY tools/gladion/mcts/Cargo.toml tools/gladion/mcts/Cargo.lock ./
+COPY tools/gladion/mcts/src/ src/
+RUN cargo build --release --locked
+
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /app
 
@@ -51,6 +59,7 @@ RUN apt-get update \
 
 COPY --from=showdown /usr/local/bin/node /usr/local/bin/node
 COPY --from=showdown /opt/showdown /opt/showdown
+COPY --from=engine /src/mcts/target/release/gladion-mcts /usr/local/bin/gladion-mcts
 
 WORKDIR /app
 COPY --from=build --chown=$APP_UID:$APP_UID /app/output .

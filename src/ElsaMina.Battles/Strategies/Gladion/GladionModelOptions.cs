@@ -7,7 +7,12 @@ namespace ElsaMina.Battles.Strategies.Gladion;
 /// <param name="Strategy">The battle strategy that plays with this model.</param>
 /// <param name="ModelDirectory">The directory holding gladion.onnx and encoder_spec.json.</param>
 /// <param name="Search">Whether the strategy searches one turn ahead (a model's search variant).</param>
-public sealed record GladionModelOptions(BattleDecisionStrategy Strategy, string ModelDirectory, bool Search = false)
+/// <param name="DeepSearch">Whether it adds poke-engine's MCTS to that search (a model's deep search variant).</param>
+public sealed record GladionModelOptions(
+    BattleDecisionStrategy Strategy,
+    string ModelDirectory,
+    bool Search = false,
+    bool DeepSearch = false)
 {
     public string ModelPath => Path.Join(ModelDirectory, "gladion.onnx");
     public string EncoderSpecPath => Path.Join(ModelDirectory, "encoder_spec.json");

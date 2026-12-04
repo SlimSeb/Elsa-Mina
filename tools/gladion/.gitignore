@@ -8,3 +8,6 @@ pokemon-showdown/
 data/
 runs/
 showdown-versions/
+
+# the deep search engine (mcts/) builds here
+mcts/target/

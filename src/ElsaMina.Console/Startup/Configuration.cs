@@ -74,4 +74,5 @@ public class Configuration : ICommandsConfiguration, IDatabaseConfiguration, IS3
     public string ReplaysDirectory { get; set; } = string.Empty;
     public string ShowdownDirectory { get; set; } = string.Empty;
     public string NodePath { get; set; } = string.Empty;
+    public string MctsEnginePath { get; set; } = string.Empty;
 }
