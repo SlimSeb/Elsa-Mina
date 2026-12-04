@@ -10,8 +10,8 @@ simulator.
 
 | Released model | Strategies | |
 |---|---|---|
-| `GladionV1_1_22M` | `gladionv1.1-22m`, `gladionv1.1-22m+search` | the bot's default, with search |
-| `GladionV1_22M` | `gladionv1-22m`, `gladionv1-22m+search` | |
+| `GladionV1_1_22M` | `gladionv1.1-22m`, `gladionv1.1-22m+search`, `gladionv1.1-22m+deep` | the bot's default, with the deep search |
+| `GladionV1_22M` | `gladionv1-22m`, `gladionv1-22m+search`, `gladionv1-22m+deep` | |
 
 `-strategy gladion` picks the latest model, `-strategy calc` the damage calc strategy the models fall back
 on. Gladion was called minipoke until Nov 2026: Gladion v1 is minipoke v3 (`MiniPokeV3_22M`), same weights.

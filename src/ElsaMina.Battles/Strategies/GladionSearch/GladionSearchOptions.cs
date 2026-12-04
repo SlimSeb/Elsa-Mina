@@ -55,8 +55,11 @@ public sealed record GladionSearchOptions
     /// <summary>Guesses of the opponent's sets the engine searches (the first ones are the one-turn search's).</summary>
     public int MctsDeterminizations { get; init; } = 4;
 
-    /// <summary>How long the engine searches each guess.</summary>
-    public int MctsMilliseconds { get; init; } = 500;
+    /// <summary>
+    /// How long the engine searches each guess: 1 s on the bot, about half a turn deeper than the 500 ms search.py
+    /// measured. The tree takes about 200 MB per second of search: the production host's memory caps it.
+    /// </summary>
+    public int MctsMilliseconds { get; init; } = 1000;
 
     /// <summary>When positive, an exact count of iterations per guess instead of <see cref="MctsMilliseconds"/>.</summary>
     public int MctsIterations { get; init; }
@@ -76,6 +79,10 @@ public sealed record GladionSearchOptions
     /// </summary>
     public double TieMargin { get; init; } = 0.02;
 
-    /// <summary>Past this, the decision is the model's own.</summary>
-    public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(8);
+    /// <summary>
+    /// Past this, the decision is the model's own. It must hold the one-turn search (0.5 to 1.5 s), the deep search's
+    /// budget (<see cref="MctsDeterminizations"/> x <see cref="MctsMilliseconds"/> / <see cref="MctsThreads"/>) and
+    /// 1 s of margin, or the deep search falls back to the one-turn search on every turn.
+    /// </summary>
+    public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(10);
 }
