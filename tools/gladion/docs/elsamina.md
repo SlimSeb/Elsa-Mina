@@ -102,9 +102,13 @@ ms). It isn't the default: the ladder decides. It is offered when the simulator 
 
 | Setting | |
 |---|---|
-| `MctsEnginePath` | the gladion-mcts binary: `cd tools/gladion/mcts && cargo build --release` gives `target/release/gladion-mcts`; `/usr/local/bin/gladion-mcts` in the Docker image |
+| `MctsEnginePath` | the gladion-mcts binary, a relative path being the bot's directory's: `Search/gladion-mcts` on the server (the deployment ships it there), `/usr/local/bin/gladion-mcts` in the Docker image; locally, `cd tools/gladion/mcts && cargo build --release` gives `target/release/gladion-mcts` |
 
-The Docker image builds it in a `rust:1.93-slim-bookworm` stage from `tools/gladion/mcts` (`--locked`: the
+`deploy.yml` builds it on every deployment (an `engine` job: `cargo test` then `cargo build --release
+--locked` in a `rust:1.93-slim-bullseye` container, glibc 2.31, so that it runs on any newer server) and
+adds it to the package as `Search/gladion-mcts`; `restart_remote.sh` makes it executable again (artifacts
+lose the bit). To play `+deep` on the server, its `config.json` (the `CONFIG_FILE` secret) needs
+`"MctsEnginePath": "Search/gladion-mcts"`. The Docker image builds it in a `rust:1.93-slim-bookworm` stage from `tools/gladion/mcts` (`--locked`: the
 pinned poke-engine) and copies it next to Node and Showdown; `.dockerignore` lets in only the engine's
 sources and `search_sim.js` from `tools/`.
 

@@ -18,7 +18,7 @@ public sealed class MctsEngine : IMctsEngine, IDisposable
 
     public MctsEngine(IBattlesConfiguration configuration)
     {
-        _path = configuration.MctsEnginePath ?? "";
+        _path = ResolvePath(configuration.MctsEnginePath);
         _workers = new WorkerProcessPool("gladion-mcts engine", "Gladion plays without the deep search", _path, [],
             WORKERS);
     }
@@ -31,6 +31,19 @@ public sealed class MctsEngine : IMctsEngine, IDisposable
         // The engine echoes the request's id (required by its protocol)
         request["id"] = Interlocked.Increment(ref _lastId);
         return _workers.RequestAsync<MctsReply>(request, timeout, reply => reply.Error, cancellationToken);
+    }
+
+    /// <summary>
+    /// The configured path, a relative one taken from the bot's directory (the deployment ships the binary in it).
+    /// </summary>
+    private static string ResolvePath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return "";
+        }
+
+        return Path.IsPathRooted(path) ? path : Path.Join(AppContext.BaseDirectory, path);
     }
 
     public void Dispose() => _workers.Dispose();
