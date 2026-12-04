@@ -165,6 +165,44 @@ def move_locks(lines: Sequence[Sequence[str]]) -> Dict[str, List[dict]]:
             for side, state in sides.items()}
 
 
+WISH_TURNS = 2
+WISH_OUTCOME_END = ("move", "switch", "drag", "replace", "turn", "cant", "upkeep")
+
+
+def pending_wishes(lines: Sequence[Sequence[str]]) -> Dict[str, dict]:
+    """PendingWishes.Read: the Wish waiting to heal on each side ("p1" / "p2", sides
+    without one absent), as search_sim.js writes it: {"wisher": the name of its user,
+    "turns": the ends of turn left before it heals (1 when it was used in an earlier turn,
+    2 during the turn it was used in)}. Wish heals whoever is in its user's slot at the end
+    of the next turn and fails while one is pending there: it starts with its |move| line
+    (called by another move too) unless a |-fail| of the same side follows, which keeps the
+    pending one, and each |upkeep| counts one of its ends of turn down."""
+    wishes: Dict[str, dict] = {}
+    starting: Optional[str] = None
+    replaced: Optional[dict] = None
+    for line in lines:
+        if len(line) < 2:
+            continue
+        kind = line[1]
+        if kind == "-fail" and starting is not None and len(line) > 2 and line[2][:2] == starting:
+            if replaced is None:
+                wishes.pop(starting, None)
+            else:
+                wishes[starting] = replaced
+            starting = None
+            continue
+        if kind in WISH_OUTCOME_END:
+            starting = None
+        if kind == "upkeep":
+            wishes = {side: {**wish, "turns": wish["turns"] - 1} for side, wish in wishes.items() if wish["turns"] > 1}
+        elif kind == "move" and len(line) > 3 and to_id_str(line[3]) == "wish":
+            side = line[2][:2]
+            replaced = wishes.get(side)
+            wishes[side] = {"wisher": _name(line[2]), "turns": WISH_TURNS}
+            starting = side
+    return wishes
+
+
 def _volatiles(mon, locks: Sequence[dict] = ()) -> List[dict]:
     """The volatiles search_sim.js writes onto an active Pokémon: `locks` (its side's
     Encore and Disable, move_locks), then those poke-env tracks; "stall" counts its
@@ -273,10 +311,14 @@ def position_of(battle) -> dict:
     """What our side knows of the battle, for search_sim.js."""
     us = battle.player_role
     them = "p2" if us == "p1" else "p1"
-    locks = move_locks(lines_of(battle))
-    return {"us": us, "turn": battle.turn, "field": _field(battle),
-            "sides": {us: _ours(battle, battle.last_request or {}, locks.get(us, [])),
-                      them: _theirs(battle, locks.get(them, []))}}
+    lines = lines_of(battle)
+    locks = move_locks(lines)
+    sides = {us: _ours(battle, battle.last_request or {}, locks.get(us, [])),
+             them: _theirs(battle, locks.get(them, []))}
+    for side, wish in pending_wishes(lines).items():
+        if side in sides:
+            sides[side]["wish"] = wish
+    return {"us": us, "turn": battle.turn, "field": _field(battle), "sides": sides}
 
 
 def sim_action(action: int, battle) -> Optional[dict]:

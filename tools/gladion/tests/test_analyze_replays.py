@@ -432,6 +432,15 @@ def test_a_guard_rule_the_battle_contradicts_is_left_out():
     assert A.contradicted_rules([{**played, "action": 7}]) == set()
 
 
+def test_guard_vetoes_wish_while_ours_is_pending():
+    moves = ("earthquake", "wish")
+    wished = ["|turn|2", "|move|p1a: Sandaconda|Wish|p1a: Sandaconda", "|upkeep", "|turn|3"]
+    assert guard(wished, moves=moves) == {7: "wish", 11: "wish"}
+    assert guard(wished + ["|move|p1a: Sandaconda|Earthquake|p2a: Eelektross", "|upkeep", "|turn|4"], moves=moves) == {}
+    theirs = ["|turn|2", "|move|p2a: Eelektross|Wish|p2a: Eelektross", "|upkeep", "|turn|3"]
+    assert guard(theirs, moves=moves) == {}
+
+
 def test_guard_remembers_a_hidden_trap_until_an_active_changes():
     error = ["|error|" + A.TRAPPED_ERROR]
     assert all(guard(error)[slot] == "trapped" for slot in range(6))

@@ -19,6 +19,8 @@ public class GladionActionGuardTest
     private static readonly string[] MOVES = ["earthquake", "stealthrock", "recover", "sleeptalk"];
     private static readonly string[] SPIKES_MOVES = ["earthquake", "spikes"];
     private static readonly string[] CHARGE_MOVES = ["earthquake", "rockblast", "glare", "charge"];
+    private static readonly string[] WISH_MOVES = ["earthquake", "wish"];
+    private const int WISH = 7;
 
     private static readonly string[] IMMUNE =
     [
@@ -208,6 +210,31 @@ public class GladionActionGuardTest
 
         // Assert
         Assert.That(vetoes, Does.Not.ContainKey(COIL));
+    }
+
+    [Test]
+    public void Test_GetVetoes_ShouldVetoWish_WhileOursIsPending()
+    {
+        // Arrange
+        string[] wished = ["|turn|2", "|move|p1a: Sandaconda|Wish|p1a: Sandaconda", "|upkeep", "|turn|3"];
+        string[] theirs = ["|turn|2", "|move|p2a: Eelektross|Wish|p2a: Eelektross", "|upkeep", "|turn|3"];
+
+        // Act
+        var pending = GetVetoes(wished, moves: WISH_MOVES);
+        var healed = GetVetoes([..wished, "|move|p1a: Sandaconda|Earthquake|p2a: Eelektross", "|upkeep", "|turn|4"],
+            moves: WISH_MOVES);
+        var opponentWished = GetVetoes(theirs, moves: WISH_MOVES);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(pending, Is.EqualTo(new Dictionary<int, string>
+            {
+                [WISH] = "Wish already pending", [WISH + TERA_OFFSET] = "Wish already pending"
+            }));
+            Assert.That(healed, Is.Empty);
+            Assert.That(opponentWished, Is.Empty);
+        }
     }
 
     [Test]

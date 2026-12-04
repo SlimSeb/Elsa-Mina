@@ -85,6 +85,7 @@ from poke_env.data import GenData, to_id_str
 from poke_env.player import Player
 
 import encoder as E
+from search import pending_wishes
 
 FORMAT = "gen9randombattle"
 REPLAY_URL = "https://replay.pokemonshowdown.com/"
@@ -654,7 +655,7 @@ GUARD_BOOSTS_AND_MORE = {"charge", "defensecurl"}   # their volatile does more t
 MAX_BOOST = 6
 GUARD_REASONS = {"immune": "no effect on it before", "heal": "heals at full HP",
                  "asleep": "only works asleep", "hazard": "hazard already set", "boosts": "boosts already maxed",
-                 "trapped": "trapped"}
+                 "wish": "Wish already pending", "trapped": "trapped"}
 
 
 def boosts_maxed(move: str, boosts: Dict[str, int]) -> bool:
@@ -671,7 +672,7 @@ def boosts_maxed(move: str, boosts: Dict[str, int]) -> bool:
 def guard_vetoes(lines: Sequence[str], ours: str, request: dict, moves: Sequence[str],
                  boosts: Optional[Dict[str, int]] = None) -> Dict[int, str]:
     """GladionActionGuard.GetVetoes: the actions it vetoes (0-13) and why ("immune",
-    "heal", "asleep", "hazard", "boosts", "trapped"), from the lines received so far (the
+    "heal", "asleep", "hazard", "boosts", "wish", "trapped"), from the lines received so far (the
     request included), our side, the request, the moves of actions 6-9 (move_options)
     and our active Pokémon's boosts (poke-env's, as ElsaMina's tracker has them)."""
     theirs = other(ours)
@@ -715,6 +716,7 @@ def guard_vetoes(lines: Sequence[str], ours: str, request: dict, moves: Sequence
     full_hp = hp is not None and int(hp.group(2)) > 0 and hp.group(1) == hp.group(2)
     asleep = me is not None and ("slp" in me.get("condition", "").split(" ")
                                  or to_id(me.get("ability") or "") == "comatose")
+    wish_pending = ours in pending_wishes([raw.split("|") for raw in lines])
     for j, move in enumerate(list(moves)[:E.N_MOVES]):
         line = immune.get((active[ours], move, active[theirs]))
         reason = None
@@ -731,6 +733,8 @@ def guard_vetoes(lines: Sequence[str], ours: str, request: dict, moves: Sequence
             reason = "hazard"
         elif boosts is not None and boosts_maxed(move, boosts):
             reason = "boosts"
+        elif wish_pending and move == "wish":
+            reason = "wish"
         if reason:
             vetoes[6 + j] = vetoes[10 + j] = reason
     force_switch = bool((request.get("forceSwitch") or [False])[0])
@@ -1811,7 +1815,8 @@ def guard_subsection(battles: List[Battle]) -> Tuple[List[str], dict]:
             "GladionActionGuard.cs vetoes a move our active Pokémon already used on the opposing active with "
             "no effect (neither terastallized since), a move that only heals at full HP, Sleep Talk and Snore "
             "while awake, a hazard already at its max layers, a status move raising stats already all at +6 "
-            "(Charge and Defense Curl excepted), and switches after Showdown said our active is trapped (until "
+            "(Charge and Defense Curl excepted), Wish while our Wish is still pending, and switches after Showdown "
+            "said our active is trapped (until "
             "either active changes); the bot then plays the best action left, and the search only chooses among the actions "
             "left. guard_vetoes() applies the same rules to each decision point, and a battle counts as "
             "played with the guard when that explains strictly more of its choices as the argmax, else as "

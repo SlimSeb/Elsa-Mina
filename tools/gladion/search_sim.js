@@ -6,7 +6,7 @@
  *
  * Request: {"id", "position", "ours": [choice...], "determinizations": D, "samples": S, "seed"}
  *   position: what our side knows (search.position_of): both sides' Pokémon (ours whole,
- *     theirs as revealed), side conditions, field, turn.
+ *     theirs as revealed), side conditions, each side's pending Wish, field, turn.
  *   ours: our candidate actions, {"kind": "move", "move": id, "tera": bool} or
  *     {"kind": "switch", "name": name}.
  * Response: {"id", "determinizations": [{"theirs": [label...], "leaves": [[[leaf...] per
@@ -41,7 +41,7 @@
  * its unrevealed Pokémon are random battle sets of random species, never switched to (they
  * only keep the battle from ending early). The position is then written onto a fresh battle
  * (HP, status, boosts, PP, items, tera, a few volatiles and the protects in a row, Encore and Disable with their move and
- * turns left, Slow Start's turns, side conditions, weather, terrain), after undoing what the battle's start did to the
+ * turns left, Slow Start's turns, side conditions, a pending Wish, weather, terrain), after undoing what the battle's start did to the
  * leads (their switch-in abilities' boosts, volatiles and items used), and each pair of actions is played from that
  * state with its own random seed.
  */
@@ -247,6 +247,26 @@ function applySide(battle, side, desc) {
 		else if (DEFAULT_TURNS[id]) state.duration = Math.max(1, value);
 		side.sideConditions[id] = state;
 	}
+	if (desc.wish) applyWish(side, desc.wish);
+}
+
+/**
+ * A Wish pending in the active's slot (search.pending_wishes): Showdown's wish slot condition, which heals by half its
+ * user's max HP once the turn count passes the turn it was used in (`turns` 1: at the end of this turn, 2: of the
+ * next one), and makes another Wish fail until then.
+ */
+function applyWish(side, wish) {
+	const active = side.active[0];
+	if (!active) return;
+	const wisher = side.pokemon.find(p => p.name === wish.wisher) || active;
+	delete side.slotConditions[active.position].wish;
+	side.addSlotCondition(active, 'wish', wisher);
+	const state = side.slotConditions[active.position].wish;
+	if (!state) return;
+	// Its user was in this slot when it wished (the condition ends from there)
+	state.sourceSlot = active.getSlot();
+	const earlier = 2 - Math.min(2, Math.max(1, wish.turns || 1));
+	state.startingTurn = (state.startingTurn - earlier + 256) % 256;
 }
 
 function applyField(battle, field) {
@@ -472,6 +492,7 @@ function exportSide(side, revealed) {
 	for (const [id, state] of Object.entries(side.sideConditions)) {
 		conditions[id] = state.layers !== undefined ? state.layers : (state.duration !== undefined ? state.duration : 1);
 	}
+	const wish = side.slotConditions[0] && side.slotConditions[0].wish;
 	return {
 		active: activeIndex,
 		pokemon: side.pokemon.map(p => exportPokemon(p, revealed(p))),
@@ -480,13 +501,15 @@ function exportSide(side, revealed) {
 		activeTurns: activeIndex < 0 ? 0 : active.activeMoveActions,
 		toxicStage: activeIndex >= 0 && active.status === 'tox' ? (active.statusState.stage || 0) : 0,
 		conditions,
+		wish: wish ? {turns: side.battle.getOverflowedTurnCount() > wish.startingTurn ? 1 : 2, hp: Math.floor(wish.hp)} : null,
 	};
 }
 
 /**
  * Determinization `battle` as the engine reads it: the side we play ("us"), the turn, each side's Pokémon in
  * Showdown's order (switch i is pokemon[i]) with its active's index (-1 when fainted), boosts, volatiles, turns
- * active and toxic stage, its side conditions (hazards by layers, timed ones by turns left, others 1), and the
+ * active and toxic stage, its side conditions (hazards by layers, timed ones by turns left, others 1), its pending
+ * Wish ({"turns": ends of turn before it heals, "hp": how much} or null), and the
  * field (weather and terrain with turns left, 0 for no end; pseudo-weathers by turns left). "revealed" marks the
  * Pokémon the opponent has shown (all of ours): the engine never lets it switch to the others at the root.
  */

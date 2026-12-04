@@ -61,6 +61,8 @@ to be wasted:
 - a hazard the opponent's side already has every layer of;
 - a status move that raises the user's stats, when every stat it raises is already at +6 (Charge and
   Defense Curl excepted: their volatile does more);
+- Wish while our side's Wish is still pending (used last turn, it heals at the end of this one): it fails
+  (`PendingWishes`, `search.pending_wishes`);
 - every switch after Showdown answered "Can't switch: The active Pokémon is trapped", until either active
   Pokémon changes.
 
@@ -85,7 +87,9 @@ search of [evaluation.md](evaluation.md#the-one-turn-search). Configuration (`co
 to the bot), `SearchPositionBuilder` is `position_of`, and each simulated turn is scored by replaying the
 battle's lines plus the turn's through ElsaMina's own tracker, so the model sees exactly the state it would
 see live. The search chooses among the actions `GladionActionGuard` allows and takes about 0.5 s.
-`MoveLocks` is `move_locks` (the Encore and Disable the tracker can't describe), `OpponentHistory` is
+`MoveLocks` is `move_locks` (the Encore and Disable the tracker can't describe), `PendingWishes` is
+`pending_wishes` (each side's pending Wish, written as Showdown's slot condition and passed on to the deep
+search's engine), `OpponentHistory` is
 `opponent_history`, and `GladionSearchOptions` holds `SearchConfig`'s settings:
 `HistoryPseudoCount` (2; `double.PositiveInfinity` predicts the equilibrium alone) and `PlayMix` (true; false
 always plays the best score, as before December 2026) are the ones to flip when measuring on the ladder.

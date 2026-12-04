@@ -124,6 +124,27 @@ public class SearchPositionBuilderTest
     }
 
     [Test]
+    public void Test_Build_ShouldWriteThePendingWish_OfTheSideThatWished()
+    {
+        // Arrange
+        _battle.Apply("|move|p2a: Eelektross|Wish|p2a: Eelektross");
+        _battle.Apply("|upkeep");
+        _battle.Apply("|turn|2");
+
+        // Act
+        var position = SearchPositionBuilder.Build(_battle.Context);
+
+        // Assert
+        var wish = position["sides"]["p2"]["wish"];
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((string)wish["wisher"], Is.EqualTo("Eelektross"));
+            Assert.That((int)wish["turns"], Is.EqualTo(1));
+            Assert.That(position["sides"]["p1"].AsObject().ContainsKey("wish"), Is.False);
+        }
+    }
+
+    [Test]
     public void Test_NameOf_ShouldKeepTheNameAfterTheSide()
     {
         // Act & Assert

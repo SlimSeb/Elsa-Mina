@@ -15,6 +15,7 @@ namespace ElsaMina.Battles.Strategies.Gladion;
 /// <item>a hazard the opponent's side already has every layer of;</item>
 /// <item>a status move that raises the user's stats, when every stat it raises is already at +6 (Calm Mind at +6
 /// Sp. Atk and Sp. Def; Charge and Defense Curl excepted, their volatile does more);</item>
+/// <item>Wish while our side's Wish is still pending: it fails (<see cref="PendingWishes"/>);</item>
 /// <item>every switch, after Showdown said our active Pokémon is trapped (a trapping ability it doesn't announce),
 /// until either side's active Pokémon changes.</item>
 /// </list>
@@ -74,11 +75,12 @@ public class GladionActionGuard
         var asleep = active != null && (active.Condition.Split(' ').Contains(ASLEEP) ||
                                         ShowdownId.ToId(active.Ability) == COMATOSE);
         var boosts = context.Tracked.ActivePokemon?.Boosts;
+        var wishPending = PendingWishes.Read(lines).ContainsKey(ours ?? "");
 
         for (var j = 0; j < BattleObservation.MoveCount; j++)
         {
             var move = observation.MoveSlotIds[j];
-            var reason = move == null ? null : MoveVeto(move, history, atFullHp, asleep, boosts);
+            var reason = move == null ? null : MoveVeto(move, history, atFullHp, asleep, boosts, wishPending);
             if (reason != null)
             {
                 vetoes[FIRST_MOVE_ACTION + j] = reason;
@@ -99,7 +101,7 @@ public class GladionActionGuard
     }
 
     private string MoveVeto(string move, GuardHistory history, bool atFullHp, bool asleep,
-        IReadOnlyDictionary<string, int> boosts)
+        IReadOnlyDictionary<string, int> boosts, bool wishPending)
     {
         if (history.OurActive != null && history.OpponentActive != null && !CHANGING_MOVES.Contains(move) &&
             history.ImmuneLines.TryGetValue((history.OurActive, move, history.OpponentActive), out var line) &&
@@ -130,6 +132,11 @@ public class GladionActionGuard
         if (boosts != null && BoostsMaxed(move, boosts))
         {
             return "boosts already maxed";
+        }
+
+        if (wishPending && move == PendingWishes.WISH)
+        {
+            return "Wish already pending";
         }
 
         return null;

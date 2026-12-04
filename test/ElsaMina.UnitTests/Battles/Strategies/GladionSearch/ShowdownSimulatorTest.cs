@@ -67,6 +67,51 @@ public class ShowdownSimulatorTest
     }
 
     [Test]
+    public async Task Test_SimulateAsync_ShouldHealAtTheEndOfTheTurn_WhenOurWishIsPending()
+    {
+        // Arrange: Sandaconda (200/258) wished last turn
+        var battle = new SearchTestBattle();
+        battle.Apply("|move|p1a: Sandaconda|Wish|p1a: Sandaconda");
+        battle.Apply("|upkeep");
+        battle.Apply("|turn|2");
+        var withWish = WishRequest(SearchPositionBuilder.Build(battle.Context));
+        var withoutWish = WishRequest(SearchPositionBuilder.Build(new SearchTestBattle().Context));
+
+        // Act
+        var wished = await _simulator.SimulateAsync(withWish);
+        var notWished = await _simulator.SimulateAsync(withoutWish);
+
+        // Assert: the engine gets it too, half of Sandaconda's 258 HP at the end of this turn
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(WishHeals(wished), Is.Not.Empty);
+            Assert.That(WishHeals(notWished), Is.Empty);
+            Assert.That((int)wished.States[0]["sides"]["p1"]["wish"]["turns"], Is.EqualTo(1));
+            Assert.That((int)wished.States[0]["sides"]["p1"]["wish"]["hp"], Is.EqualTo(129));
+            Assert.That(notWished.States[0]["sides"]["p1"]["wish"], Is.Null);
+        }
+    }
+
+    private static JsonObject WishRequest(JsonObject position) => new()
+    {
+        ["position"] = position,
+        ["ours"] = new JsonArray(new JsonObject { ["kind"] = "move", ["move"] = "coil", ["tera"] = false }),
+        ["determinizations"] = 1,
+        ["samples"] = 1,
+        ["seed"] = 7,
+        ["export"] = 1
+    };
+
+    private static List<string> WishHeals(SimulationReply reply) =>
+        reply.Determinizations[0].Leaves[0]
+            .SelectMany(samples => samples)
+            .Where(leaf => leaf != null)
+            .SelectMany(leaf => leaf.Lines)
+            .Where(line => line.StartsWith("|-heal|p1a: Sandaconda|", StringComparison.Ordinal) &&
+                           line.EndsWith("|[from] move: Wish|[wisher] Sandaconda", StringComparison.Ordinal))
+            .ToList();
+
+    [Test]
     public async Task Test_ChooseAsync_ShouldSearchWithTheRealModel()
     {
         // Arrange: GladionV1_22M itself, end to end (position, simulator, replays, ONNX values)
