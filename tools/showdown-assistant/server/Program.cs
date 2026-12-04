@@ -36,9 +36,12 @@ builder.Services.AddSingleton<IGladionModel>(_ => new GladionOnnxModel(modelOpti
 builder.Services.AddSingleton<IGladionEncoder>(_ => new GladionEncoderV2(modelOptions, dex));
 builder.Services.AddSingleton(_ => new GladionActionGuard(dex));
 builder.Services.AddSingleton<IShowdownSimulator>(_ => new ShowdownSimulator(options));
-// Advice to a human is the best score: a draw from the mix would change at each request
+builder.Services.AddSingleton<IMctsEngine>(_ => new MctsEngine(options));
+// Advice to a human is the best score: a draw from the mix (the one-turn search's or the deep search's) would change
+// at each request
 builder.Services.AddSingleton(services => new GladionTurnSearch(services.GetRequiredService<IShowdownSimulator>(),
-    services.GetRequiredService<IBattleMessageParser>(), new GladionSearchOptions { PlayMix = false }));
+    services.GetRequiredService<IBattleMessageParser>(), services.GetRequiredService<IMctsEngine>(),
+    new GladionSearchOptions { PlayMix = false }));
 builder.Services.AddSingleton<BattleAdvisor>();
 builder.Services.ConfigureHttpJsonOptions(json =>
     json.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
@@ -73,7 +76,9 @@ app.MapDelete("/battles/{roomId}", (string roomId, BattleAdvisor advisor) =>
 // Load the model now rather than on the first battle
 var status = app.Services.GetRequiredService<BattleAdvisor>().GetStatus();
 app.Services.GetRequiredService<IGladionEncoder>();
-Log.Information("{Model} {State}; one-turn search {Search}", status.Model,
-    status.Loaded ? "loaded" : "NOT loaded", status.CanSearch ? "on" : "off (no --ShowdownDirectory)");
+var deepSearch = app.Services.GetRequiredService<GladionTurnSearch>().IsDeepAvailable;
+Log.Information("{Model} {State}; one-turn search {Search}; deep search {DeepSearch}", status.Model,
+    status.Loaded ? "loaded" : "NOT loaded", status.CanSearch ? "on" : "off (no --ShowdownDirectory)",
+    deepSearch ? "on" : "off (no --MctsEnginePath)");
 
 await app.RunAsync();

@@ -87,7 +87,8 @@ public sealed class BattleAdvisor
     public void Forget(string roomId) => _sessions.TryRemove(roomId, out _);
 
     /// <summary>
-    /// Searches one turn ahead for the request <paramref name="rqid"/>, the one the room's last advice answered.
+    /// Searches one turn ahead for the request <paramref name="rqid"/>, the one the room's last advice answered, with
+    /// the deep search on top when the engine is configured.
     /// </summary>
     public async Task<SearchAdvice> SearchAsync(string roomId, int rqid, CancellationToken cancellationToken)
     {
@@ -121,8 +122,11 @@ public sealed class BattleAdvisor
         timeout.CancelAfter(_search.Timeout);
         try
         {
-            var action = await _search.ChooseAsync(context, pending.Logits, pending.Allowed, pending.Observation,
-                _model, _encoder, timeout.Token);
+            var action = _search.IsDeepAvailable
+                ? await _search.ChooseDeepAsync(context, pending.Logits, pending.Allowed, pending.Observation, _model,
+                    _encoder, timeout.Token)
+                : await _search.ChooseAsync(context, pending.Logits, pending.Allowed, pending.Observation, _model,
+                    _encoder, timeout.Token);
             return action is { } found
                 ? new SearchAdvice(roomId, rqid, SearchStatus.Searched, found)
                 : new SearchAdvice(roomId, rqid, SearchStatus.Skipped, null);

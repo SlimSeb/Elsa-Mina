@@ -20,4 +20,10 @@ public interface IBattlesConfiguration
     /// The Node.js executable that runs the simulator. Empty: "node".
     /// </summary>
     string NodePath { get; }
+
+    /// <summary>
+    /// The gladion-mcts binary (built from tools/gladion/mcts) the deep search variants ("+deep") run poke-engine's
+    /// MCTS with, on top of the simulator. Empty: no deep search.
+    /// </summary>
+    string MctsEnginePath { get; }
 }

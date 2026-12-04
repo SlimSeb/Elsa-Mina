@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json.Nodes;
 using ElsaMina.Battles.Strategies.Gladion;
 using ElsaMina.Battles.Tracking;
@@ -24,6 +25,8 @@ namespace ElsaMina.Battles.Strategies.GladionSearch;
 /// each candidate's row, so that exact ties go to the model's choice) is averaged over the guesses and played from:
 /// a position that always got the same answer could be read by the opponent.</item>
 /// </list>
+/// The deep search (the "+deep" strategies, <see cref="GladionDeepSearch"/>) keeps all this and lets poke-engine's MCTS
+/// choose among the candidates, these scores breaking its ties; when it fails, the choice above is played.
 /// </summary>
 public class GladionTurnSearch
 {
@@ -34,31 +37,70 @@ public class GladionTurnSearch
     private readonly IShowdownSimulator _simulator;
     private readonly IBattleMessageParser _parser;
     private readonly GladionSearchOptions _options;
+    private readonly GladionDeepSearch _deepSearch;
 
     public GladionTurnSearch(IShowdownSimulator simulator, IBattleMessageParser parser)
-        : this(simulator, parser, new GladionSearchOptions())
+        : this(simulator, parser, null, new GladionSearchOptions())
     {
     }
 
     public GladionTurnSearch(IShowdownSimulator simulator, IBattleMessageParser parser, GladionSearchOptions options)
+        : this(simulator, parser, null, options)
+    {
+    }
+
+    public GladionTurnSearch(IShowdownSimulator simulator, IBattleMessageParser parser, IMctsEngine engine)
+        : this(simulator, parser, engine, new GladionSearchOptions())
+    {
+    }
+
+    /// <param name="simulator">Showdown's simulator, for the one-turn search.</param>
+    /// <param name="parser">Replays the simulated turns into tracked states.</param>
+    /// <param name="engine">poke-engine's MCTS, for the deep search; null without it.</param>
+    /// <param name="options">The settings of both.</param>
+    public GladionTurnSearch(IShowdownSimulator simulator, IBattleMessageParser parser, IMctsEngine engine,
+        GladionSearchOptions options)
     {
         _simulator = simulator;
         _parser = parser;
         _options = options;
+        _deepSearch = engine == null ? null : new GladionDeepSearch(engine, options);
     }
 
     public bool IsAvailable => _simulator.IsAvailable;
 
+    /// <summary>
+    /// Whether the deep search can run: the simulator and the engine are both available.
+    /// </summary>
+    public bool IsDeepAvailable => IsAvailable && _deepSearch is { IsAvailable: true };
+
     public TimeSpan Timeout => _options.Timeout;
 
     /// <summary>
-    /// The action to play after searching among the <paramref name="allowed"/> ones, or null when there is nothing
-    /// to search (a forced switch, a single candidate) or nothing came out of it.
+    /// The action to play after searching one turn ahead among the <paramref name="allowed"/> ones, or null when there
+    /// is nothing to search (a forced switch, a single candidate) or nothing came out of it.
     /// </summary>
-    public async Task<int?> ChooseAsync(BattleContext context, float[] logits, bool[] allowed,
+    public Task<int?> ChooseAsync(BattleContext context, float[] logits, bool[] allowed,
         BattleObservation observation, IGladionModel model, IGladionEncoder encoder,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        SearchAsync(context, logits, allowed, observation, (model, encoder), false, cancellationToken);
+
+    /// <summary>
+    /// <see cref="ChooseAsync"/> with the deep search on top (the one-turn search alone when the engine isn't
+    /// available).
+    /// </summary>
+    public Task<int?> ChooseDeepAsync(BattleContext context, float[] logits, bool[] allowed,
+        BattleObservation observation, IGladionModel model, IGladionEncoder encoder,
+        CancellationToken cancellationToken = default) =>
+        SearchAsync(context, logits, allowed, observation, (model, encoder), true, cancellationToken);
+
+    private async Task<int?> SearchAsync(BattleContext context, float[] logits, bool[] allowed,
+        BattleObservation observation, (IGladionModel Model, IGladionEncoder Encoder) network, bool deep,
+        CancellationToken cancellationToken)
     {
+        var stopwatch = Stopwatch.StartNew();
+        var searchDeep = deep && IsDeepAvailable;
+        var (model, encoder) = network;
         var state = context.Tracked;
         if (!IsAvailable || state.ForceSwitch || state.ActivePokemon == null)
         {
@@ -80,6 +122,11 @@ public class GladionTurnSearch
             ["samples"] = _options.Samples,
             ["seed"] = Random.Shared.Next()
         };
+        if (searchDeep)
+        {
+            request["export"] = _options.MctsDeterminizations;
+        }
+
         var reply = await _simulator.SimulateAsync(request, cancellationToken);
 
         var baseLines = context.Lines.Select(line => line.Split('|')).ToList();
@@ -101,7 +148,38 @@ public class GladionTurnSearch
             }
         }
 
-        return Choose(candidates, games, bonus);
+        if (games.Count == 0)
+        {
+            return null;
+        }
+
+        var turn = OneTurn(candidates, games, bonus, reply.States);
+        if (searchDeep &&
+            await _deepSearch.ChooseAsync(turn, _options.Timeout - stopwatch.Elapsed, cancellationToken) is { } deepChoice)
+        {
+            return candidates[deepChoice].Index;
+        }
+
+        return Choose(candidates, turn);
+    }
+
+    /// <summary>
+    /// The one-turn search before choosing: each candidate's score (its expected scores averaged over the guesses,
+    /// plus its prior bonus) and our mix averaged over the guesses.
+    /// </summary>
+    private static OneTurnResult OneTurn(List<(int Index, JsonObject Action)> candidates, List<GuessGame> games,
+        double[] bonus, List<JsonObject> states)
+    {
+        var scores = Enumerable.Range(0, candidates.Count).Select(position =>
+        {
+            var guesses = games.Select(game => game.Scores[position]).Where(score => !double.IsNaN(score)).ToList();
+            return guesses.Count > 0 ? guesses.Average() + bonus[position] : double.NaN;
+        }).ToArray();
+        var mix = Enumerable.Range(0, candidates.Count)
+            .Select(position => games.Average(game => game.OurMix[position]))
+            .ToArray();
+        return new OneTurnResult(candidates.Select(candidate => candidate.Action).ToList(), states, scores, mix,
+            games.Exists(game => game.UsesHistory));
     }
 
     private List<(int Index, JsonObject Action)> Candidates(double[] probabilities, BattleContext context,
@@ -326,66 +404,18 @@ public class GladionTurnSearch
     }
 
     /// <summary>
-    /// The action to play: drawn from our equilibrium mix averaged over the guesses (see the class summary), else the
-    /// best score.
+    /// The one-turn search's choice: drawn from our equilibrium mix averaged over the guesses (see the class summary),
+    /// else the best score.
     /// </summary>
-    private int? Choose(List<(int Index, JsonObject Action)> candidates, List<GuessGame> games, double[] bonus)
+    private int? Choose(List<(int Index, JsonObject Action)> candidates, OneTurnResult turn)
     {
-        if (_options.PlayMix && games.Count > 0 && !games.Exists(game => game.UsesHistory))
+        if (_options.PlayMix && !turn.UsesHistory &&
+            CandidatePicker.Draw(turn.Mix, _options.MixFloor, _options.Random) is { } drawn)
         {
-            var drawn = Draw(candidates, games);
-            if (drawn != null)
-            {
-                return drawn;
-            }
+            return candidates[drawn].Index;
         }
 
-        return Best(candidates, games.Select(game => game.Scores).ToList(), bonus);
-    }
-
-    private int? Draw(List<(int Index, JsonObject Action)> candidates, List<GuessGame> games)
-    {
-        var mix = Enumerable.Range(0, candidates.Count).Select(a => games.Average(game => game.OurMix[a])).ToArray();
-        var kept = Enumerable.Range(0, candidates.Count).Where(a => mix[a] >= _options.MixFloor).ToList();
-        if (kept.Count == 0)
-        {
-            return null;
-        }
-
-        var draw = _options.Random.NextDouble() * kept.Sum(a => mix[a]);
-        foreach (var a in kept)
-        {
-            draw -= mix[a];
-            if (draw < 0)
-            {
-                return candidates[a].Index;
-            }
-        }
-
-        return candidates[kept[^1]].Index;
-    }
-
-    private static int? Best(List<(int Index, JsonObject Action)> candidates, List<double[]> perGuess, double[] bonus)
-    {
-        int? best = null;
-        var bestScore = double.NegativeInfinity;
-        for (var a = 0; a < candidates.Count; a++)
-        {
-            var guesses = perGuess.Select(scores => scores[a]).Where(score => !double.IsNaN(score)).ToList();
-            if (guesses.Count == 0)
-            {
-                continue;
-            }
-
-            var score = guesses.Average() + bonus[a];
-            if (score > bestScore)
-            {
-                bestScore = score;
-                best = candidates[a].Index;
-            }
-        }
-
-        return best;
+        return CandidatePicker.Best(turn.Scores) is { } best ? candidates[best].Index : null;
     }
 
     private static (int Ours, int Theirs) Fainted(TrackedBattleState state) =>

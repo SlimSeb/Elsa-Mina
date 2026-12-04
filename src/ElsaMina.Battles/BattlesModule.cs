@@ -30,7 +30,11 @@ public class BattlesModule : Module
         builder.RegisterType<CalcBasedBattleDecisionService>().AsSelf().SingleInstance();
         builder.RegisterType<GladionActionGuard>().AsSelf().SingleInstance();
         builder.RegisterType<ShowdownSimulator>().As<IShowdownSimulator>().SingleInstance();
-        builder.RegisterType<GladionTurnSearch>().AsSelf().SingleInstance();
+        builder.RegisterType<MctsEngine>().As<IMctsEngine>().SingleInstance();
+        builder.RegisterType<GladionTurnSearch>()
+            .UsingConstructor(typeof(IShowdownSimulator), typeof(IBattleMessageParser), typeof(IMctsEngine))
+            .AsSelf()
+            .SingleInstance();
         // Gladion models: one line each (see tools/gladion/README.md)
         RegisterGladion<GladionEncoderV2>(builder, BattleDecisionStrategy.GladionV1_22M);
         RegisterGladion<GladionEncoderV2>(builder, BattleDecisionStrategy.GladionV1_1_22M);
@@ -83,10 +87,16 @@ public class BattlesModule : Module
             .SingleInstance();
         RegisterGladionService(builder, strategy, options);
 
-        // Its search variant plays with the same model and encoder
+        // Its search variants play with the same model and encoder
         if (strategy.WithSearch() is { } searchStrategy)
         {
             RegisterGladionService(builder, strategy, options with { Strategy = searchStrategy, Search = true });
+        }
+
+        if (strategy.WithDeepSearch() is { } deepSearchStrategy)
+        {
+            RegisterGladionService(builder, strategy,
+                options with { Strategy = deepSearchStrategy, Search = true, DeepSearch = true });
         }
     }
 

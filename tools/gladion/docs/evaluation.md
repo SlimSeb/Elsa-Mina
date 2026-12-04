@@ -187,5 +187,7 @@ random battle sets (Light Clay, Leppa Berry, Scope Lens; 6 species of 509). glad
 (in phase 3's arm B, before Light Clay: 5% of states, 4% of decisions fell back, Light Clay 9 failures in
 10). poke-engine's Brick Break and Psychic Fangs don't break screens.
 
-The deep search is measured here first and only exists in Python: ElsaMina gets it if it beats today's
-search (`--vs-ckpt` the release, `--vs-search-depth 1`) with its whole 95% interval above 50%.
+Measured in December 2026 ([results.md](results.md#the-deep-search-dec-2026)): `tiebreak` at 4 x 500 ms beat
+today's search 55.3% (51.5-59.2%), `blend` didn't, and 4 x 1.5 s gained nothing significant. ElsaMina runs a
+C# port of `tiebreak` ([elsamina.md](elsamina.md#the-deep-search-in-elsamina)), which must stay in step with
+`deep_search.py`; `blend` stays Python only.

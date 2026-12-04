@@ -8,7 +8,9 @@ namespace ElsaMina.Battles.Strategies.Gladion;
 /// each with its own model and encoder (see BattlesModule). It plays the most likely legal action, unless
 /// <see cref="GladionActionGuard"/> vetoes it (a move that already had no effect...): then the most likely action
 /// left. A model's search variant (<see cref="GladionModelOptions.Search"/>) searches one turn ahead on Showdown's
-/// simulator among the actions the guard allows and plays what the search finds best (<see cref="GladionTurnSearch"/>).
+/// simulator among the actions the guard allows and plays what the search finds best (<see cref="GladionTurnSearch"/>);
+/// its deep search variant (<see cref="GladionModelOptions.DeepSearch"/>) lets poke-engine's MCTS choose among the
+/// search's candidates (<see cref="GladionDeepSearch"/>).
 /// Falls back to the damage-calc strategy when the model isn't loaded, the state can't
 /// be encoded (doubles, team preview) or the chosen action can't be mapped.
 /// </summary>
@@ -47,9 +49,10 @@ public class GladionBattleDecisionService : IBattleDecisionService
     public BattleDecisionStrategy Strategy => _options.Strategy;
 
     /// <summary>
-    /// Whether it searches: a search variant, with Showdown's simulator available.
+    /// Whether it searches: a search variant, with Showdown's simulator available (and the engine, for a deep search
+    /// variant).
     /// </summary>
-    public bool CanSearch => _options.Search && _search.IsAvailable;
+    public bool CanSearch => _options.Search && (_options.DeepSearch ? _search.IsDeepAvailable : _search.IsAvailable);
 
     public async Task<BattleDecision> GetDecisionAsync(BattleContext context,
         CancellationToken cancellationToken = default)
@@ -150,8 +153,10 @@ public class GladionBattleDecisionService : IBattleDecisionService
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_search.Timeout);
-            var searched = await _search.ChooseAsync(context, logits, allowed, observation, _model, _encoder,
-                timeout.Token);
+            var searched = _options.DeepSearch
+                ? await _search.ChooseDeepAsync(context, logits, allowed, observation, _model, _encoder,
+                    timeout.Token)
+                : await _search.ChooseAsync(context, logits, allowed, observation, _model, _encoder, timeout.Token);
             if (searched is { } found && found != action)
             {
                 Log.Debug("{Strategy} search in {Room}: action {Action} -> {Searched}", Strategy, context.RoomId,
