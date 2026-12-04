@@ -5,6 +5,12 @@ namespace ElsaMina.Battles.Strategies;
 
 public class BattleDecisionManager : IBattleDecisionManager, IBattleDecisionService
 {
+    /// <summary>The strategy the bot starts with: Gladion v1.1 with the deep search...</summary>
+    private const BattleDecisionStrategy DEFAULT_STRATEGY = BattleDecisionStrategy.GladionV1_1_22M_DeepSearch;
+
+    /// <summary>...or with the one-turn search, when the deep search's engine isn't installed.</summary>
+    private const BattleDecisionStrategy DEFAULT_STRATEGY_WITHOUT_ENGINE = BattleDecisionStrategy.GladionV1_1_22M_Search;
+
     private readonly CalcBasedBattleDecisionService _calcService;
     private readonly Dictionary<BattleDecisionStrategy, GladionBattleDecisionService> _gladionServices;
 
@@ -15,9 +21,13 @@ public class BattleDecisionManager : IBattleDecisionManager, IBattleDecisionServ
         _calcService = calcService;
         // One per Gladion model registered in BattlesModule
         _gladionServices = gladionServices.ToDictionary(service => service.Strategy);
+        ActiveStrategy = _gladionServices.TryGetValue(DEFAULT_STRATEGY, out var defaultService) &&
+                         IsPlayable(defaultService)
+            ? DEFAULT_STRATEGY
+            : DEFAULT_STRATEGY_WITHOUT_ENGINE;
     }
 
-    public BattleDecisionStrategy ActiveStrategy { get; set; } = BattleDecisionStrategy.GladionV1_1_22M_Search;
+    public BattleDecisionStrategy ActiveStrategy { get; set; }
 
     /// <summary>
     /// The damage calc, every Gladion model, and their search variants when Showdown's simulator is configured.

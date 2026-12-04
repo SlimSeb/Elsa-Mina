@@ -137,12 +137,30 @@ public class BattleDecisionManagerTest
     }
 
     [Test]
-    public void Test_ActiveStrategy_ShouldDefaultToGladionV11WithSearch()
+    public void Test_ActiveStrategy_ShouldDefaultToGladionV11WithTheDeepSearch()
     {
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(_manager.ActiveStrategy, Is.EqualTo(BattleDecisionStrategy.GladionV1_1_22M_Search));
-            Assert.That(_manager.GetCurrentService(), Is.SameAs(_gladionV11SearchService));
+            Assert.That(_manager.ActiveStrategy, Is.EqualTo(BattleDecisionStrategy.GladionV1_1_22M_DeepSearch));
+            Assert.That(_manager.GetCurrentService(), Is.SameAs(_gladionV11DeepSearchService));
+        }
+    }
+
+    [Test]
+    public void Test_ActiveStrategy_ShouldDefaultToGladionV11WithSearch_WhenTheEngineIsMissing()
+    {
+        // Arrange
+        _engine.IsAvailable.Returns(false);
+
+        // Act
+        var manager = new BattleDecisionManager(_calcService,
+            [_gladionV11Service, _gladionV11SearchService, _gladionV11DeepSearchService]);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(manager.ActiveStrategy, Is.EqualTo(BattleDecisionStrategy.GladionV1_1_22M_Search));
+            Assert.That(manager.GetCurrentService(), Is.SameAs(_gladionV11SearchService));
         }
     }
 
@@ -241,8 +259,8 @@ public class BattleDecisionManagerTest
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result, Is.False);
-            Assert.That(strategy, Is.EqualTo(BattleDecisionStrategy.GladionV1_1_22M_Search));
-            Assert.That(_manager.ActiveStrategy, Is.EqualTo(BattleDecisionStrategy.GladionV1_1_22M_Search));
+            Assert.That(strategy, Is.EqualTo(BattleDecisionStrategy.GladionV1_1_22M_DeepSearch));
+            Assert.That(_manager.ActiveStrategy, Is.EqualTo(BattleDecisionStrategy.GladionV1_1_22M_DeepSearch));
         }
     }
 

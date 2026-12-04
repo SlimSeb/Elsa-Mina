@@ -61,7 +61,7 @@ public class GladionDeepSearchTest
     public async Task Test_ChooseAsync_ShouldGiveTheEngineNoMoreThanTheDecisionsTimeLeft()
     {
         // Arrange: 4 x 500 ms; the engine would get 2 x 2 + 1 s, the decision has 4 s left
-        var search = new GladionDeepSearch(_engine, new GladionSearchOptions());
+        var search = new GladionDeepSearch(_engine, new GladionSearchOptions { MctsMilliseconds = 500 });
 
         // Act
         await search.ChooseAsync(Turn(), TimeSpan.FromSeconds(4));

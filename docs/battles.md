@@ -18,11 +18,14 @@ damage-based choice.
   ONNX, run inside the bot:
   - `gladionv1.1-22m`: Gladion v1.1, trained on 454k replays; it wins 59% of its games against v1 (55% with
     search on both sides)
-  - `gladionv1.1-22m+search` (default): the same model, looking one turn ahead on Showdown's simulator and playing
+  - `gladionv1.1-22m+search`: the same model, looking one turn ahead on Showdown's simulator and playing
     the option its value head scores best (needs `ShowdownDirectory` and Node.js); it peaked around 2200 on the
     gen9randombattle ladder (rank 130)
-  - `gladionv1-22m` and `gladionv1-22m+search`: Gladion v1, trained on 258k replays; 1800+ with search on the
-    gen9randombattle ladder
+  - `gladionv1.1-22m+deep` (default): the same search, with poke-engine's MCTS looking many turns ahead from its
+    candidates, 1 s per guess of the opponent's sets (also needs `MctsEnginePath`, else the default is
+    `gladionv1.1-22m+search`)
+  - `gladionv1-22m`, `gladionv1-22m+search` and `gladionv1-22m+deep`: Gladion v1, trained on 258k replays; 1800+
+    with search on the gen9randombattle ladder
   - `damagecalc`: a damage-calc search of the turn, also what the models fall back on
 - **Action guard**: vetoes moves that are sure to be wasted (healing at full HP, a maxed hazard, a move that already
   failed on the same target...)

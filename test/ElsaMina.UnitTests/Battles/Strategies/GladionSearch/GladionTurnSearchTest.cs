@@ -346,7 +346,7 @@ public class GladionTurnSearchTest
             Assert.That(searched["states"].AsArray(), Has.Count.EqualTo(1));
             Assert.That((string)searched["states"][0]["us"], Is.EqualTo("p1"));
             Assert.That(searched["ours"].ToJsonString(), Is.EqualTo(simulated["ours"].ToJsonString()));
-            Assert.That((int)searched["ms"], Is.EqualTo(500));
+            Assert.That((int)searched["ms"], Is.EqualTo(new GladionSearchOptions().MctsMilliseconds));
             Assert.That((int)searched["threads"], Is.EqualTo(1));
         }
     }
