@@ -63,6 +63,13 @@ public class GladionDeepSearch
     /// when the deep search fails, or <paramref name="timeLeft"/> in the decision can't hold it.
     /// </summary>
     public async Task<int?> ChooseAsync(OneTurnResult turn, TimeSpan timeLeft,
+        CancellationToken cancellationToken = default) =>
+        (await SearchAsync(turn, timeLeft, cancellationToken)).Choice;
+
+    /// <summary>
+    /// <see cref="ChooseAsync"/> with each candidate's deep score and visit share, or why it fell back.
+    /// </summary>
+    public async Task<DeepSearchResult> SearchAsync(OneTurnResult turn, TimeSpan timeLeft,
         CancellationToken cancellationToken = default)
     {
         if (turn.States is not { Count: > 0 })
@@ -100,7 +107,7 @@ public class GladionDeepSearch
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             Log.Warning(exception, "The deep search failed; playing the one-turn search's choice");
-            return null;
+            return DeepSearchResult.Failed(exception.Message);
         }
 
         var results = reply.Results ?? [];
@@ -114,7 +121,7 @@ public class GladionDeepSearch
         var chosen = CandidatePicker.Best(DeepSearchScores.Tiebreak(deep, turn.Scores, _options.TieMargin));
         if (chosen == null)
         {
-            return FallBack("no candidate scored");
+            return FallBack("no candidate scored") with { Scores = deep, Shares = shares, Searched = searched };
         }
 
         if (_options.PlayMix && !turn.UsesHistory &&
@@ -127,12 +134,12 @@ public class GladionDeepSearch
         Log.Debug("Deep search: candidate {Chosen} (the one-turn search's best: {Best}), {Searched} of {States} states " +
                   "searched, {Iterations} iterations", chosen, CandidatePicker.Best(turn.Scores), searched,
             results.Count, results.Sum(result => result?.Iterations ?? 0));
-        return chosen;
+        return new DeepSearchResult(deep, shares, searched, chosen, null);
     }
 
-    private static int? FallBack(string reason)
+    private static DeepSearchResult FallBack(string reason)
     {
         Log.Debug("The deep search fell back to the one-turn search: {Reason}", reason);
-        return null;
+        return DeepSearchResult.Failed(reason);
     }
 }

@@ -133,8 +133,10 @@ the engine off), the one-turn search's choice is played. With `LogLevel` Debug, 
 decision and each fallback's reason. Keep `deep_search.py` and `GladionDeepSearch` / `DeepSearchScores` in
 step.
 
-The battle assistant (`tools/showdown-assistant`) adds the deep search with `--MctsEnginePath`; its advice is
-the best score (no draw), as with the one-turn search.
+The battle assistant (`tools/showdown-assistant`) shows the deep search in its default tab, with the
+gladion-mcts binary built in `tools/gladion/mcts` (or `--MctsEnginePath`). Its advice is the best score (no
+draw), as with the one-turn search, and it shows the spread instead: MCTS's visit shares, the one-turn search's
+equilibrium mix.
 
 ## Replacing a released model
 

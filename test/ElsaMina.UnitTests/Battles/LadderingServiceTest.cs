@@ -13,6 +13,11 @@ public class LadderingServiceTest
     private const string SEARCH = "/search gen9randombattle";
     private const string TEAM = "packedteam";
     private const int TARGET_ELO = 2200;
+    private const string ROOM = "battle-gen9randombattle-1";
+    private const string NEXT_ROOM = "battle-gen9randombattle-2-hiddenpw";
+    private static readonly string[] IN_GAME = [ROOM];
+    private static readonly string[] IN_NEXT_GAME = [NEXT_ROOM];
+    private static readonly string[] NO_GAME = [];
     private static readonly DateTimeOffset START = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private IBattleTeamSender _teamSender;
@@ -82,10 +87,10 @@ public class LadderingServiceTest
     {
         // Arrange
         _ladderingService.Start(FORMAT);
-        _ladderingService.OnSearchStateUpdated(false, true);
+        _ladderingService.OnSearchStateUpdated(false, IN_GAME);
 
         // Act
-        _ladderingService.OnBattleEnded();
+        _ladderingService.OnBattleEnded(ROOM);
 
         // Assert
         _teamSender.Received(2).SendWithTeam(TEAM, SEARCH);
@@ -95,7 +100,7 @@ public class LadderingServiceTest
     public void Test_OnBattleEnded_ShouldNotSearch_WhenNotLaddering()
     {
         // Act
-        _ladderingService.OnBattleEnded();
+        _ladderingService.OnBattleEnded(ROOM);
 
         // Assert
         _teamSender.DidNotReceiveWithAnyArgs().SendWithTeam(default, default);
@@ -106,10 +111,10 @@ public class LadderingServiceTest
     {
         // Arrange
         _ladderingService.Start(FORMAT);
-        _ladderingService.OnSearchStateUpdated(false, true);
+        _ladderingService.OnSearchStateUpdated(false, IN_GAME);
 
         // Act
-        _ladderingService.OnSearchStateUpdated(false, false);
+        _ladderingService.OnSearchStateUpdated(false, NO_GAME);
 
         // Assert
         _teamSender.Received(2).SendWithTeam(TEAM, SEARCH);
@@ -120,11 +125,43 @@ public class LadderingServiceTest
     {
         // Arrange
         _ladderingService.Start(FORMAT);
-        _ladderingService.OnSearchStateUpdated(false, true);
-        _ladderingService.OnSearchStateUpdated(false, false);
+        _ladderingService.OnSearchStateUpdated(false, IN_GAME);
+        _ladderingService.OnSearchStateUpdated(false, NO_GAME);
 
         // Act
-        _ladderingService.OnBattleEnded();
+        _ladderingService.OnBattleEnded(ROOM);
+
+        // Assert
+        _teamSender.Received(2).SendWithTeam(TEAM, SEARCH);
+    }
+
+    [Test]
+    public void Test_OnBattleEnded_ShouldNotSearch_WhenTheNextSearchIsQueued()
+    {
+        // Arrange: the updatesearch sent as the battle ended searched, and the server queued that search
+        _ladderingService.Start(FORMAT);
+        _ladderingService.OnSearchStateUpdated(false, IN_GAME);
+        _ladderingService.OnSearchStateUpdated(false, NO_GAME);
+        _ladderingService.OnSearchStateUpdated(true, NO_GAME);
+
+        // Act
+        _ladderingService.OnBattleEnded(ROOM);
+
+        // Assert
+        _teamSender.Received(2).SendWithTeam(TEAM, SEARCH);
+    }
+
+    [Test]
+    public void Test_OnBattleEnded_ShouldNotSearch_WhenTheNextBattleAlreadyStarted()
+    {
+        // Arrange: that search was matched at once, before the ended battle's replay was saved
+        _ladderingService.Start(FORMAT);
+        _ladderingService.OnSearchStateUpdated(false, IN_GAME);
+        _ladderingService.OnSearchStateUpdated(false, NO_GAME);
+        _ladderingService.OnSearchStateUpdated(false, IN_NEXT_GAME);
+
+        // Act
+        _ladderingService.OnBattleEnded(ROOM);
 
         // Assert
         _teamSender.Received(2).SendWithTeam(TEAM, SEARCH);
@@ -137,7 +174,7 @@ public class LadderingServiceTest
         _ladderingService.Start(FORMAT);
 
         // Act
-        _ladderingService.OnSearchStateUpdated(false, false);
+        _ladderingService.OnSearchStateUpdated(false, NO_GAME);
 
         // Assert
         _teamSender.Received(1).SendWithTeam(TEAM, SEARCH);
@@ -147,7 +184,7 @@ public class LadderingServiceTest
     public void Test_OnSearchStateUpdated_ShouldIgnoreUpdate_WhenNotLaddering()
     {
         // Act
-        _ladderingService.OnSearchStateUpdated(false, false);
+        _ladderingService.OnSearchStateUpdated(false, NO_GAME);
 
         // Assert
         _teamSender.DidNotReceiveWithAnyArgs().SendWithTeam(default, default);
@@ -211,8 +248,8 @@ public class LadderingServiceTest
         await ElapseLastSleepAsync();
         await ElapseLastSleepAsync();
         await ElapseLastSleepAsync();
-        _ladderingService.OnSearchStateUpdated(true, false);
-        _ladderingService.OnSearchStateUpdated(false, false);
+        _ladderingService.OnSearchStateUpdated(true, NO_GAME);
+        _ladderingService.OnSearchStateUpdated(false, NO_GAME);
 
         // Act
         await ElapseLastSleepAsync();
@@ -228,7 +265,7 @@ public class LadderingServiceTest
         _ladderingService.Start(FORMAT);
 
         // Act
-        _ladderingService.OnSearchStateUpdated(true, false);
+        _ladderingService.OnSearchStateUpdated(true, NO_GAME);
         await ElapseLastSleepAsync();
 
         // Assert
@@ -259,16 +296,16 @@ public class LadderingServiceTest
         _ladderingService.Start(FORMAT);
         for (var i = 1; i < LadderingService.MAX_SEARCHES_PER_WINDOW; i++)
         {
-            _ladderingService.OnSearchStateUpdated(false, true);
+            _ladderingService.OnSearchStateUpdated(false, IN_GAME);
             _now += TimeSpan.FromSeconds(10);
-            _ladderingService.OnSearchStateUpdated(false, false);
+            _ladderingService.OnSearchStateUpdated(false, NO_GAME);
         }
 
-        _ladderingService.OnSearchStateUpdated(false, true);
+        _ladderingService.OnSearchStateUpdated(false, IN_GAME);
         _now += TimeSpan.FromSeconds(10);
 
         // Act
-        _ladderingService.OnBattleEnded();
+        _ladderingService.OnBattleEnded(ROOM);
 
         // Assert
         var expectedDelay = LadderingService.SEARCH_WINDOW - TimeSpan.FromSeconds(10 * LadderingService.MAX_SEARCHES_PER_WINDOW);
@@ -289,15 +326,15 @@ public class LadderingServiceTest
         _ladderingService.Start(FORMAT);
         for (var i = 1; i < LadderingService.MAX_SEARCHES_PER_WINDOW; i++)
         {
-            _ladderingService.OnSearchStateUpdated(false, true);
-            _ladderingService.OnSearchStateUpdated(false, false);
+            _ladderingService.OnSearchStateUpdated(false, IN_GAME);
+            _ladderingService.OnSearchStateUpdated(false, NO_GAME);
         }
 
-        _ladderingService.OnSearchStateUpdated(false, true);
+        _ladderingService.OnSearchStateUpdated(false, IN_GAME);
         _now += LadderingService.SEARCH_WINDOW;
 
         // Act
-        _ladderingService.OnBattleEnded();
+        _ladderingService.OnBattleEnded(ROOM);
 
         // Assert
         _teamSender.Received(LadderingService.MAX_SEARCHES_PER_WINDOW + 1).SendWithTeam(TEAM, SEARCH);
@@ -350,7 +387,7 @@ public class LadderingServiceTest
         _ladderingService.Start(FORMAT);
 
         // Act
-        _ladderingService.OnSearchStateUpdated(false, true);
+        _ladderingService.OnSearchStateUpdated(false, IN_GAME);
         var status = _ladderingService.Status;
 
         // Assert
@@ -439,11 +476,11 @@ public class LadderingServiceTest
         SetElo(2190);
         StartUntilTarget();
         await ElapseLastSleepAsync();
-        _ladderingService.OnSearchStateUpdated(false, true);
+        _ladderingService.OnSearchStateUpdated(false, IN_GAME);
         SetElo(2213.2);
 
         // Act
-        _ladderingService.OnBattleEnded();
+        _ladderingService.OnBattleEnded(ROOM);
 
         // Assert: the rating is read once the ladder had time to count the battle
         using (Assert.EnterMultipleScope())
@@ -472,11 +509,11 @@ public class LadderingServiceTest
         SetElo(2190);
         StartUntilTarget();
         await ElapseLastSleepAsync();
-        _ladderingService.OnSearchStateUpdated(false, true);
+        _ladderingService.OnSearchStateUpdated(false, IN_GAME);
         SetElo(2176);
 
         // Act
-        _ladderingService.OnBattleEnded();
+        _ladderingService.OnBattleEnded(ROOM);
         await ElapseLastSleepAsync();
 
         // Assert
@@ -491,12 +528,12 @@ public class LadderingServiceTest
         SetElo(2190);
         StartUntilTarget();
         await ElapseLastSleepAsync();
-        _ladderingService.OnSearchStateUpdated(false, true);
-        _ladderingService.OnBattleEnded();
+        _ladderingService.OnSearchStateUpdated(false, IN_GAME);
+        _ladderingService.OnBattleEnded(ROOM);
         var sleepCount = _sleeps.Count;
 
         // Act
-        _ladderingService.OnSearchStateUpdated(false, false);
+        _ladderingService.OnSearchStateUpdated(false, NO_GAME);
         await ElapseLastSleepAsync();
 
         // Assert

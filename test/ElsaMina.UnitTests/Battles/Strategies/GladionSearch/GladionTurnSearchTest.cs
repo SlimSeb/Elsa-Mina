@@ -24,6 +24,10 @@ public class GladionTurnSearchTest
         Path.Join(AppContext.BaseDirectory, "Models", "GladionV1_22M"));
     private static readonly string[] END_OF_TURN = ["|upkeep", "|turn|2"];
     private static readonly string[] NEXT_TURN = ["|upkeep", "|turn|9"];
+    private static readonly int[] MODEL_CANDIDATES = [EARTHQUAKE, ROCK_BLAST];
+    // EngineScores(BETTER, WORSE): mean scores 0.7 and 0.4 on [-1, 1], 500 of the 1,000 visits each
+    private static readonly double[] BETTER_WORSE_DEEP_SCORES = [0.4, -0.2];
+    private static readonly double[] EVEN_VISIT_SHARES = [0.5, 0.5, 0.0];
     private const string MAGNEZONE_IN = "|switch|p2a: Magnezone|Magnezone, L85|100/100";
     private const double TIED = 0.6;
     private const double JUST_TIED = 0.605;
@@ -135,22 +139,33 @@ public class GladionTurnSearchTest
         }
     }
 
-    private Task<int?> ChooseAsync()
+    /// <summary>
+    /// The model's logits: Earthquake, then Rock Blast, then the rest.
+    /// </summary>
+    private static float[] Logits()
     {
-        var observation = _encoder.Encode(_battle.Context);
         var logits = Enumerable.Repeat(-10f, BattleObservation.ActionCount).ToArray();
         logits[EARTHQUAKE] = 5f;
         logits[ROCK_BLAST] = 4f;
-        return _search.ChooseAsync(_battle.Context, logits, observation.Mask, observation, _model, _encoder);
+        return logits;
+    }
+
+    private Task<int?> ChooseAsync()
+    {
+        var observation = _encoder.Encode(_battle.Context);
+        return _search.ChooseAsync(_battle.Context, Logits(), observation.Mask, observation, _model, _encoder);
     }
 
     private Task<int?> ChooseDeepAsync(GladionTurnSearch search)
     {
         var observation = _encoder.Encode(_battle.Context);
-        var logits = Enumerable.Repeat(-10f, BattleObservation.ActionCount).ToArray();
-        logits[EARTHQUAKE] = 5f;
-        logits[ROCK_BLAST] = 4f;
-        return search.ChooseDeepAsync(_battle.Context, logits, observation.Mask, observation, _model, _encoder);
+        return search.ChooseDeepAsync(_battle.Context, Logits(), observation.Mask, observation, _model, _encoder);
+    }
+
+    private Task<TurnSearchReport> SearchAsync(GladionTurnSearch search, bool deep)
+    {
+        var observation = _encoder.Encode(_battle.Context);
+        return search.SearchAsync(_battle.Context, Logits(), observation.Mask, observation, (_model, _encoder), deep);
     }
 
     /// <summary>
@@ -451,6 +466,71 @@ public class GladionTurnSearchTest
             Assert.That(simulated.ContainsKey("export"), Is.False);
             await _engine.DidNotReceive()
                 .SearchAsync(Arg.Any<JsonObject>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
+        }
+    }
+
+    [Test]
+    public async Task Test_SearchAsync_ShouldReportOurEquilibriumMix_WhenNotPlayingTheMix()
+    {
+        // Arrange: Earthquake weighs 5/14 in our mix, Rock Blast 9/14; the third candidate has no valid turn
+        _search = new GladionTurnSearch(_simulator, _battle.Parser, new GladionSearchOptions { PlayMix = false });
+        SimulatorRepliesWithAGuessingGame();
+
+        // Act
+        var report = await SearchAsync(_search, false);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Candidates.Take(2), Is.EqualTo(MODEL_CANDIDATES));
+            Assert.That(report.OneTurn.Mix[0], Is.EqualTo(5.0 / 14).Within(0.02));
+            Assert.That(report.OneTurn.Mix[1], Is.EqualTo(9.0 / 14).Within(0.02));
+            Assert.That(report.OneTurn.Mix[2], Is.Zero);
+            Assert.That(double.IsNaN(report.OneTurn.Scores[2]), Is.True);
+            Assert.That(report.Deep, Is.Null);
+            Assert.That(report.Choice, Is.EqualTo(EARTHQUAKE));
+        }
+    }
+
+    [Test]
+    public async Task Test_SearchAsync_ShouldReportTheDeepScoresAndVisitShares()
+    {
+        // Arrange: 500 visits each for Earthquake (mean 0.7) and Rock Blast (mean 0.4), none for the third
+        SimulatorPrefersRockBlast();
+        EngineScores(BETTER, WORSE);
+
+        // Act
+        var report = await SearchAsync(DeepSearch(), true);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Deep.Scores.Take(2), Is.EqualTo(BETTER_WORSE_DEEP_SCORES).Within(1e-9));
+            Assert.That(report.Deep.Shares, Is.EqualTo(EVEN_VISIT_SHARES).Within(1e-9));
+            Assert.That(report.Deep.Searched, Is.EqualTo(1));
+            Assert.That(report.Deep.Failure, Is.Null);
+            Assert.That(report.Choice, Is.EqualTo(EARTHQUAKE));
+            Assert.That(CandidatePicker.Best(report.OneTurn.Scores), Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task Test_SearchAsync_ShouldSayWhyTheDeepSearchFellBack_WhenTheEngineFails()
+    {
+        // Arrange
+        SimulatorPrefersRockBlast();
+        _engine.SearchAsync(Arg.Any<JsonObject>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<MctsReply>(new InvalidOperationException("gladion-mcts engine error")));
+
+        // Act
+        var report = await SearchAsync(DeepSearch(), true);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(report.Deep.Choice, Is.Null);
+            Assert.That(report.Deep.Failure, Is.EqualTo("gladion-mcts engine error"));
+            Assert.That(report.Choice, Is.EqualTo(ROCK_BLAST));
         }
     }
 }

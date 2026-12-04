@@ -80,23 +80,28 @@ public class GladionTurnSearch
     /// The action to play after searching one turn ahead among the <paramref name="allowed"/> ones, or null when there
     /// is nothing to search (a forced switch, a single candidate) or nothing came out of it.
     /// </summary>
-    public Task<int?> ChooseAsync(BattleContext context, float[] logits, bool[] allowed,
+    public async Task<int?> ChooseAsync(BattleContext context, float[] logits, bool[] allowed,
         BattleObservation observation, IGladionModel model, IGladionEncoder encoder,
         CancellationToken cancellationToken = default) =>
-        SearchAsync(context, logits, allowed, observation, (model, encoder), false, cancellationToken);
+        (await SearchAsync(context, logits, allowed, observation, (model, encoder), false, cancellationToken))?.Choice;
 
     /// <summary>
     /// <see cref="ChooseAsync"/> with the deep search on top (the one-turn search alone when the engine isn't
     /// available).
     /// </summary>
-    public Task<int?> ChooseDeepAsync(BattleContext context, float[] logits, bool[] allowed,
+    public async Task<int?> ChooseDeepAsync(BattleContext context, float[] logits, bool[] allowed,
         BattleObservation observation, IGladionModel model, IGladionEncoder encoder,
         CancellationToken cancellationToken = default) =>
-        SearchAsync(context, logits, allowed, observation, (model, encoder), true, cancellationToken);
+        (await SearchAsync(context, logits, allowed, observation, (model, encoder), true, cancellationToken))?.Choice;
 
-    private async Task<int?> SearchAsync(BattleContext context, float[] logits, bool[] allowed,
+    /// <summary>
+    /// The search of <see cref="ChooseAsync"/> (or <see cref="ChooseDeepAsync"/> when <paramref name="deep"/>) in full:
+    /// what each candidate scored, and the action it plays. Null when there is nothing to search (a forced switch, a
+    /// single candidate) or no simulated turn could be scored.
+    /// </summary>
+    public async Task<TurnSearchReport> SearchAsync(BattleContext context, float[] logits, bool[] allowed,
         BattleObservation observation, (IGladionModel Model, IGladionEncoder Encoder) network, bool deep,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
         var stopwatch = Stopwatch.StartNew();
         var searchDeep = deep && IsDeepAvailable;
@@ -154,13 +159,13 @@ public class GladionTurnSearch
         }
 
         var turn = OneTurn(candidates, games, bonus, reply.States);
-        if (searchDeep &&
-            await _deepSearch.ChooseAsync(turn, _options.Timeout - stopwatch.Elapsed, cancellationToken) is { } deepChoice)
-        {
-            return candidates[deepChoice].Index;
-        }
-
-        return Choose(candidates, turn);
+        var deepResult = searchDeep
+            ? await _deepSearch.SearchAsync(turn, _options.Timeout - stopwatch.Elapsed, cancellationToken)
+            : null;
+        // The one-turn search chooses (and draws from the random source) only when the deep search didn't
+        var choice = deepResult?.Choice ?? Choose(turn);
+        return new TurnSearchReport(candidates.Select(candidate => candidate.Index).ToList(), turn, deepResult,
+            choice is { } position ? candidates[position].Index : null);
     }
 
     /// <summary>
@@ -313,8 +318,9 @@ public class GladionTurnSearch
 
     /// <summary>
     /// The game of one guess: each candidate's expected score against the opponent's predicted mix and our equilibrium
-    /// mix (with <see cref="GladionSearchOptions.PlayMix"/>, when the prediction is the equilibrium alone); null when no
-    /// game can be played. Rows without any valid turn, then columns missing one, are left out.
+    /// mix (when the prediction is the equilibrium alone: it is only drawn from with
+    /// <see cref="GladionSearchOptions.PlayMix"/>, and shown by the battle assistant); null when no game can be played.
+    /// Rows without any valid turn, then columns missing one, are left out.
     /// </summary>
     private GuessGame Game(double[,] payoff, List<string> labels, IReadOnlyDictionary<string, int> history,
         double[] bonus)
@@ -348,7 +354,7 @@ public class GladionTurnSearch
         }
 
         var ourMix = new double[payoff.GetLength(0)];
-        if (_options.PlayMix && !usesHistory)
+        if (!usesHistory)
         {
             var tilted = new double[rows.Count, columns.Count];
             for (var i = 0; i < rows.Count; i++)
@@ -404,18 +410,18 @@ public class GladionTurnSearch
     }
 
     /// <summary>
-    /// The one-turn search's choice: drawn from our equilibrium mix averaged over the guesses (see the class summary),
-    /// else the best score.
+    /// The one-turn search's choice (a candidate's position): drawn from our equilibrium mix averaged over the guesses
+    /// (see the class summary), else the best score.
     /// </summary>
-    private int? Choose(List<(int Index, JsonObject Action)> candidates, OneTurnResult turn)
+    private int? Choose(OneTurnResult turn)
     {
         if (_options.PlayMix && !turn.UsesHistory &&
             CandidatePicker.Draw(turn.Mix, _options.MixFloor, _options.Random) is { } drawn)
         {
-            return candidates[drawn].Index;
+            return drawn;
         }
 
-        return CandidatePicker.Best(turn.Scores) is { } best ? candidates[best].Index : null;
+        return CandidatePicker.Best(turn.Scores);
     }
 
     private static (int Ours, int Theirs) Fainted(TrackedBattleState state) =>

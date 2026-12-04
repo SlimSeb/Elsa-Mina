@@ -42,7 +42,7 @@ public class UpdateSearchHandler : Handler
         if (searchState != null)
         {
             _ladderingService.OnSearchStateUpdated(searchState.Searching is { Count: > 0 },
-                searchState.Games is { Count: > 0 });
+                searchState.Games?.Keys.ToList() ?? []);
         }
 
         return Task.CompletedTask;

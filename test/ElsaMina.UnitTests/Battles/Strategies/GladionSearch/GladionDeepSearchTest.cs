@@ -9,6 +9,10 @@ namespace ElsaMina.UnitTests.Battles.Strategies.GladionSearch;
 /// </summary>
 public class GladionDeepSearchTest
 {
+    // The engine's reply in SetUp: mean scores 0.3 and 0.7 on [-1, 1], 100 and 900 of the visits
+    private static readonly double[] DEEP_SCORES = [-0.4, 0.4];
+    private static readonly double[] VISIT_SHARES = [0.1, 0.9];
+
     private IMctsEngine _engine;
 
     [SetUp]
@@ -115,5 +119,42 @@ public class GladionDeepSearchTest
         // Act & Assert
         Assert.That(() => search.ChooseAsync(Turn(), TimeSpan.FromSeconds(8), cancellation.Token),
             Throws.InstanceOf<OperationCanceledException>());
+    }
+
+    [Test]
+    public async Task Test_SearchAsync_ShouldReportEachCandidatesDeepScoreAndVisitShare()
+    {
+        // Arrange
+        var search = new GladionDeepSearch(_engine, new GladionSearchOptions());
+
+        // Act
+        var result = await search.SearchAsync(Turn(), TimeSpan.FromSeconds(8));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Scores, Is.EqualTo(DEEP_SCORES).Within(1e-9));
+            Assert.That(result.Shares, Is.EqualTo(VISIT_SHARES).Within(1e-9));
+            Assert.That(result.Searched, Is.EqualTo(1));
+            Assert.That(result.Choice, Is.EqualTo(1));
+            Assert.That(result.Failure, Is.Null);
+        }
+    }
+
+    [Test]
+    public async Task Test_SearchAsync_ShouldSayWhyItFellBack_WhenTheDecisionHasTooLittleTimeLeft()
+    {
+        // Arrange
+        var search = new GladionDeepSearch(_engine, new GladionSearchOptions());
+
+        // Act
+        var result = await search.SearchAsync(Turn(), TimeSpan.FromSeconds(2.5));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Choice, Is.Null);
+            Assert.That(result.Failure, Does.EndWith("left in the decision"));
+        }
     }
 }

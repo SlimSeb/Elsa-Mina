@@ -70,7 +70,7 @@ public class BattleServiceTest
         await _battleService.HandleMessageAsync(WIN_PARTS, ROOM_ID);
 
         // Assert
-        _ladderingService.Received(1).OnBattleEnded();
+        _ladderingService.Received(1).OnBattleEnded(ROOM_ID);
     }
 
     [Test]
@@ -83,7 +83,7 @@ public class BattleServiceTest
         await _battleService.HandleMessageAsync(WIN_PARTS, ROOM_ID);
 
         // Assert
-        _ladderingService.DidNotReceive().OnBattleEnded();
+        _ladderingService.DidNotReceiveWithAnyArgs().OnBattleEnded(default);
     }
 
     [TestCase(BattleOutcome.Won)]

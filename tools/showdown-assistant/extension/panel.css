@@ -16,7 +16,7 @@
   right: 16px;
   bottom: 16px;
   z-index: 10000;
-  width: 300px;
+  width: 330px;
   max-width: calc(100vw - 32px);
   background: var(--ema-bg);
   color: var(--ema-fg);
@@ -75,6 +75,42 @@ body.dark #elsamina-assistant {
 
 #elsamina-assistant .ema-body {
   padding: 8px;
+}
+
+/* One tab per strategy */
+#elsamina-assistant .ema-tabs {
+  margin: -2px 0 8px;
+  white-space: nowrap;
+}
+
+#elsamina-assistant .ema-tab {
+  display: inline-block;
+  margin: 0 4px 0 0;
+  padding: 2px 6px;
+  border: 1px solid var(--ema-border);
+  border-radius: 4px;
+  background: var(--ema-bg);
+  color: var(--ema-muted);
+  font: 11px/15px Verdana, Helvetica, Arial, sans-serif;
+  cursor: pointer;
+}
+
+#elsamina-assistant .ema-tab:hover {
+  color: var(--ema-fg);
+}
+
+#elsamina-assistant .ema-tab-active {
+  border-color: var(--ema-accent);
+  background: var(--ema-best-bg);
+  color: var(--ema-accent);
+  font-weight: bold;
+}
+
+#elsamina-assistant .ema-tab-off,
+#elsamina-assistant .ema-tab-off:hover {
+  color: var(--ema-muted);
+  opacity: 0.5;
+  cursor: default;
 }
 
 #elsamina-assistant .ema-message {
@@ -219,9 +255,37 @@ body.dark #elsamina-assistant {
   color: var(--ema-search);
 }
 
-#elsamina-assistant .ema-prob {
+#elsamina-assistant .ema-nums {
   float: right;
+  margin-left: 6px;
   font-variant-numeric: tabular-nums;
+}
+
+#elsamina-assistant .ema-score {
+  display: inline-block;
+  min-width: 40px;
+  margin-right: 4px;
+  color: var(--ema-muted);
+  font-size: 11px;
+  font-weight: normal;
+  text-align: right;
+}
+
+#elsamina-assistant .ema-prob {
+  display: inline-block;
+  min-width: 30px;
+  text-align: right;
+}
+
+/* A search's tab: the choices it didn't look at */
+#elsamina-assistant .ema-unsearched {
+  color: var(--ema-muted);
+}
+
+/* The model's numbers while the tab's strategy runs */
+#elsamina-assistant .ema-provisional .ema-prob,
+#elsamina-assistant .ema-provisional .ema-bar {
+  opacity: 0.5;
 }
 
 /* Showdown's button for the recommended choice */

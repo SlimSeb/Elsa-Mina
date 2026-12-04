@@ -99,7 +99,7 @@ public class BattleService : IBattleService
             _contexts.TryRemove(roomId, out _);
             if (isOurBattle)
             {
-                _ladderingService.OnBattleEnded();
+                _ladderingService.OnBattleEnded(roomId);
             }
 
             return;
