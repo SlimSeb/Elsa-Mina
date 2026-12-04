@@ -23,8 +23,27 @@ jobs:
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
+  engine:
+    # The deep search's engine (tools/gladion/mcts), shipped next to the bot as Search/gladion-mcts. Built on Debian 11
+    # (glibc 2.31) so that it runs on any newer server, with the toolchain it is developed with
+    runs-on: ubuntu-latest
+    container: rust:1.93-slim-bullseye
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: test
+        working-directory: tools/gladion/mcts
+        run: cargo test --release --locked
+      - name: build
+        working-directory: tools/gladion/mcts
+        run: cargo build --release --locked
+      - name: upload artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gladion-mcts
+          path: tools/gladion/mcts/target/release/gladion-mcts
+          if-no-files-found: error
   build:
-    needs: [test, code-analysis]
+    needs: [test, code-analysis, engine]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -43,6 +62,11 @@ jobs:
         run: ./scripts/Build/build.sh
       - name: publish
         run: ./scripts/Build/publish.sh
+      - name: add the deep search engine
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: gladion-mcts
+          path: ./output/Search
       - name: write publish manifest
         run: (cd output && find . -type f | sort > publish-manifest.txt)
       - name: stage restart script
