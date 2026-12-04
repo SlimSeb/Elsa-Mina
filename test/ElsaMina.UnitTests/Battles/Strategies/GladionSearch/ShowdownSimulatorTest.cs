@@ -15,7 +15,7 @@ namespace ElsaMina.UnitTests.Battles.Strategies.GladionSearch;
 /// </summary>
 public class ShowdownSimulatorTest
 {
-    private static readonly string SHOWDOWN = FindShowdown();
+    private static readonly string SHOWDOWN = GladionToolsPaths.Showdown;
 
     private ShowdownSimulator _simulator;
 
@@ -27,25 +27,6 @@ public class ShowdownSimulatorTest
         configuration.NodePath.Returns("");
         _simulator = new ShowdownSimulator(configuration);
         Assume.That(_simulator.IsAvailable, "needs Node and a pokemon-showdown checkout in tools/gladion/pokemon-showdown");
-    }
-
-    /// <summary>
-    /// tools/gladion/pokemon-showdown in the repository the tests run from, else the checkout's old place
-    /// (~/Documents/minipoke/pokemon-showdown).
-    /// </summary>
-    private static string FindShowdown()
-    {
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
-        {
-            var candidate = Path.Join(directory.FullName, "tools", "gladion", "pokemon-showdown");
-            if (File.Exists(Path.Join(directory.FullName, "ElsaMina.slnx")) && Directory.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        return Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents", "minipoke",
-            "pokemon-showdown");
     }
 
     [TearDown]

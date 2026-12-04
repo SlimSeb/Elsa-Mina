@@ -10,6 +10,9 @@ their time: they are not re-run when the code changes.
 - `GladionV1_1_22M` (454k battles, order-free move pooling, trained with opponent heads) beat it 59.0% over
   4,000 games (54.9% with search on both sides) and is the bot's default. With search it peaked around 2200
   on the ladder (rank 130).
+- Dec 2026: the deep search (poke-engine's MCTS choosing among the search's candidates, the one-turn scores
+  breaking its ties) beat today's search 55.3% (51.5-59.2%) over 600 paired games
+  ([below](#the-deep-search-dec-2026)). ElsaMina has it as `<model>+deep`, not the default yet.
 - The models before them, trained by self-play PPO up to `MiniPokeV2_1_22M`, stayed around 1300 on the
   ladder, and PPO fine-tuning made the human-data model worse ([below](#gladionv1_22m-minipoke-v3)), so the
   self-play training code and those models were removed in Nov 2026: git history has them.
@@ -61,6 +64,35 @@ Measured on `MiniPokeV2_1M` (self-play, since removed), 600 team pairs each (Oct
 Searching more (`--search-top-k 4 --search-determinizations 3` with the 2% threshold) gained nothing then;
 none of these settings were measured again on a Gladion model. In the v1.1 match with search on both sides
 (Nov 2026), a search took about 1.5 s and changed 23% of the decisions.
+
+### The deep search (Dec 2026)
+
+`GladionV1_1_22M` with each search against itself with today's one-turn search (`--vs-ckpt` the release,
+`--vs-search-depth 1`): 300 team pairs per arm, the same pairs for every arm (`--team-seed 1`), both sides
+with the `search_sim.js` fix of Dec 2026 (the leads' switch-in effects undone). Time per decision is the
+eval's: 2 processes of 4 battles on a 12-thread desktop, two engine workers per process; alone, 4 x 500 ms
+takes about 2.6 s and today's search 0.45 s. The opponent's search took 0.6 s.
+
+| Arm | Our search | Games | Win rate (95% CI) | Per decision |
+|---|---|---|---|---|
+| B | deep, `tiebreak`, 4 x 500 ms | 600 | **55.3%** (51.5-59.2%) | 4.1 s |
+| D | deep, `tiebreak`, 4 x 1.5 s | 600 | **56.7%** (52.8-60.6%) | 12.5 s |
+| A | Showdown, depth 2 (`--search-depth 2`) | 600 | 50.5% (46.8-54.2%) | 5.1 s |
+| C | deep, `blend` w = 0.25, 4 x 500 ms | 600 | 50.0% (46.2-53.8%) | 4.2 s |
+| pilot | deep, `blend` w = 0.25 / 0.5 / 0.75 | 200 each | 53.5% (47.7-59.3%) / 50.5% (43.5-57.5%) / 47.5% (41.2-53.8%) | 4.2 s |
+
+- MCTS deciding, the one-turn scores only breaking its ties, is the one that wins: B's whole interval is
+  above 50% at a time that fits the ladder (ElsaMina's cap is 8 s), and it changed the one-turn search's
+  choice in 31% of its decisions.
+- Blending the two scores gains nothing, the less so the more weight the deep score gets; C replayed the
+  best pilot weight over 600 games and the pilot's 53.5% didn't hold.
+- Depth 2 on Showdown gains nothing, at 5 s a decision.
+- Three times the engine's time (D) gained 1.4 points, within the noise, at 12.5 s (6.6 s of engine time
+  alone, past the cap on one core). Laplace saw the same: more time didn't help.
+- The deep arms ran before gladion-mcts knew Light Clay: 5% of the states failed (9 in 10 on Light Clay,
+  then Scope Lens and Leppa Berry) and 3.6% of the decisions fell back to the one-turn search.
+- Memory: a gladion-mcts process peaks at 124 MB; an eval process with the model, its search_sim.js worker
+  and two engines about 2.2 GB.
 
 ## First offline runs (Nov 13, the Mac's 9.4k battles)
 
