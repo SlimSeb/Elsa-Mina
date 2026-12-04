@@ -42,7 +42,7 @@ public class LadderingService : ILadderingService
     private CancellationTokenSource _scheduledStep;
     private DateTimeOffset? _nextSearchAt;
     private bool _isSearching;
-    private bool _isInGame;
+    private IReadOnlyCollection<string> _gameRoomIds = [];
     private bool _isCheckingRating;
 
     public LadderingService(IBattleTeamSender teamSender, IBattleTeamsService battleTeamsService,
@@ -83,7 +83,7 @@ public class LadderingService : ILadderingService
         {
             lock (_lock)
             {
-                return new LadderingStatus(_format, _since, _isSearching, _isInGame, _isSearchUnconfirmed,
+                return new LadderingStatus(_format, _since, _isSearching, _gameRoomIds.Count > 0, _isSearchUnconfirmed,
                     _nextSearchAt, _failedSearchCount)
                 {
                     TargetElo = _targetElo,
@@ -135,24 +135,29 @@ public class LadderingService : ILadderingService
         CancelScheduledStep();
     }
 
-    public void OnBattleEnded()
+    public void OnBattleEnded(string roomId)
     {
         lock (_lock)
         {
-            // The updatesearch sent when the battle ended may already have started the next search
-            if (_format != null && !IsSearchInProgress)
+            // Showdown sends an updatesearch as the battle ends, which usually searched the next battle already (and
+            // reaches the bot before this, which waits for the replay): that search may still be on its way, queued, or
+            // already matched. A second /search is refused while the first is queued, but one sent while it gets
+            // matched, or after it was, starts a second battle at the same time
+            if (_format != null && !IsSearchInProgress && !_isSearching &&
+                _gameRoomIds.All(gameRoomId => gameRoomId == roomId))
             {
                 RequestSearch(RATING_UPDATE_DELAY);
             }
         }
     }
 
-    public void OnSearchStateUpdated(bool isSearching, bool isInGame)
+    public void OnSearchStateUpdated(bool isSearching, IReadOnlyCollection<string> gameRoomIds)
     {
         lock (_lock)
         {
             _isSearching = isSearching;
-            _isInGame = isInGame;
+            _gameRoomIds = gameRoomIds ?? [];
+            var isInGame = _gameRoomIds.Count > 0;
             if (_format == null)
             {
                 return;

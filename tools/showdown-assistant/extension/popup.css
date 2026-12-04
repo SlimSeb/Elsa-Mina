@@ -50,6 +50,16 @@ h1 {
   color: var(--error);
 }
 
+.status .tabs {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--fg);
+}
+
+.status .tabs .off {
+  color: var(--muted);
+}
+
 .row {
   display: block;
   margin: 6px 0;

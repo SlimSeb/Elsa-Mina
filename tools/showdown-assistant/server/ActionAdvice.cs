@@ -1,7 +1,8 @@
 namespace ElsaMina.BattleAssistant;
 
 /// <summary>
-/// One legal choice and what the model thinks of it.
+/// One legal choice and what the first model thinks of it (the strategies' own spreads come from the analysis
+/// endpoint).
 /// </summary>
 /// <param name="Action">The model's action: 0-5 switch to a team slot, 6-9 a move, 10-13 terastallize and move.</param>
 /// <param name="Kind">Whether it switches or uses a move.</param>

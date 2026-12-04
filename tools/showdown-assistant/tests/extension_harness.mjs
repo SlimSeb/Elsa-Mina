@@ -3,11 +3,12 @@
 // - new (default): the new client, whose connection Worker posts { type: 'message', data } to the page, and its
 //   data-cmd buttons ("/move 2", "/switch 3", "/move 2 terastallize" once the Tera box is ticked);
 // - classic: the classic client, with SockJS frames on a WebSocket and its chooseMove / chooseSwitch buttons.
-// Checks that the panel recommends what the server does, that the matching button is highlighted, and the offline,
-// choice, hidden room and battle end paths. Start the server first, then, from the repository root:
+// Checks that the panel recommends what the server's default strategy does, that the matching button is highlighted,
+// that only the tab shown runs its strategy (and that the deep search fills the one-turn tab), and the offline, choice,
+// hidden room and battle end paths. Start the server first, then, from the repository root:
 //
 //   node tools/showdown-assistant/tests/extension_harness.mjs tools/showdown-assistant/extension \
-//     http://127.0.0.1:7685 test/ElsaMina.UnitTests/Battles/Strategies/GladionV1_22M/Fixtures/battle-gen9randombattle-995044-p1.json.gz [new|classic]
+//     http://127.0.0.1:7685 test/ElsaMina.UnitTests/Battles/Strategies/GladionV1_1_22M/Fixtures/battle-gen9randombattle-4187-p1.json.gz [new|classic]
 import fs from 'node:fs';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
@@ -134,7 +135,9 @@ window.Worker = FakeWorker;
 
 // ---- Fake browser APIs: content and background share them ----
 let lastAdvice = null;
-let lastSearch = null;
+// The analysis endpoint's last reply per strategy, and every request sent to it
+const lastAnalysis = {};
+const analysisRequests = [];
 const roomsSent = new Set();
 const store = {};
 const changeListeners = [];
@@ -156,7 +159,13 @@ const browser = {
       if (message.roomId) roomsSent.add(message.roomId);
       const reply = await backgroundListeners[0](message);
       if (message.type === 'frames' && reply.status === 'advice') lastAdvice = reply;
-      if (message.type === 'search') lastSearch = reply;
+      if (message.type === 'analysis') {
+        analysisRequests.push({ strategy: message.strategy, rqid: message.rqid });
+        lastAnalysis[message.strategy] = reply;
+        // The deep search's one-turn search, which the one-turn tab shows without asking
+        const oneTurn = reply.oneTurn;
+        if (oneTurn && lastAnalysis[oneTurn.strategy]?.rqid !== oneTurn.rqid) lastAnalysis[oneTurn.strategy] = oneTurn;
+      }
       return reply;
     },
     onMessage: { addListener: (listener) => backgroundListeners.push(listener) },
@@ -206,10 +215,34 @@ async function waitFor(predicate, ms = 15000) {
 const highlightedButtons = () => buttons.filter((button) => button.classList.contains('ema-highlight'));
 const bestLabel = () => panel()?.find('ema-best')[0]?.find('ema-label')[0]?.textContent.replace('⇄', '');
 const describe = (button) => (button ? JSON.stringify(button.attributes) : 'none');
+const isReady = (analysis) => analysis?.status === 'analyzed' || analysis?.status === 'skipped';
+const defaultStrategy = (advice) => advice?.strategies.find((strategy) => strategy.available)?.name ?? null;
+const running = () => /Looking|Running/.test(panel()?.textContent ?? '');
+// What the panel should recommend on a tab: the strategy's choice once it answered, else the first model's
+function expectedAction(name, rqid) {
+  const analysis = lastAnalysis[name];
+  const best = analysis?.rqid === rqid && isReady(analysis) && typeof analysis.best === 'number'
+    ? analysis.best : lastAdvice.best;
+  return lastAdvice.actions.find((action) => action.action === best);
+}
+function clickTab(name) {
+  const tab = panel()?.find('ema-tab').find((node) => node.value === name);
+  tab?.listeners.click?.forEach((listener) => listener());
+  return !!tab;
+}
+async function checkTab(name, rqid, what) {
+  const ok = await waitFor(() => panel()?.find('ema-tab-active')[0]?.value === name && !running() &&
+    lastAnalysis[name]?.rqid === rqid);
+  check(ok, `${what}: the ${name} tab answered`);
+  const expected = expectedAction(name, rqid);
+  check(bestLabel() === expected?.label, `${what}: panel shows ${bestLabel()}, ${name} recommends ${expected?.label}`);
+  check(highlightedButtons()[0] === expectedButton(expected), `${what}: ${expected?.choice} highlighted`);
+}
 
 let applied = 0;
 let advised = 0;
 let searchedDecisions = 0;
+let tabsChecked = false;
 const decisions = fixture.decisions;
 for (let index = 0; index < decisions.length; index++) {
   const lines = fixture.lines.slice(applied, decisions[index].line_count);
@@ -229,24 +262,55 @@ for (let index = 0; index < decisions.length; index++) {
     await browser.storage.local.set({ serverUrl: base });
   }
 
-  const ok = await waitFor(() => lastAdvice?.rqid === rqid && bestLabel() && highlightedButtons().length > 0 &&
-    !panel().textContent.includes('Looking one turn ahead') &&
-    (!lastAdvice.canSearch || lastAdvice.actions.length < 2 || lastSearch?.rqid === rqid));
+  const ok = await waitFor(() => {
+    const name = defaultStrategy(lastAdvice);
+    return lastAdvice?.rqid === rqid && bestLabel() && highlightedButtons().length > 0 && !running() &&
+      (name === null || lastAnalysis[name]?.rqid === rqid);
+  });
   check(ok, `decision ${index} (rqid ${rqid}): advice shown and a button highlighted`);
   if (!ok) {
-    console.log('  advice rqid', lastAdvice?.rqid, 'best', lastAdvice?.best, 'search', JSON.stringify(lastSearch),
+    const name = defaultStrategy(lastAdvice);
+    console.log('  advice rqid', lastAdvice?.rqid, 'best', lastAdvice?.best, name, JSON.stringify(lastAnalysis[name]),
       '| panel:', bestLabel(), '| highlighted', highlightedButtons().length, '|', panel()?.textContent.slice(0, 160));
     continue;
   }
 
-  const searched = lastSearch?.rqid === rqid && lastSearch.status === 'searched' ? lastSearch.action : null;
-  const expected = lastAdvice.actions.find((action) => action.action === (searched ?? lastAdvice.best));
+  const defaultName = defaultStrategy(lastAdvice);
+  // The same strategy twice when the server came back: the battle was sent again
+  const asked = [...new Set(analysisRequests.filter((request) => request.rqid === rqid)
+    .map((request) => request.strategy))];
+  check(asked.length === 1 && asked[0] === defaultName,
+    `decision ${index}: only the default tab (${defaultName}) ran, asked ${JSON.stringify(asked)}`);
+  const expected = expectedAction(defaultName, rqid);
   check(bestLabel() === expected.label, `decision ${index}: panel shows ${bestLabel()}, server recommends ${expected.label}`);
   check(highlightedButtons().length === 1 && highlightedButtons()[0] === expectedButton(expected),
     `decision ${index}: ${expected.choice} highlights ${highlightedButtons().map(describe)}`);
   check(teraLabel.classList.contains('ema-highlight') === expected.terastallize, `decision ${index}: tera highlight`);
   advised++;
-  if (panel().find('ema-badge-search').length || panel().textContent.includes('the search agrees')) searchedDecisions++;
+  const kind = lastAnalysis[defaultName]?.kind;
+  if (kind === 'deep' || kind === 'search') searchedDecisions++;
+
+  if (!tabsChecked && lastAnalysis[defaultName]?.kind === 'deep' && index >= 4) {
+    // The other tabs: the one-turn tab comes with the deep search's answer, a model's tab runs when clicked
+    tabsChecked = true;
+    const strategies = lastAdvice.strategies.filter((strategy) => strategy.available);
+    const oneTurn = strategies.find((strategy) => strategy.kind === 'search')?.name;
+    const lastModel = strategies.filter((strategy) => strategy.kind === 'model').at(-1)?.name;
+    if (oneTurn) {
+      check(clickTab(oneTurn), 'one-turn tab shown');
+      await checkTab(oneTurn, rqid, `decision ${index}, one-turn tab`);
+    }
+    if (lastModel) {
+      check(clickTab(lastModel), 'model tab shown');
+      await checkTab(lastModel, rqid, `decision ${index}, ${lastModel} tab`);
+    }
+    const askedNow = analysisRequests.filter((request) => request.rqid === rqid).map((request) => request.strategy);
+    check(JSON.stringify(askedNow) === JSON.stringify([defaultName, lastModel].filter(Boolean)),
+      `decision ${index}: the one-turn tab reused the deep search's, asked ${JSON.stringify(askedNow)}`);
+    console.log(`         tabs: ${panel().find('ema-tab').map((tab) => tab.textContent).join(' | ')}`);
+    clickTab(defaultName);
+    check(await waitFor(() => bestLabel() === expectedAction(defaultName, rqid)?.label), 'back on the default tab');
+  }
   if (index < 8) console.log(`${panel().find('ema-turn')[0]?.textContent.padEnd(8)} best: ${bestLabel().padEnd(16)} ` +
     `button: ${describe(highlightedButtons()[0]).padEnd(36)} tera: ${teraLabel.classList.contains('ema-highlight')}`);
 

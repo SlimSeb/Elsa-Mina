@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ElsaMina Battle Assistant",
-  "version": "1.1.0",
-  "description": "Shows what ElsaMina's Gladion battle model would play in your Pokémon Showdown random battles. Needs the local assistant server.",
+  "version": "1.2.0",
+  "description": "Shows what ElsaMina's Gladion battle strategies would play in your Pokémon Showdown random battles, one tab each. Needs the local assistant server.",
   "browser_specific_settings": {
     "gecko": {
       "id": "battle-assistant@elsamina.local",

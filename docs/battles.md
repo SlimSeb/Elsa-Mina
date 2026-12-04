@@ -39,8 +39,8 @@ damage-based choice.
 - **Status**: `-battlestatus` shows the laddering state, rating and record per format and strategy; `-strategy`
   shows or switches the strategy
 - **Battle assistant**: [`tools/showdown-assistant`](../tools/showdown-assistant/README.md) shows, during your own
-  battles, what the model would play, through a Firefox extension and a local server running the bot's battle
-  code
+  battles, what the Gladion strategies would play (the deep search, the one-turn search, each model alone, one tab
+  each), through a Firefox extension and a local server running the bot's battle code
 
 Battle commands are restricted to whitelisted users, except `-jointour` and `-leavetour`, which room staff from
 driver up can use.

@@ -14,10 +14,15 @@ public interface ILadderingService
     /// </summary>
     void StartUntil(string format, int targetElo, Action<int> onTargetReached);
     void Stop();
-    void OnBattleEnded();
+    /// <summary>
+    /// One of the bot's battles (<paramref name="roomId"/>) ended: searches the next one, unless the server's last
+    /// updatesearch already shows a search or another game.
+    /// </summary>
+    void OnBattleEnded(string roomId);
 
     /// <summary>
-    /// What the server's last updatesearch says: whether the bot is searching for a battle, and whether it plays one.
+    /// What the server's last updatesearch says: whether the bot is searching for a battle, and the rooms of the games
+    /// it plays.
     /// </summary>
-    void OnSearchStateUpdated(bool isSearching, bool isInGame);
+    void OnSearchStateUpdated(bool isSearching, IReadOnlyCollection<string> gameRoomIds);
 }

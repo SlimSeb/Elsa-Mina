@@ -1,5 +1,7 @@
 // Receives the battle rooms' messages from hook.js, forwards them in order to the assistant server (through
-// background.js) and shows its advice in a panel over the battle, highlighting the recommended button.
+// background.js) and shows its advice in a panel over the battle, highlighting the recommended button. The panel has a
+// tab per strategy the server offers (the deep search, the one-turn search, each model alone): a strategy only runs
+// when its tab is shown.
 (() => {
   'use strict';
 
@@ -19,9 +21,11 @@
     Stellar: '#40b5a5',
   };
 
-  const settings = { enabled: true, search: true, collapsed: false, panelPosition: null };
+  const settings = { enabled: true, collapsed: false, panelPosition: null };
   const rooms = new Map();
   const server = { online: null, message: '' };
+  // The tab clicked last; null: the server's first available strategy (the deep search)
+  let selectedStrategy = null;
   let retryTimer = null;
   let panel = null;
   let renderedKey = '';
@@ -77,7 +81,7 @@
     if (!room) {
       room = {
         roomId, log: [], complete: false, queue: [], inFlight: false, needsReset: false,
-        advice: null, partial: false, search: null, chosen: null, turn: 0,
+        advice: null, partial: false, analyses: {}, chosen: null, turn: 0,
       };
       rooms.set(roomId, room);
     }
@@ -90,7 +94,7 @@
     const room = getRoom(roomId);
     if (frame.includes('\n|init|battle')) {
       // A new battle, or Showdown sending the whole log again (reconnect, page reload)
-      Object.assign(room, { log: [], complete: true, queue: [], needsReset: false, advice: null, search: null,
+      Object.assign(room, { log: [], complete: true, queue: [], needsReset: false, advice: null, analyses: {},
         chosen: null });
     }
     if (room.log.length < MAX_LOG_FRAMES) {
@@ -163,26 +167,51 @@
         room.chosen = null;
       }
       room.advice = advice;
-      room.search = null;
+      // Each strategy's advice for this decision, by name: { status: 'running' } until the server answers
+      room.analyses = {};
       if (advice.status === 'advice') {
-        search(room, advice);
+        analyze(room, advice, activeStrategy(advice));
       }
     }
     render();
   }
 
-  async function search(room, advice) {
-    if (!settings.search || !advice.canSearch || advice.actions.length < 2) {
+  // Runs a strategy on the decision, once: only the tab shown asks
+  async function analyze(room, advice, name) {
+    if (!name || room.analyses[name]) {
       return;
     }
-    room.search = { status: 'running' };
+    room.analyses[name] = { status: 'running' };
     render();
-    const reply = await send({ type: 'search', roomId: room.roomId, rqid: advice.rqid });
+    const reply = await send({ type: 'analysis', roomId: room.roomId, rqid: advice.rqid, strategy: name });
     if (room.advice !== advice) {
       return;
     }
-    room.search = reply.error ? { status: 'failed', message: reply.error } : reply;
+    room.analyses[name] = reply.error ? { status: 'failed', message: reply.error } : reply;
+    // The deep search ran the one-turn search first: its tab is ready too
+    const oneTurn = reply.oneTurn;
+    if (oneTurn?.strategy && !room.analyses[oneTurn.strategy]) {
+      room.analyses[oneTurn.strategy] = oneTurn;
+    }
     render();
+  }
+
+  function activeStrategy(advice) {
+    const available = (advice?.strategies ?? []).filter((strategy) => strategy.available);
+    return (available.find((strategy) => strategy.name === selectedStrategy) ?? available[0])?.name ?? null;
+  }
+
+  function selectStrategy(name) {
+    selectedStrategy = name;
+    const room = visibleRoom();
+    if (room?.advice?.status === 'advice') {
+      analyze(room, room.advice, activeStrategy(room.advice));
+    }
+    render();
+  }
+
+  function isReady(analysis) {
+    return analysis?.status === 'analyzed' || analysis?.status === 'skipped';
   }
 
   function setServer(online, message) {
@@ -218,12 +247,14 @@
     return shown;
   }
 
+  // The shown tab's choice; the first model's while it runs, or when it fails
   function recommendedAction(room) {
     const advice = room.advice;
     if (advice?.status !== 'advice') {
       return null;
     }
-    return room.search?.status === 'searched' ? room.search.action : advice.best;
+    const analysis = room.analyses[activeStrategy(advice)];
+    return isReady(analysis) && typeof analysis.best === 'number' ? analysis.best : advice.best;
   }
 
   function render() {
@@ -231,8 +262,8 @@
       return;
     }
     const room = settings.enabled ? visibleRoom() : null;
-    const key = room === null ? '' : JSON.stringify([room.roomId, room.advice, room.search, room.chosen,
-      room.partial, room.complete, room.turn, server, settings.collapsed]);
+    const key = room === null ? '' : JSON.stringify([room.roomId, room.advice, room.analyses, selectedStrategy,
+      room.chosen, room.partial, room.complete, room.turn, server, settings.collapsed]);
     if (key !== renderedKey) {
       renderedKey = key;
       if (room === null) {
@@ -333,34 +364,90 @@
     }
   }
 
+  function drawTabs(body, advice) {
+    const strategies = advice.strategies ?? [];
+    if (strategies.length < 2) {
+      return;
+    }
+    const active = activeStrategy(advice);
+    const tabs = element('div', 'ema-tabs');
+    for (const strategy of strategies) {
+      const tab = element('button', 'ema-tab', strategy.label);
+      tab.type = 'button';
+      tab.value = strategy.name;
+      tab.title = strategy.available ? strategy.description : `${strategy.description}.\n${strategy.message}.`;
+      if (strategy.name === active) {
+        tab.classList.add('ema-tab-active');
+      }
+      if (strategy.available) {
+        tab.addEventListener('click', () => selectStrategy(strategy.name));
+      } else {
+        tab.classList.add('ema-tab-off');
+        tab.disabled = true;
+      }
+      tabs.append(tab);
+    }
+    body.append(tabs);
+  }
+
   function drawAdvice(body, room, advice) {
-    if (typeof advice.value === 'number') {
+    drawTabs(body, advice);
+    const strategy = (advice.strategies ?? []).find((candidate) => candidate.name === activeStrategy(advice));
+    const analysis = strategy ? room.analyses[strategy.name] : null;
+    const ready = isReady(analysis);
+    // A search's rows: its candidates have a score, the others weren't searched
+    const searched = ready && analysis.kind !== 'model';
+
+    const value = ready && typeof analysis.value === 'number' ? analysis.value : advice.value;
+    if (typeof value === 'number') {
       const evaluation = element('div', 'ema-eval');
       evaluation.title = 'The model\'s estimate of the outcome, from -1 (lost) to +1 (won)';
       const bar = element('div', 'ema-evalbar');
       const fill = element('div', 'ema-evalfill');
-      fill.style.width = `${Math.round(Math.max(0, Math.min(1, (advice.value + 1) / 2)) * 100)}%`;
+      fill.style.width = `${Math.round(Math.max(0, Math.min(1, (value + 1) / 2)) * 100)}%`;
       bar.append(fill);
       evaluation.append(element('span', 'ema-evallabel', 'Eval'), bar,
-        element('span', 'ema-evalnum', `${advice.value >= 0 ? '+' : ''}${advice.value.toFixed(2)}`));
+        element('span', 'ema-evalnum', signed(value)));
       body.append(evaluation);
     }
 
+    // Until the tab's strategy answers, the first model's probabilities
+    const spread = new Map((ready ? analysis.rows : advice.actions.map((action) =>
+      ({ action: action.action, share: action.probability }))).map((row) => [row.action, row]));
+    const entries = advice.actions.map((action) => ({ action, row: spread.get(action.action) ?? null }));
+    entries.sort((first, second) => compareDescending(sortKey(first), sortKey(second)));
+
     const recommended = recommendedAction(room);
-    const searched = room.search?.status === 'searched' ? room.search.action : null;
-    const list = element('ol', 'ema-actions');
-    for (const action of advice.actions) {
+    const modelDiffers = searched && advice.best !== recommended;
+    const list = element('ol', `ema-actions${ready ? '' : ' ema-provisional'}`);
+    for (const { action, row: entry } of entries) {
       const row = element('li', 'ema-action');
+      const tips = [];
       if (action.action === recommended) {
         row.classList.add('ema-best');
       }
       if (action.veto) {
         row.classList.add('ema-vetoed');
-        row.title = `Ruled out: ${action.veto}`;
+        tips.push(`Ruled out: ${action.veto}`);
       }
+      if (!entry) {
+        row.classList.add('ema-unsearched');
+        tips.push('Not searched: the search only looks at the model\'s likeliest choices');
+      } else if (searched) {
+        tips.push(scoreTip(analysis.kind, entry));
+      }
+      row.title = tips.join('\n');
+
       const bar = element('span', 'ema-bar');
-      bar.style.width = `${(action.probability * 100).toFixed(1)}%`;
+      bar.style.width = `${((entry?.share ?? 0) * 100).toFixed(1)}%`;
       row.append(bar);
+      // Floated first, so that a long label never pushes it to the next line
+      const numbers = element('span', 'ema-nums');
+      if (searched) {
+        numbers.append(element('span', 'ema-score', typeof entry?.score === 'number' ? signed(entry.score) : ''));
+      }
+      numbers.append(element('span', 'ema-prob', entry ? `${Math.round(entry.share * 100)}%` : '–'));
+      row.append(numbers);
 
       const label = element('span', 'ema-label');
       if (action.kind === 'switch') {
@@ -375,43 +462,63 @@
         row.append(typeChip(action.type, action.type));
       }
       row.append(element('span', 'ema-detail', action.detail));
-      if (action.action === advice.best && searched !== null) {
-        row.append(element('span', 'ema-badge', 'model'));
+      if (modelDiffers && action.action === advice.best) {
+        const badge = element('span', 'ema-badge', 'model');
+        badge.title = 'What the model alone would play';
+        row.append(badge);
       }
-      if (searched !== null && action.action === searched) {
-        row.append(element('span', 'ema-badge ema-badge-search', 'search'));
-      }
-      row.append(element('span', 'ema-prob', `${Math.round(action.probability * 100)}%`));
       list.append(row);
     }
     body.append(list);
 
-    const status = searchStatus(room, advice);
-    if (status) {
-      body.append(element('div', 'ema-search', status));
+    for (const line of statusLines(strategy, analysis)) {
+      body.append(element('div', 'ema-search', line));
     }
     if (room.chosen) {
       body.append(element('div', 'ema-chosen', `You chose: ${room.chosen}`));
     }
   }
 
-  function searchStatus(room, advice) {
-    const result = room.search;
-    if (!result) {
-      return null;
+  // Rows with the strategy's numbers first, by share then score; the others by the model's probability
+  function sortKey({ action, row }) {
+    return [row ? 1 : 0, row?.share ?? 0, row?.score ?? -Infinity, action.probability];
+  }
+
+  function compareDescending(first, second) {
+    for (let i = 0; i < first.length; i++) {
+      if (first[i] !== second[i]) {
+        return second[i] - first[i];
+      }
     }
-    switch (result.status) {
-      case 'running':
-        return 'Looking one turn ahead…';
-      case 'searched':
-        return result.action === advice.best
-          ? 'One turn ahead: the search agrees.'
-          : 'One turn ahead: the search prefers another choice.';
-      case 'failed':
-        return `Search failed: ${result.message ?? 'no answer'}`;
-      default:
-        return null;
+    return 0;
+  }
+
+  function scoreTip(kind, entry) {
+    const share = `${Math.round(entry.share * 100)}%`;
+    const score = typeof entry.score === 'number' ? signed(entry.score) : 'no score';
+    if (kind === 'deep') {
+      const oneTurn = typeof entry.oneTurnScore === 'number' ? signed(entry.oneTurnScore) : 'no score';
+      return `MCTS score ${score}, ${share} of its visits · one turn ahead: ${oneTurn}`;
     }
+    return `Score one turn ahead ${score} · ${share} of the mix`;
+  }
+
+  function statusLines(strategy, analysis) {
+    if (!strategy) {
+      return [];
+    }
+    if (!analysis || analysis.status === 'running') {
+      const searching = { deep: 'Looking many turns ahead', search: 'Looking one turn ahead' }[strategy.kind];
+      return [searching ? `${searching}… (the model's own choice meanwhile)` : 'Running the model…'];
+    }
+    if (!isReady(analysis)) {
+      return analysis.message ? [`${strategy.label}: ${analysis.message}`] : [];
+    }
+    return [analysis.message, analysis.legend].filter(Boolean);
+  }
+
+  function signed(number) {
+    return `${number >= 0 ? '+' : ''}${number.toFixed(2)}`;
   }
 
   function typeChip(type, text, extraClass) {

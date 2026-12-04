@@ -11,7 +11,7 @@ public sealed record BattleAdvice
     /// <summary>Why there is no advice (<see cref="AdviceStatus.Unsupported"/>).</summary>
     public string? Message { get; init; }
 
-    /// <summary>The request the advice answers: the search endpoint takes it back.</summary>
+    /// <summary>The request the advice answers: the analysis endpoint takes it back.</summary>
     public int Rqid { get; init; }
 
     public int Turn { get; init; }
@@ -26,13 +26,13 @@ public sealed record BattleAdvice
     /// </summary>
     public bool Partial { get; init; }
 
-    /// <summary>Whether the search endpoint can look one turn ahead (Showdown's simulator is configured).</summary>
-    public bool CanSearch { get; init; }
+    /// <summary>The strategies the analysis endpoint runs, one tab each, the default first among the available.</summary>
+    public IReadOnlyList<StrategyStatus> Strategies { get; init; } = [];
 
-    /// <summary>The model's value of the position: about -1 (lost) to +1 (won).</summary>
+    /// <summary>The first model's value of the position: about -1 (lost) to +1 (won).</summary>
     public double? Value { get; init; }
 
-    /// <summary>The action the model recommends: the most likely one the guard allows.</summary>
+    /// <summary>The action the first model recommends: the most likely one the guard allows.</summary>
     public int? Best { get; init; }
 
     /// <summary>Every legal choice, most likely first.</summary>

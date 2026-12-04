@@ -1,8 +1,6 @@
 using System.Collections.Concurrent;
 using ElsaMina.Battles;
-using ElsaMina.Battles.Strategies;
 using ElsaMina.Battles.Strategies.Gladion;
-using ElsaMina.Battles.Strategies.GladionSearch;
 using ElsaMina.Battles.Tracking;
 using ElsaMina.Logging;
 
@@ -11,9 +9,10 @@ namespace ElsaMina.BattleAssistant;
 /// <summary>
 /// Follows the battles the extension forwards the way the bot follows its own (BattleService): every line goes through
 /// <see cref="BattleMessageParser"/> into the room's <see cref="BattleContext"/>, and each request the player must
-/// answer is encoded and scored by the model, then checked by the guard, as GladionBattleDecisionService does.
+/// answer is encoded and scored by the first model, then checked by the guard, as GladionBattleDecisionService does.
 /// Instead of playing the best action, it describes every legal one: its probability, the guard's veto, the button
-/// it stands for. The one-turn search runs on demand, on its own copy of the battle, so it never blocks the room.
+/// it stands for. The other strategies (the searches, the other models) run on demand, when the panel shows their tab
+/// (<see cref="StrategyAnalyzer"/>), so they never block the room.
 /// </summary>
 public sealed class BattleAdvisor
 {
@@ -30,32 +29,26 @@ public sealed class BattleAdvisor
 
     private readonly ConcurrentDictionary<string, BattleSession> _sessions = new(StringComparer.Ordinal);
     private readonly IBattleMessageParser _parser;
-    private readonly IGladionEncoder _encoder;
-    private readonly IGladionModel _model;
+    private readonly StrategyCatalog _catalog;
+    private readonly StrategyAnalyzer _analyzer;
     private readonly GladionActionGuard _guard;
-    private readonly GladionTurnSearch _search;
     private readonly IBattleDex _dex;
-    private readonly GladionModelOptions _options;
 
     public BattleAdvisor(IBattleMessageParser parser,
-        IGladionEncoder encoder,
-        IGladionModel model,
+        StrategyCatalog catalog,
+        StrategyAnalyzer analyzer,
         GladionActionGuard guard,
-        GladionTurnSearch search,
-        IBattleDex dex,
-        GladionModelOptions options)
+        IBattleDex dex)
     {
         _parser = parser;
-        _encoder = encoder;
-        _model = model;
+        _catalog = catalog;
+        _analyzer = analyzer;
         _guard = guard;
-        _search = search;
         _dex = dex;
-        _options = options;
     }
 
     public AssistantStatus GetStatus() =>
-        new(_options.Strategy.GetName(), _model.IsLoaded, _search.IsAvailable, TRAINED_FORMAT);
+        new(_catalog.Primary.Name, _catalog.Primary.Model.IsLoaded, _catalog.Statuses(), TRAINED_FORMAT);
 
     public static bool IsBattleRoom(string roomId) =>
         roomId.StartsWith(BATTLE_ROOM_PREFIX, StringComparison.Ordinal);
@@ -87,20 +80,30 @@ public sealed class BattleAdvisor
     public void Forget(string roomId) => _sessions.TryRemove(roomId, out _);
 
     /// <summary>
-    /// Searches one turn ahead for the request <paramref name="rqid"/>, the one the room's last advice answered, with
-    /// the deep search on top when the engine is configured.
+    /// Runs the strategy <paramref name="strategyName"/> (a tab of the panel) on the request <paramref name="rqid"/>,
+    /// the one the room's last advice answered.
     /// </summary>
-    public async Task<SearchAdvice> SearchAsync(string roomId, int rqid, CancellationToken cancellationToken)
+    public async Task<StrategyAdvice> AnalyzeAsync(string roomId, int rqid, string? strategyName,
+        CancellationToken cancellationToken)
     {
-        if (!_search.IsAvailable)
+        var stale = new StrategyAdvice
         {
-            return new SearchAdvice(roomId, rqid, SearchStatus.Unavailable, null,
-                "No simulator: start the server with --ShowdownDirectory");
+            RoomId = roomId, Rqid = rqid, Strategy = strategyName ?? "", Status = AnalysisStatus.Stale
+        };
+        if (!_catalog.TryGet(strategyName, out var strategy))
+        {
+            return stale with { Status = AnalysisStatus.Unavailable, Message = $"No strategy {strategyName}" };
+        }
+
+        var status = _catalog.Status(strategy);
+        if (!status.Available)
+        {
+            return stale with { Status = AnalysisStatus.Unavailable, Message = status.Message };
         }
 
         if (!_sessions.TryGetValue(roomId, out var session))
         {
-            return new SearchAdvice(roomId, rqid, SearchStatus.Stale, null);
+            return stale;
         }
 
         PendingDecision? pending;
@@ -110,36 +113,13 @@ public sealed class BattleAdvisor
             pending = session.Pending;
             if (pending == null || pending.Rqid != rqid)
             {
-                return new SearchAdvice(roomId, rqid, SearchStatus.Stale, null);
+                return stale;
             }
 
             lines = session.Context.Lines.Take(pending.LineCount).ToList();
         }
 
-        // The room keeps receiving lines (chat, timer) while the search runs: it gets the battle as it was
-        var context = Replay(roomId, lines);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(_search.Timeout);
-        try
-        {
-            var action = _search.IsDeepAvailable
-                ? await _search.ChooseDeepAsync(context, pending.Logits, pending.Allowed, pending.Observation, _model,
-                    _encoder, timeout.Token)
-                : await _search.ChooseAsync(context, pending.Logits, pending.Allowed, pending.Observation, _model,
-                    _encoder, timeout.Token);
-            return action is { } found
-                ? new SearchAdvice(roomId, rqid, SearchStatus.Searched, found)
-                : new SearchAdvice(roomId, rqid, SearchStatus.Skipped, null);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            return new SearchAdvice(roomId, rqid, SearchStatus.Failed, null, "The search ran out of time");
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            Log.Warning(exception, "Search failed in {Room}", roomId);
-            return new SearchAdvice(roomId, rqid, SearchStatus.Failed, null, exception.Message);
-        }
+        return await _analyzer.AnalyzeAsync(roomId, strategy, pending, lines, cancellationToken);
     }
 
     private BattleSession GetSession(string roomId)
@@ -216,11 +196,12 @@ public sealed class BattleAdvisor
             return Describe(session, AdviceStatus.Waiting);
         }
 
+        var network = _catalog.Primary;
         var unsupported = context switch
         {
             { TeamPreview: true } => "Team preview: the model does not choose leads",
             { ActiveSlots.Count: > 1 } => "Doubles: the model only plays singles",
-            _ when !_model.IsLoaded => "The model is not loaded: see the server's log",
+            _ when !network.Model.IsLoaded => "The model is not loaded: see the server's log",
             _ => null
         };
         if (unsupported != null)
@@ -233,7 +214,7 @@ public sealed class BattleAdvisor
         float value;
         try
         {
-            observation = _encoder.Encode(context);
+            observation = network.Encoder.Encode(context);
             if (observation == null || !observation.Mask.Any(legal => legal))
             {
                 return Describe(session, AdviceStatus.Unsupported) with
@@ -242,7 +223,7 @@ public sealed class BattleAdvisor
                 };
             }
 
-            (logits, value) = _model.Evaluate(observation);
+            (logits, value) = network.Model.Evaluate(observation);
         }
         catch (Exception exception)
         {
@@ -254,7 +235,7 @@ public sealed class BattleAdvisor
         }
 
         var vetoes = GetVetoes(context, observation);
-        var probabilities = Softmax(logits, observation.Mask);
+        var probabilities = PolicyMath.Softmax(logits, observation.Mask);
         var actions = Enumerable.Range(0, BattleObservation.ActionCount)
             .Where(action => observation.Mask[action])
             .Select(action => DescribeAction(action, context, observation, probabilities[action],
@@ -274,7 +255,7 @@ public sealed class BattleAdvisor
         }
 
         int? best = actions.Count == 0 ? null : candidates.MaxBy(action => logits[action.Action])!.Action;
-        session.Pending = new PendingDecision(context.Rqid, context.Lines.Count, observation, logits, allowed);
+        session.Pending = new PendingDecision(context.Rqid, context.Lines.Count, observation, logits, value, allowed);
         return Describe(session, AdviceStatus.Advice) with { Value = value, Best = best, Actions = actions };
     }
 
@@ -290,7 +271,7 @@ public sealed class BattleAdvisor
             Format = context.Format,
             IsTrainedFormat = context.Format == TRAINED_FORMAT,
             Partial = session.IsPartial,
-            CanSearch = _search.IsAvailable
+            Strategies = _catalog.Statuses()
         };
     }
 
@@ -376,44 +357,5 @@ public sealed class BattleAdvisor
         }
 
         return context.SidePokemon.FirstOrDefault(pokemon => pokemon.IsActive)?.TeraType;
-    }
-
-    private static double[] Softmax(float[] logits, bool[] mask)
-    {
-        var probabilities = new double[logits.Length];
-        var max = double.NegativeInfinity;
-        for (var i = 0; i < logits.Length; i++)
-        {
-            if (mask[i])
-            {
-                max = Math.Max(max, logits[i]);
-            }
-        }
-
-        var sum = 0.0;
-        for (var i = 0; i < logits.Length; i++)
-        {
-            probabilities[i] = mask[i] ? Math.Exp(logits[i] - max) : 0;
-            sum += probabilities[i];
-        }
-
-        for (var i = 0; i < logits.Length && sum > 0; i++)
-        {
-            probabilities[i] /= sum;
-        }
-
-        return probabilities;
-    }
-
-    private BattleContext Replay(string roomId, List<string> lines)
-    {
-        var context = new BattleContext(roomId);
-        foreach (var line in lines)
-        {
-            context.Lines.Add(line);
-            _parser.TryApplyMessage(line.Split('|'), roomId, context, out _);
-        }
-
-        return context;
     }
 }
