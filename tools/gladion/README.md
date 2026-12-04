@@ -45,6 +45,9 @@ cd pokemon-showdown && npm install && cp config/config-example.js config/config.
 node pokemon-showdown start --no-security   # leave running, port 8000
 ```
 
+The deep search (`eval --search --search-engine mcts`, [docs/evaluation.md](docs/evaluation.md#the-deep-search))
+also needs its engine, built with Rust (cargo 1.93 or newer): `cd mcts && cargo build --release`.
+
 `eval` and `elo` can start it themselves (`--showdown-cmd "node pokemon-showdown start --no-security"`,
 the clone in `--showdown-cwd`, default `pokemon-showdown`). Re-simulation does not use this clone: it
 builds one checkout per server version ([docs/data.md](docs/data.md#re-simulation)).
@@ -71,20 +74,24 @@ released model's weights instead.
 
 ```bash
 python -m pytest -q                      # from tools/gladion
+(cd mcts && cargo test --release)        # the deep search's engine
 dotnet test ../../ElsaMina.slnx --filter "FullyQualifiedName~GladionEncoderV2ParityTest"
 ```
 
 The Python tests cover the export contract, the encoders, the model and its opponent heads, the dataset,
-offline RL, paired teams, the search, re-simulation and parity on committed fixtures, replay collection and
-analysis. The re-simulation tests skip without the Showdown version they need, the CUDA tests without a GPU.
+offline RL, paired teams, the search and the deep search, re-simulation and parity on committed fixtures,
+replay collection and analysis. The re-simulation tests skip without the Showdown version they need, the
+deep search's without its engine, the CUDA tests without a GPU.
 
 ## Docs
 
 - [docs/data.md](docs/data.md): collecting replays, re-simulating them, building the dataset.
 - [docs/model.md](docs/model.md): the observation, the network (three diagrams of it, from simple to complete) and its sizes,
   the export contract, offline training.
-- [docs/evaluation.md](docs/evaluation.md): measuring models on human test battles and in games, Elo, the search.
-- [docs/elsamina.md](docs/elsamina.md): the C# port and its parity rules, the guard, the search, releasing, the tools.
+- [docs/evaluation.md](docs/evaluation.md): measuring models on human test battles and in games, Elo, the search
+  and the deep search (poke-engine's MCTS on Gladion's candidates, `deep_search.py` and `mcts/`).
+- [docs/elsamina.md](docs/elsamina.md): the C# port and its parity rules, the guard, the search and the deep search,
+  releasing, the tools.
 - [docs/results.md](docs/results.md): the lab notebook: every measurement, the datasets, the minipoke-to-Gladion history.
 - [docs/ubuntu.md](docs/ubuntu.md): the pipeline as run on the maintainer's machines.
 - [docs/vastai.md](docs/vastai.md): training on a GPU rented by the hour, as Gladion v1.1 was.

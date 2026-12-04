@@ -57,15 +57,18 @@ when two greedy models loop) counts as half a win.
 | `--processes` | 1 | split the team pairs (`eval`) or the matches (`elo`) over P processes on the same server |
 | `--concurrency` | 32 | concurrent battles per seat pair |
 | `--stall-timeout` | 180 | end a match when no battle finishes for this long (s) |
+| `--battle-seconds` | 10 | end a match after this many seconds per battle it plays (at least 10 minutes) |
 | `--infer-device` | `cpu` | the players' inference device, in every process |
 | `--showdown-cmd`, `--showdown-cwd`, `--showdown-port` | none, `pokemon-showdown`, 8000 | (re)start the server when it is down |
 | `--team-seed`, `--unpaired` | `--seed`, else 0 | |
 
 With many battles at once, raise `exports.subprocesses` in Showdown's `config/config.js`. A match also
-stops at 10 s per battle it plays (at least 10 minutes), and only complete team pairs count. With search on
-both sides a battle takes minutes: lower `--concurrency` (4) and raise `--stall-timeout` (1800), or no
-battle finishes before the stall timeout, and expect each process to stop at its time limit before playing
-all its battles.
+stops at `--battle-seconds` per battle it plays (10, at least 10 minutes), and only complete team pairs
+count. With search on both sides a battle takes minutes: lower `--concurrency` (4) and raise
+`--stall-timeout` (1800), or no battle finishes before the stall timeout, and raise `--battle-seconds`, or
+each process stops at its time limit before playing all its battles (the deep search, about 2 s of engine
+time per decision: 120 divided by `--search-mcts-workers`). Before December 2026 a single-process `eval`
+ignored `--stall-timeout` (180).
 
 ### Elo
 
@@ -105,8 +108,10 @@ the model's value head. At a turn with two or more legal actions:
    made to agree with what was revealed (moves, ability, item, tera type). HP, status, boosts, tera, a few
    volatiles, Encore and Disable with their move and turns left (`move_locks`, read from the log), the
    protect-like moves used in a row (so the next one fails as often as in the battle),
-   hazards, screens, weather and terrain are written onto the battle. The opponent's unrevealed Pokémon are
-   random sets it never switches to;
+   hazards, screens, weather and terrain are written onto the battle, after undoing what the battle's start
+   did to the leads (switch-in abilities' boosts and volatiles, items used up, Slow Start's turns: before
+   December 2026 an Intimidate lead left -1 Attack on every determinization). The opponent's unrevealed
+   Pokémon are random sets it never switches to;
 3. for each candidate and each of the opponent's actions (the moves Showdown lets it select, Encore, Disable,
    Taunt, a choice lock or Assault Vest applied, with and without tera, and switches to its revealed
    Pokémon), one turn is played from that state (`--search-samples` times, 1);
@@ -125,10 +130,64 @@ the model's value head. At a turn with two or more legal actions:
    against Lunala (gen9randombattle-2722374516).
 
 `--search-depth 2` adds one more decision after the opponent's likeliest replies; `--vs-search-depth N`
-makes `--vs-ckpt` search too, with the same settings. Forced switches and turns with a single legal action
-use the model alone, as does any turn whose search fails. A search simulates about 40 to 50 turns, under a
-second: use `--processes`.
+makes `--vs-ckpt` search too, with the same one-turn settings. Forced switches and turns with a single legal
+action use the model alone, as does any turn whose search fails. A search simulates about 40 to 50 turns,
+under a second: use `--processes`.
 
 ElsaMina runs a C# port of this search, which must stay in step with `search.py`
 ([elsamina.md](elsamina.md#the-search-in-elsamina)). What the search gained, and with which settings, is in
 [results.md](results.md#search).
+
+## The deep search
+
+`deep_search.py` (`eval --search --search-engine mcts`) keeps the one-turn search whole and adds a deep score
+per candidate from poke-engine's MCTS ([pmariglia/poke-engine](https://github.com/pmariglia/poke-engine),
+MIT, pinned in `mcts/Cargo.toml`): the strongest public bots search many turns deep with a weak hand-written
+evaluation, Gladion one turn with a strong learned one, so here Gladion proposes the candidates and breaks
+ties, and the engine looks deep. The network runs only where it does today (the position and the one-turn
+leaves).
+
+1. the one-turn search's request to `search_sim.js` also asks for its determinizations' states (`export`,
+   `--search-mcts-determinizations` of them, 4; the first ones are the one-turn search's guesses): each
+   built battle as plain data (Showdown ids, stats, HP, moves and PP, item, ability, types, tera, status,
+   boosts, volatiles, side conditions, weather and terrain with their turns);
+2. `gladion-mcts` (`mcts/`, Rust, `--search-mcts-workers` processes, 1) maps each state to poke-engine's and
+   runs MCTS from it for `--search-mcts-ms` (500; `--search-mcts-iterations` for an exact count), on one
+   thread per state (`--search-mcts-threads`, 1: the bot's host has one core). Our root holds the
+   candidates, the opponent's every action but switches to Pokémon it hasn't revealed; below the root both
+   sides play anything, every node scored by poke-engine's hand-written evaluation relative to the root's
+   (minus the 75 points it charges a side for using tera: `--search-mcts-tera-penalty` 0, when to tera is the
+   model's call). The loop is poke-engine's with a seeded generator: a request replays exactly;
+3. a candidate's deep score is its MCTS mean score mapped to the value's [-1, 1], averaged over the states;
+4. `--search-combine tiebreak` (default): MCTS decides, and among the candidates within `--search-tie-margin`
+   (0.02) of the best deep score the one-turn score (with its prior bonus) decides. `blend`:
+   `--search-deep-weight` (0.5) x deep score + the rest x one-turn score;
+5. without the opponent's history in the matchup we draw instead (as `play_mix`): `tiebreak` from the
+   one-turn equilibrium mix over the tied candidates (a guessing game, where MCTS's means come out close,
+   keeps today's mixing), `blend` from the visit shares and the one-turn mix blended like the scores.
+
+Any failure (an id poke-engine doesn't know, a timeout, a crash, no state searched) plays the one-turn
+search's choice. `--vs-search-depth` opponents keep the one-turn search alone: the reference stays today's.
+The stats line adds the deep decisions, how many changed the one-turn search's best candidate, the
+fallbacks and why, and the engine's iterations and time (one core's) per decision.
+
+**Cost.** 4 x 500 ms is about 2.6 s per decision on real positions (2.06 s of engine time, 1.6 million
+iterations; the one-turn search and the model 0.5 s), under ElsaMina's 8 s cap. The engine process peaks
+at 124 MB.
+
+**What poke-engine plays differently.** `deep_fidelity.py` plays the same pair of damaging moves from the
+same determinization on both simulators (saved ladder positions, Showdown's likeliest outcome against the
+engine's outcomes at the average roll): on 506 turns, 11 (2.2%) differ beyond the HP display's rounding, for
+Cheek Pouch and Electromorphosis (not implemented), Disguise breaking on a move Mimikyu is immune to, Heal
+Block not stopping Leftovers or Grassy Terrain, Toxic Orb before Poison Heal and poison before Leftovers at
+the end of the turn, Whirlpool damage after the trapper fainted, and Sheer Force keeping Life Orb's recoil;
+8 more only differ after the battle ended (no matter to a search). poke-engine lacks three items of the
+random battle sets (Light Clay, Leppa Berry, Scope Lens; 6 species of 509). gladion-mcts adds Light Clay
+(`mcts/src/light_clay.rs`: its holder's screens last 8 turns); a state holding one of the other two fails
+(in phase 3's arm B, before Light Clay: 5% of states, 4% of decisions fell back, Light Clay 9 failures in
+10). poke-engine's Brick Break and Psychic Fangs don't break screens.
+
+Measured in December 2026 ([results.md](results.md#the-deep-search-dec-2026)): `tiebreak` at 4 x 500 ms beat
+today's search 55.3% (51.5-59.2%), `blend` didn't, and 4 x 1.5 s gained nothing significant. ElsaMina runs a
+C# port of `tiebreak` ([elsamina.md](elsamina.md#the-deep-search-in-elsamina)), which must stay in step with
+`deep_search.py`; `blend` stays Python only.

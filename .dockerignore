@@ -19,5 +19,10 @@ credentials.json
 .env
 .env.*
 
-# Gladion training code (Python): its venv, checkpoints and Showdown clone live there
+# Gladion training code (Python): its venv, checkpoints and Showdown clone live there. The image only takes the
+# search's simulation script and the deep search engine's sources (not its target/)
 tools/
+!tools/gladion/search_sim.js
+!tools/gladion/mcts/Cargo.toml
+!tools/gladion/mcts/Cargo.lock
+!tools/gladion/mcts/src/

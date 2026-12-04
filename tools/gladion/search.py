@@ -42,6 +42,7 @@ instead of the model's value; the turn's game is solved again with the deepened 
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 import copy
 import itertools
 import json
@@ -88,6 +89,16 @@ class SearchConfig:
     history_pseudo_count: float = 2.0  # the opponent's equilibrium weighs this many turns of its history
     play_mix: bool = True        # without history in the matchup, play from our equilibrium mix
     mix_floor: float = 0.1       # candidates weighing less in our mix are left out of it
+    # The deep search (deep_search.py, engine "mcts"): poke-engine's MCTS on top of this search
+    engine: str = "showdown"     # "mcts": DeepSearchPlayer
+    mcts_ms: int = 500           # per determinization, on one core
+    mcts_iterations: int = 0     # > 0: that many iterations per determinization instead of mcts_ms
+    mcts_determinizations: int = 4   # guesses searched by MCTS (the first ones are this search's)
+    mcts_threads: int = 1        # determinizations searched at once (production has one core)
+    mcts_tera_penalty: float = 0.0   # evaluation points a side loses once it terastallized (poke-engine: 75)
+    combine: str = "tiebreak"    # "tiebreak" or "blend" (deep_search.combine)
+    deep_weight: float = 0.5     # blend: the deep score's weight
+    tie_margin: float = 0.02     # tiebreak: candidates this close to the best deep score are tied
 
 
 # --------------------------------------------------------------------------
@@ -489,6 +500,27 @@ class Scored(NamedTuple):
     probs: Optional[np.ndarray]
 
 
+class DepthOne(NamedTuple):
+    """The one-turn search of a decision, before choosing: our candidates (actions) and their
+    compact form for the simulators, the request sent to search_sim.js and its reply, the games
+    of the determinizations, each candidate's prior bonus and its score (the games' mean
+    expected score plus the bonus, NaN without one), and whether a game used the opponent's
+    history."""
+    candidates: List[int]
+    actions: List[dict]
+    request: dict
+    reply: dict
+    games: List["Game"]
+    bonus: np.ndarray
+    scores: np.ndarray
+    uses_history: bool
+
+    @property
+    def best(self) -> Optional[int]:
+        """The index of the best scored candidate, None when none has a score."""
+        return int(np.nanargmax(self.scores)) if np.isfinite(self.scores).any() else None
+
+
 @dataclass
 class SearchStats:
     searched: int = 0
@@ -497,12 +529,26 @@ class SearchStats:
     seconds: float = 0.0
     leaves: int = 0
     expanded: int = 0
+    deep_searched: int = 0       # decisions the deep search chose
+    deep_changed: int = 0        # ...where it played another candidate than the one-turn search's best
+    deep_fallbacks: int = 0      # decisions it failed, played as the one-turn search would
+    deep_iterations: int = 0     # MCTS iterations, over every determinization
+    deep_engine_seconds: float = 0.0  # MCTS time on one core (the sum of the determinizations')
+    deep_errors: Optional[Counter] = None   # why determinizations or decisions failed
 
     def describe(self) -> str:
         n = max(self.searched, 1)
         deeper = f", {self.expanded / n:.1f} leaves deepened" if self.expanded else ""
-        return (f"searched {self.searched} decisions ({self.changed} changed, {self.failed} failed), "
+        text = (f"searched {self.searched} decisions ({self.changed} changed, {self.failed} failed), "
                 f"{self.leaves / n:.0f} leaves{deeper} and {self.seconds / n:.2f}s each")
+        if self.deep_searched or self.deep_fallbacks:
+            d = max(self.deep_searched, 1)
+            text += (f"; deep: {self.deep_searched} decisions ({self.deep_changed} changed the one-turn "
+                     f"choice, {self.deep_fallbacks} fell back), {self.deep_iterations / d:,.0f} iterations "
+                     f"and {self.deep_engine_seconds / d:.2f}s of engine time each")
+            if self.deep_errors:
+                text += " [" + ", ".join(f"{error}: {count}" for error, count in self.deep_errors.most_common(5)) + "]"
+        return text
 
 
 class SearchPlayer(ModelPlayer):
@@ -535,8 +581,23 @@ class SearchPlayer(ModelPlayer):
         return E.action_to_order(chosen, battle)
 
     async def _search(self, battle, legal: np.ndarray, probs: np.ndarray) -> Optional[int]:
-        cfg = self.config
         t0 = time.perf_counter()
+        turn = await self._depth_one(battle, legal, probs)
+        if turn is None:
+            return None
+        self.stats.searched += 1
+        self.stats.seconds += time.perf_counter() - t0
+        return self._pick(turn)
+
+    def _request_extras(self) -> dict:
+        """What else the one-turn search's request asks search_sim.js for (DeepSearchPlayer: the
+        determinizations' states)."""
+        return {}
+
+    async def _depth_one(self, battle, legal: np.ndarray, probs: np.ndarray) -> Optional[DepthOne]:
+        """The one-turn search of the decision (see DepthOne), None when it has fewer than two
+        candidates or no game."""
+        cfg = self.config
         ranked = sorted(legal, key=lambda a: -probs[a])
         candidates = [int(a) for a in ranked[:cfg.top_k] if probs[a] >= cfg.min_prob or a == ranked[0]]
         actions = [sim_action(a, battle) for a in candidates]
@@ -546,7 +607,7 @@ class SearchPlayer(ModelPlayer):
         candidates = [candidates[i] for i in keep]
         actions = [actions[i] for i in keep]
         request = {"position": position_of(battle), "ours": actions, "determinizations": cfg.determinizations,
-                   "samples": cfg.samples, "seed": next(self._seed)}
+                   "samples": cfg.samples, "seed": next(self._seed), **self._request_extras()}
         reply = await self.sims.simulate(request)
         dets = reply["determinizations"]
         keys = [(d, a, b, s) for d, det in enumerate(dets) for a, row in enumerate(det["leaves"])
@@ -562,25 +623,26 @@ class SearchPlayer(ModelPlayer):
         games = self._games(dets, totals, len(candidates), history, bonus)
         if not games:
             return None
-        self.stats.searched += 1
-        self.stats.seconds += time.perf_counter() - t0
-        if cfg.play_mix and not any(game.uses_history for game in games):
-            drawn = self._draw(games)
-            if drawn is not None:
-                return candidates[drawn]
         stacked = np.vstack([game.q for game in games])
         valid = ~np.isnan(stacked).all(axis=0)
         scores = np.full(len(candidates), np.nan)
         scores[valid] = np.nanmean(stacked[:, valid], axis=0)
         scores += bonus
-        if not np.isfinite(scores).any():
-            return None
-        return candidates[int(np.nanargmax(scores))]
+        return DepthOne(candidates, actions, request, reply, games, bonus, scores,
+                        any(game.uses_history for game in games))
 
-    def _draw(self, games: List[Game]) -> Optional[int]:
-        """A candidate drawn from our equilibrium mix averaged over the games, those under
-        mix_floor left out; None when none is left."""
-        mix = np.mean([game.ours_mix for game in games], axis=0)
+    def _pick(self, turn: DepthOne) -> Optional[int]:
+        """The one-turn search's choice: drawn from our equilibrium mix without history in the
+        matchup (play_mix), else the best scored candidate."""
+        if self.config.play_mix and not turn.uses_history:
+            drawn = self._draw(np.mean([game.ours_mix for game in turn.games], axis=0))
+            if drawn is not None:
+                return turn.candidates[drawn]
+        best = turn.best
+        return None if best is None else turn.candidates[best]
+
+    def _draw(self, mix: np.ndarray) -> Optional[int]:
+        """A candidate drawn from `mix`, those under mix_floor left out; None when none is left."""
         kept = np.flatnonzero(mix >= self.config.mix_floor)
         if len(kept) == 0:
             return None

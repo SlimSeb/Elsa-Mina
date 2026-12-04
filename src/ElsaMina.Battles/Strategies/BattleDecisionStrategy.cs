@@ -34,5 +34,20 @@ public enum BattleDecisionStrategy
     /// <summary>
     /// <see cref="GladionV1_1_22M"/> with search ("gladionv1.1-22m+search"). The strategy the bot starts with.
     /// </summary>
-    GladionV1_1_22M_Search
+    GladionV1_1_22M_Search,
+
+    // Deep search variants, "<model>+deep": the search variant with poke-engine's MCTS choosing among its candidates
+    // many turns deep (GladionDeepSearch). Named after their model with a _DeepSearch suffix: BattlesModule registers
+    // each with its model. Listed only when the simulator and the engine are configured (ShowdownDirectory,
+    // MctsEnginePath).
+
+    /// <summary>
+    /// <see cref="GladionV1_22M"/> with the deep search ("gladionv1-22m+deep").
+    /// </summary>
+    GladionV1_22M_DeepSearch,
+
+    /// <summary>
+    /// <see cref="GladionV1_1_22M"/> with the deep search ("gladionv1.1-22m+deep").
+    /// </summary>
+    GladionV1_1_22M_DeepSearch
 }

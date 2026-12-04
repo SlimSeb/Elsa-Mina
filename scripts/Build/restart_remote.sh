@@ -59,6 +59,10 @@ fi
 
 echo "Setting permissions"
 chmod u+x ElsaMina.Console
+# The deep search's engine (MctsEnginePath: Search/gladion-mcts); artifacts don't keep the executable bit
+if [[ -f Search/gladion-mcts ]]; then
+  chmod u+x Search/gladion-mcts
+fi
 
 # Set up environment variables for .NET runtime
 export DOTNET_ROOT=/usr/lib/dotnet
