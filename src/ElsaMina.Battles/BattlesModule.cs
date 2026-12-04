@@ -45,6 +45,7 @@ public class BattlesModule : Module
         builder.RegisterType<TeamValidator>().As<ITeamValidator>().SingleInstance();
         builder.RegisterType<ChallengeService>().As<IChallengeService>().SingleInstance();
         builder.RegisterType<LadderingService>().As<ILadderingService>().SingleInstance();
+        builder.RegisterType<LadderBotsService>().As<ILadderBotsService>().SingleInstance();
         builder.RegisterType<LadderRatingService>().As<ILadderRatingService>().SingleInstance();
         builder.RegisterType<BattleResultsService>().As<IBattleResultsService>().SingleInstance();
         builder.RegisterType<ReplaySavingService>().As<IReplaySavingService>().SingleInstance();
@@ -54,6 +55,7 @@ public class BattlesModule : Module
 
         builder.RegisterHandler<BattleHandler>();
         builder.RegisterHandler<UpdateSearchHandler>();
+        builder.RegisterHandler<UserSettingsHandler>();
         builder.RegisterHandler<ReplayUploadedHandler>();
         builder.RegisterHandler<ChallengeHandler>();
         builder.RegisterHandler<TeamValidationPopupHandler>();
@@ -63,6 +65,7 @@ public class BattlesModule : Module
         builder.RegisterCommand<UseTeamCommand>();
         builder.RegisterCommand<LadderingCommand>();
         builder.RegisterCommand<LadderingUntilCommand>();
+        builder.RegisterCommand<LadderBotsCommand>();
         builder.RegisterCommand<BattleStrategyCommand>();
         builder.RegisterCommand<SaveReplaysCommand>();
         builder.RegisterCommand<BattleChatCommand>();
