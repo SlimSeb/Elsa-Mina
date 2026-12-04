@@ -19,5 +19,7 @@ credentials.json
 .env
 .env.*
 
-# Gladion training code (Python): its venv, checkpoints and Showdown clone live there
+# Gladion training code (Python): its venv, checkpoints and Showdown clone live there. The image only takes the
+# search's simulation script
 tools/
+!tools/gladion/search_sim.js
