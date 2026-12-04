@@ -91,6 +91,16 @@ pub struct ExportedSide {
     pub toxic_stage: i8,
     #[serde(default)]
     pub conditions: BTreeMap<String, i32>,
+    /// The Wish pending in its active's slot
+    #[serde(default)]
+    pub wish: Option<ExportedWish>,
+}
+
+/// A pending Wish: the ends of turn before it heals (1: this one) and how much it heals
+#[derive(Debug, Clone, Deserialize)]
+pub struct ExportedWish {
+    pub turns: i8,
+    pub hp: i16,
 }
 
 #[derive(Debug, Clone, Deserialize)]

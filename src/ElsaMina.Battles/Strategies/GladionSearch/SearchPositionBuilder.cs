@@ -9,7 +9,7 @@ namespace ElsaMina.Battles.Strategies.GladionSearch;
 /// <summary>
 /// What our side knows of a battle, as search_sim.js reads it (tools/gladion/search.py's position_of): our team from
 /// the request (sets, exact HP, stats, PP), the opponent's revealed Pokémon from the tracked state, side conditions,
-/// weather, terrain and the turn.
+/// each side's pending Wish (<see cref="PendingWishes"/>), weather, terrain and the turn.
 /// </summary>
 public static partial class SearchPositionBuilder
 {
@@ -40,17 +40,27 @@ public static partial class SearchPositionBuilder
         var state = context.Tracked;
         var ours = state.PlayerRole;
         var theirs = ours == "p1" ? "p2" : "p1";
-        var locks = MoveLocks.Read(context.Lines.Select(line => line.Split('|')));
+        var lines = context.Lines.Select(line => line.Split('|')).ToList();
+        var locks = MoveLocks.Read(lines);
+        var sides = new JsonObject
+        {
+            [ours] = OurSide(context, locks.GetValueOrDefault(ours ?? "") ?? []),
+            [theirs] = TheirSide(state, theirs, locks.GetValueOrDefault(theirs) ?? [])
+        };
+        foreach (var (role, (wisher, turns)) in PendingWishes.Read(lines))
+        {
+            if (sides[role] is JsonObject side)
+            {
+                side["wish"] = new JsonObject { ["wisher"] = wisher, ["turns"] = turns };
+            }
+        }
+
         return new JsonObject
         {
             ["us"] = ours,
             ["turn"] = state.Turn,
             ["field"] = Field(state),
-            ["sides"] = new JsonObject
-            {
-                [ours] = OurSide(context, locks.GetValueOrDefault(ours ?? "") ?? []),
-                [theirs] = TheirSide(state, theirs, locks.GetValueOrDefault(theirs) ?? [])
-            }
+            ["sides"] = sides
         };
     }
 

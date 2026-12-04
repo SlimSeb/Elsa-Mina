@@ -306,6 +306,10 @@ fn side(exported: &ExportedSide, who: &str) -> Result<Side, String> {
     for (id, value) in &exported.conditions {
         apply_condition(&mut built, id, *value)?;
     }
+    if let Some(wish) = &exported.wish {
+        // both count the ends of turn left: poke-engine heals when its counter is 1 at the end of a turn
+        built.wish = (wish.turns.clamp(1, 2), wish.hp.max(0));
+    }
     Ok(built)
 }
 
@@ -512,6 +516,15 @@ mod tests {
         assert_eq!(built.state.side_one.side_conditions.protect, 2);
         assert_eq!(built.state.side_one.substitute_health, 62);
         assert!(built.state.side_one.volatile_statuses.contains(&PokemonVolatileStatus::SUBSTITUTE));
+    }
+
+    #[test]
+    fn a_pending_wish_carries_over() {
+        let mut value = exported();
+        value["sides"]["p1"]["wish"] = json!({"turns": 1, "hp": 165});
+        let built = built(value, &[]).unwrap();
+        assert_eq!(built.state.side_one.wish, (1, 165));
+        assert_eq!(built.state.side_two.wish, (0, 0));
     }
 
     #[test]

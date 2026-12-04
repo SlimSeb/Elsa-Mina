@@ -9,6 +9,7 @@ import pytest
 
 from encoder_v2 import EncoderV1
 from search import (SearchConfig, SearchPlayer, SimPool, leaf_battle, leaf_candidates, move_locks, opponent_history,
+                    pending_wishes,
                     position_of, predicted_mix, sim_action, solve_zero_sum)
 from tests.battles import default_team, feed, make_battle, mon, opponent_switch
 
@@ -89,6 +90,39 @@ def test_move_locks_read_the_disabled_move():
               "|-start|p1a: Jumpluff|Disable|Acrobatics|[from] ability: Cursed Body|[of] p2a: Cobalion", "|upkeep",
               "|turn|3"]
     assert locks("p1", cursed) == [("disable", "acrobatics", 3)]
+
+
+# PendingWishesTest's lines: we are p1, Scream Tail against Wo-Chien (a real battle's turns 26 to 28)
+WISHED = ["|turn|26", "|move|p2a: Wo-Chien|Ruination|p1a: Scream Tail", "|-damage|p1a: Scream Tail|165/330 par",
+          "|move|p1a: Scream Tail|Wish|p1a: Scream Tail", "|upkeep", "|turn|27"]
+WISH_FAILED = ["|move|p1a: Scream Tail|Wish||[still]", "|-fail|p1a: Scream Tail",
+               "|-heal|p1a: Scream Tail|330/330 par|[from] move: Wish|[wisher] Scream Tail", "|upkeep", "|turn|28"]
+
+
+def wishes(lines):
+    return pending_wishes([line.split("|") for line in lines])
+
+
+def test_pending_wishes_last_until_the_end_of_the_next_turn():
+    assert wishes(WISHED[:4]) == {"p1": {"wisher": "Scream Tail", "turns": 2}}
+    assert wishes(WISHED) == {"p1": {"wisher": "Scream Tail", "turns": 1}}
+    assert wishes(WISHED + WISH_FAILED[:2]) == {"p1": {"wisher": "Scream Tail", "turns": 1}}   # the failed one
+    assert wishes(WISHED + WISH_FAILED) == {}
+    paralyzed = ["|cant|p1a: Scream Tail|par", "|upkeep", "|turn|28"]
+    assert wishes(WISHED + paralyzed) == {}
+
+
+def test_pending_wishes_are_read_per_side_and_called_ones_count():
+    called = ["|turn|3", "|move|p2a: Clefable|Metronome|p2a: Clefable", "|move|p2a: Clefable|Wish|p2a: Clefable|[from]move: Metronome",
+              "|move|p1a: Garchomp|Stealth Rock|p2a: Clefable", "|-fail|p1a: Garchomp", "|upkeep", "|turn|4"]
+    assert wishes(called) == {"p2": {"wisher": "Clefable", "turns": 1}}
+
+
+def test_position_writes_the_pending_wish_of_a_side():
+    lines = [ROTOM, "|turn|1", "|move|p2a: Rotom-Wash|Wish|p2a: Rotom-Wash", "|upkeep", "|turn|2"]
+    pos = position_of(make_battle(default_team(), lines))
+    assert pos["sides"]["p2"]["wish"] == {"wisher": "Rotom-Wash", "turns": 1}
+    assert "wish" not in pos["sides"]["p1"]
 
 
 ENCORED_ROTOM = [ROTOM, "|turn|1", "|move|p2a: Rotom-Wash|Hydro Pump|p1a: Garchomp", "|-damage|p1a: Garchomp|150/250",
