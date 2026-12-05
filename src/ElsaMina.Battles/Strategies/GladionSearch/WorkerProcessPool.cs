@@ -51,7 +51,8 @@ public sealed class WorkerProcessPool : IDisposable
     /// <summary>
     /// A worker's reply to <paramref name="request"/>, read as <typeparamref name="TReply"/>. Throws when no reply
     /// comes within <paramref name="timeout"/>, when it can't be read, or when <paramref name="errorOf"/> finds an
-    /// error in it; the worker is then replaced.
+    /// error in it; the worker is then replaced. Only those count toward turning the pool off, not the caller's
+    /// cancellation.
     /// </summary>
     public async Task<TReply> RequestAsync<TReply>(JsonObject request, TimeSpan timeout, Func<TReply, string> errorOf,
         CancellationToken cancellationToken = default) where TReply : class
@@ -76,6 +77,13 @@ public sealed class WorkerProcessPool : IDisposable
             _idle.Writer.TryWrite(process);
             Interlocked.Exchange(ref _failuresInARow, 0);
             return reply;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The caller gave up (the battle or the decision is over): the worker is still busy with the request, so it
+            // is replaced, but it did nothing wrong
+            Replace(process);
+            throw;
         }
         catch
         {

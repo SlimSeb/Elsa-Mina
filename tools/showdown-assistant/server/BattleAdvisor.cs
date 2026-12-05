@@ -77,11 +77,18 @@ public sealed class BattleAdvisor
         }
     }
 
-    public void Forget(string roomId) => _sessions.TryRemove(roomId, out _);
+    public void Forget(string roomId)
+    {
+        if (_sessions.TryRemove(roomId, out var session))
+        {
+            session.EndDecision();
+        }
+    }
 
     /// <summary>
     /// Runs the strategy <paramref name="strategyName"/> (a tab of the panel) on the request <paramref name="rqid"/>,
-    /// the one the room's last advice answered.
+    /// the one the room's last advice answered. It stops, <see cref="AnalysisStatus.Stale"/>, once the room moves on
+    /// to another decision.
     /// </summary>
     public async Task<StrategyAdvice> AnalyzeAsync(string roomId, int rqid, string? strategyName,
         CancellationToken cancellationToken)
@@ -108,6 +115,7 @@ public sealed class BattleAdvisor
 
         PendingDecision? pending;
         List<string> lines;
+        CancellationToken decision;
         lock (session.Gate)
         {
             pending = session.Pending;
@@ -117,9 +125,20 @@ public sealed class BattleAdvisor
             }
 
             lines = session.Context.Lines.Take(pending.LineCount).ToList();
+            decision = session.DecisionToken;
         }
 
-        return await _analyzer.AnalyzeAsync(roomId, strategy, pending, lines, cancellationToken);
+        using var analysis = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, decision);
+        try
+        {
+            return await _analyzer.AnalyzeAsync(roomId, strategy, pending, lines, analysis.Token);
+        }
+        catch (OperationCanceledException) when (decision.IsCancellationRequested &&
+                                                 !cancellationToken.IsCancellationRequested)
+        {
+            // The decision is over: the extension no longer waits for this answer
+            return stale;
+        }
     }
 
     private BattleSession GetSession(string roomId)

@@ -55,11 +55,9 @@ builder.Services.AddSingleton<IBattleMessageParser>(_ => new BattleMessageParser
 builder.Services.AddSingleton(_ => new GladionActionGuard(dex));
 builder.Services.AddSingleton<IShowdownSimulator>(_ => new ShowdownSimulator(options));
 builder.Services.AddSingleton<IMctsEngine>(_ => new MctsEngine(options));
-// Advice to a human is the best score: a draw from the mix (the one-turn search's or the deep search's) would change
-// at each request. The panel shows the mix instead.
+var searchOptions = options.SearchOptions();
 builder.Services.AddSingleton(services => new GladionTurnSearch(services.GetRequiredService<IShowdownSimulator>(),
-    services.GetRequiredService<IBattleMessageParser>(), services.GetRequiredService<IMctsEngine>(),
-    new GladionSearchOptions { PlayMix = false, MctsThreads = Math.Max(1, options.MctsThreads) }));
+    services.GetRequiredService<IBattleMessageParser>(), services.GetRequiredService<IMctsEngine>(), searchOptions));
 builder.Services.AddSingleton(services => new StrategyCatalog(networks,
     services.GetRequiredService<GladionTurnSearch>()));
 builder.Services.AddSingleton<StrategyAnalyzer>();
@@ -98,6 +96,13 @@ var status = app.Services.GetRequiredService<BattleAdvisor>().GetStatus();
 Log.Information("Simulator: {Simulator}; engine: {Engine}",
     string.IsNullOrWhiteSpace(options.ShowdownDirectory) ? "none" : options.ShowdownDirectory,
     string.IsNullOrWhiteSpace(options.MctsEnginePath) ? "none" : options.MctsEnginePath);
+// The engine's tree grows by about 200 MB a second, per guess searched at once
+Log.Information(
+    "Deep search: {Guesses} guesses of the opponent's sets, {Milliseconds} ms each, {Threads} at a time: about " +
+    "{Seconds:0.#} s and {Megabytes} MB a decision; the searches give up after {Timeout:0.#} s",
+    searchOptions.MctsDeterminizations, searchOptions.MctsMilliseconds, searchOptions.MctsThreads,
+    searchOptions.MctsBudget.TotalSeconds, searchOptions.MctsThreads * searchOptions.MctsMilliseconds / 5,
+    searchOptions.Timeout.TotalSeconds);
 foreach (var strategy in status.Strategies)
 {
     Log.Information("Tab {Label} ({Strategy}): {State}", strategy.Label, strategy.Name,

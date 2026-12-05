@@ -12,6 +12,7 @@
   options to explore and its value to score the positions reached, beyond today's one-turn search.
 - **Command hot reload**: reload commands without restarting the bot, if it turns out to be possible.
 - **Chemin glacé**
+- Firebase Config
 
 ## Ideas
 

@@ -5,6 +5,9 @@ namespace ElsaMina.Battles.Strategies.GladionSearch;
 /// </summary>
 public sealed record GladionSearchOptions
 {
+    /// <summary>What a state's search is given when counting iterations instead of time.</summary>
+    private static readonly TimeSpan ITERATIONS_ROUND = TimeSpan.FromSeconds(1);
+
     /// <summary>Our candidate actions, the model's most likely first.</summary>
     public int TopK { get; init; } = 3;
 
@@ -68,6 +71,21 @@ public sealed record GladionSearchOptions
     public int MctsThreads { get; init; } = 1;
 
     /// <summary>
+    /// How long the engine searches a decision's guesses, <see cref="MctsThreads"/> at a time (a second per guess when
+    /// <see cref="MctsIterations"/> counts iterations instead).
+    /// </summary>
+    public TimeSpan MctsBudget
+    {
+        get
+        {
+            var threads = Math.Max(1, MctsThreads);
+            var rounds = (MctsDeterminizations + threads - 1) / threads;
+            var round = MctsIterations > 0 ? ITERATIONS_ROUND : TimeSpan.FromMilliseconds(MctsMilliseconds);
+            return round * rounds;
+        }
+    }
+
+    /// <summary>
     /// The evaluation points a side loses once it has terastallized (poke-engine's evaluation: 75). 0: when to tera is
     /// the model's call, its candidates come from its policy.
     /// </summary>
@@ -81,8 +99,8 @@ public sealed record GladionSearchOptions
 
     /// <summary>
     /// Past this, the decision is the model's own. It must hold the one-turn search (0.5 to 1.5 s), the deep search's
-    /// budget (<see cref="MctsDeterminizations"/> x <see cref="MctsMilliseconds"/> / <see cref="MctsThreads"/>) and
-    /// 1 s of margin, or the deep search falls back to the one-turn search on every turn.
+    /// budget (<see cref="MctsBudget"/>) and 1 s of margin, or the deep search falls back to the one-turn search on
+    /// every turn.
     /// </summary>
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(10);
 }

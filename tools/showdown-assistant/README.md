@@ -38,7 +38,7 @@ mismatch there would not show: the model still suggests legal moves, it just pla
    they are there (`tools/gladion/pokemon-showdown`, the clone `tools/gladion/README.md` sets up, and
    `tools/gladion/mcts/target/release/gladion-mcts`, from `cd tools/gladion/mcts && cargo build --release`), or the
    ones you name. To name them once on your machine, put them in `server/appsettings.Local.json` (ignored by git),
-   for instance `{ "ShowdownDirectory": "/path/to/pokemon-showdown" }`. Options (they override `appsettings.json`
+   for instance `{ "ShowdownDirectory": "/path/to/pokemon-showdown", "MctsMilliseconds": 3000 }`. Options (they override `appsettings.json`
    and `appsettings.Local.json`):
 
    | Option | Default | |
@@ -46,7 +46,8 @@ mismatch there would not show: the model still suggests legal moves, it just pla
    | `--ShowdownDirectory <dir>` | `tools/gladion/pokemon-showdown` | A pokemon-showdown package (its `dist/sim`, e.g. `node_modules/pokemon-showdown`). Turns on the searches, which the bot measured as stronger than the model alone. Needs Node. |
    | `--NodePath <path>` | `node` | The Node executable the searches run. |
    | `--MctsEnginePath <path>` | the binary built in `tools/gladion/mcts` | The gladion-mcts binary. Turns on the deep search: poke-engine's MCTS chooses among the one-turn search's candidates. |
-   | `--MctsThreads <n>` | `2` | The guesses of the opponent's sets the engine searches at once. Each takes about a second and 200 MB: with 2, the deep search answers in about 3 seconds. |
+   | `--MctsMilliseconds <ms>` | `1000` | How long the engine searches each of its 4 guesses of the opponent's sets: the longer, the deeper it looks. The bot uses 1000. The tree grows by about 200 MB a second per guess searched at once, so 5000 with 2 threads takes about 10 seconds and 2 GB a decision. The searches' timeout grows with it. |
+   | `--MctsThreads <n>` | `2` | The guesses of the opponent's sets the engine searches at once, each on its own core: with 2, the deep search answers in about 2 × `MctsMilliseconds` plus a second, with 4 in about 1 ×. |
    | `--Model <name>` | `GladionV1_1_22M` | The model the searches play with: a folder of `src/ElsaMina.Battles/Models` played with the V2 encoder (`GladionV1_1_22M` or `GladionV1_22M`). Every model in `Models` also gets a tab of its own, without search. |
    | `--urls <url>` | `http://127.0.0.1:7685` | Where it listens. Change the extension's server address to match. |
 
@@ -78,8 +79,9 @@ mismatch there would not show: the model still suggests legal moves, it just pla
   recommendation is its best score (the bot itself would sometimes draw from the spread instead, so that it can't be
   read). On a search tab, the model's own choice gets a `model` badge when the search disagrees, and the choices the
   search didn't look at (it only searches the model's likeliest three) are greyed out. Hover a row for its numbers.
-- **While a search runs** (about a second for the one-turn search, three for the deep search), the tab shows the
-  model's probabilities and outlines its choice, then the search's.
+- **While a search runs** (about a second for the one-turn search, three for the deep search, more with a longer
+  `--MctsMilliseconds`), the tab shows the model's probabilities and outlines its choice, then the search's. A search
+  still running when the next decision comes is stopped, so it doesn't slow down the next one.
 - **Struck-through rows**: choices the guard rules out because they are sure to be wasted (a move that already had
   no effect on this target, healing at full HP, a hazard already maxed, a switch while trapped). Hover a row to see
   why.
@@ -106,7 +108,7 @@ offers, and sets the server address.
 
 | Request | Body | Answer |
 |---|---|---|
-| `GET /status` | | `{ model, loaded, strategies, trainedFormat }`: `strategies` lists the tabs, each with its `name`, `label`, `description`, `kind` (`deep`, `search`, `model`), `available` and, when it isn't, a `message`. |
+| `GET /status` | | `{ model, loaded, strategies, trainedFormat }`: `strategies` lists the tabs, each with its `name`, `label`, `description`, `kind` (`deep`, `search`, `model`), `available` and, when it isn't, a `message`, and for a search its `timeoutSeconds` (the extension waits a little longer). |
 | `POST /battles/{roomId}/frames` | `{ frames: [">battle-…\n|…"], reset }` | The advice after applying the frames in order: `status` (`unchanged`, `advice`, `waiting`, `unsupported`, `over`, `closed`), `rqid`, `turn`, the first model's `value` and `best`, `actions` with each choice's `label`, `probability` (the first model's), `veto` and `choice` (`move 2 terastallize`), and `strategies`. `partial` means the server didn't see the battle's start. |
 | `POST /battles/{roomId}/analysis` | `{ rqid, strategy }` | One tab: `status` (`analyzed`, `skipped` when there is nothing to search, `stale`, `unavailable`, `failed`), `best`, `value`, `kind` (what the rows' numbers are: `deep`, `search`, or `model` probabilities), `rows` (`{ action, share, score, oneTurnScore }`), `legend` and `message`. The deep search's answer carries its one-turn search's as `oneTurn`. |
 | `DELETE /battles/{roomId}` | | Forgets the room. |

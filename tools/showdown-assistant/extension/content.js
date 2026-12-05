@@ -183,7 +183,9 @@
     }
     room.analyses[name] = { status: 'running' };
     render();
-    const reply = await send({ type: 'analysis', roomId: room.roomId, rqid: advice.rqid, strategy: name });
+    const timeoutSeconds = advice.strategies?.find((strategy) => strategy.name === name)?.timeoutSeconds;
+    const reply = await send({ type: 'analysis', roomId: room.roomId, rqid: advice.rqid, strategy: name,
+      timeoutSeconds });
     if (room.advice !== advice) {
       return;
     }
