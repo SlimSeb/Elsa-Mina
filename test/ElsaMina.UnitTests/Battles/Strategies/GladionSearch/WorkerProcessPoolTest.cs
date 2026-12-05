@@ -93,6 +93,36 @@ public class WorkerProcessPoolTest
     }
 
     [Test]
+    public async Task Test_RequestAsync_ShouldStayOn_WhenTheCallerCancelsFiveTimesInARow()
+    {
+        // Arrange
+        Pool(HANGS);
+        var cancelled = 0;
+
+        // Act
+        for (var i = 0; i < 5; i++)
+        {
+            using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+            try
+            {
+                await _pool.RequestAsync<MctsReply>(new JsonObject { ["id"] = 1 }, TIMEOUT, reply => reply.Error,
+                    cancellation.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                cancelled++;
+            }
+        }
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cancelled, Is.EqualTo(5));
+            Assert.That(_pool.HasFailed, Is.False);
+        }
+    }
+
+    [Test]
     public void Test_RequestAsync_ShouldReportTheWorkersError()
     {
         // Arrange

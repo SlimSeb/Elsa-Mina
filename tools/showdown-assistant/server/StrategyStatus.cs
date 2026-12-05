@@ -9,10 +9,13 @@ namespace ElsaMina.BattleAssistant;
 /// <param name="Kind">How it chooses.</param>
 /// <param name="Available">Whether it can run (the simulator, the engine, the model are there).</param>
 /// <param name="Message">Why it can't, null when it can.</param>
+/// <param name="TimeoutSeconds">How long the server lets a search run before giving up (it grows with
+/// --MctsMilliseconds), null for a model alone: the extension waits a little longer for its answer.</param>
 public sealed record StrategyStatus(
     string Name,
     string Label,
     string Description,
     StrategyKind Kind,
     bool Available,
-    string? Message);
+    string? Message,
+    double? TimeoutSeconds);

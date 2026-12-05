@@ -25,9 +25,6 @@ namespace ElsaMina.Battles.Strategies.GladionSearch;
 /// </summary>
 public class GladionDeepSearch
 {
-    /// <summary>What a state's search is given when counting iterations instead of time.</summary>
-    private static readonly TimeSpan ITERATIONS_ROUND = TimeSpan.FromSeconds(1);
-
     /// <summary>Kept free of the engine's search in the decision's time (building and reading the states).</summary>
     private static readonly TimeSpan MARGIN = TimeSpan.FromMilliseconds(500);
 
@@ -45,18 +42,7 @@ public class GladionDeepSearch
     /// <summary>
     /// How long the engine searches the states: <see cref="GladionSearchOptions.MctsThreads"/> at a time.
     /// </summary>
-    public TimeSpan Budget
-    {
-        get
-        {
-            var threads = Math.Max(1, _options.MctsThreads);
-            var rounds = (_options.MctsDeterminizations + threads - 1) / threads;
-            var round = _options.MctsIterations > 0
-                ? ITERATIONS_ROUND
-                : TimeSpan.FromMilliseconds(_options.MctsMilliseconds);
-            return round * rounds;
-        }
-    }
+    public TimeSpan Budget => _options.MctsBudget;
 
     /// <summary>
     /// The candidate to play (its position in <paramref name="turn"/>), or null to play the one-turn search's choice:

@@ -72,7 +72,7 @@ public sealed class StrategyCatalog
             _ => null
         };
         return new StrategyStatus(strategy.Name, strategy.Label, strategy.Description, strategy.Kind, message == null,
-            message);
+            message, strategy.Kind == StrategyKind.Model ? null : _search.Timeout.TotalSeconds);
     }
 
     /// <summary>
