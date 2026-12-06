@@ -61,6 +61,9 @@ to be wasted:
 - a hazard the opponent's side already has every layer of;
 - a status move that raises the user's stats, when every stat it raises is already at +6 (Charge and
   Defense Curl excepted: their volatile does more);
+- Take Heart at +6 Sp. Atk and Sp. Def without a burn, paralysis or poison to cure (its boosts are in its
+  code, not its data, so the rule above misses it; asleep or frozen, the status is gone before it moves);
+- Substitute while ours is up;
 - Wish while our side's Wish is still pending (used last turn, it heals at the end of this one): it fails
   (`PendingWishes`, `search.pending_wishes`);
 - every switch after Showdown answered "Can't switch: The active Pokémon is trapped", until either active

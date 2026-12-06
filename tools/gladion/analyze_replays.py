@@ -82,6 +82,7 @@ import numpy as np
 from poke_env import AccountConfiguration
 from poke_env.concurrency import POKE_LOOP
 from poke_env.data import GenData, to_id_str
+from poke_env.battle import Effect
 from poke_env.player import Player
 
 import encoder as E
@@ -95,7 +96,7 @@ PLAYED_BY = "GladionV1_22M"  # the model the report is about
 # Another released model (a folder of MODELS_DIR) run on the same states (step 6), and a candidate
 # for attribution; None: no comparison
 COMPARE_WITH: Optional[str] = None
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 
 # The value head's return, as human_data.py builds it: +-1 at the end, 0.1 per faint difference
 # after each decision, discounted by GAMMA per decision
@@ -427,6 +428,8 @@ def snapshot(battle, line: int, encoders: Dict[str, object]) -> dict:
         "request_team": [p["ident"] for p in (request.get("side") or {}).get("pokemon", [])],
         "moves": [m.id for m in move_options(battle)],
         "boosts": dict(battle.active_pokemon.boosts) if battle.active_pokemon is not None else {},
+        "substitute": (battle.active_pokemon is not None
+                       and Effect.SUBSTITUTE in battle.active_pokemon.effects),
         "fainted": [mine, theirs],
         "state": f"{describe_mon(battle.active_pokemon)} vs "
                  f"{describe_mon(battle.opponent_active_pokemon)} "
@@ -653,8 +656,12 @@ GUARD_SLEEP_MOVES = {"sleeptalk", "snore"}
 GUARD_BOOSTING_TARGETS = {"self", "allies"}
 GUARD_BOOSTS_AND_MORE = {"charge", "defensecurl"}   # their volatile does more than the boosts
 MAX_BOOST = 6
+# Take Heart raises these in its onHit, not in its data's boosts, and cures these statuses
+GUARD_TAKE_HEART_STATS = ("spa", "spd")
+GUARD_CURABLE_STATUSES = {"brn", "par", "psn", "tox"}
 GUARD_REASONS = {"immune": "no effect on it before", "heal": "heals at full HP",
                  "asleep": "only works asleep", "hazard": "hazard already set", "boosts": "boosts already maxed",
+                 "takeheart": "nothing to raise or cure", "substitute": "substitute already up",
                  "wish": "Wish already pending", "trapped": "trapped"}
 
 
@@ -670,11 +677,12 @@ def boosts_maxed(move: str, boosts: Dict[str, int]) -> bool:
 
 
 def guard_vetoes(lines: Sequence[str], ours: str, request: dict, moves: Sequence[str],
-                 boosts: Optional[Dict[str, int]] = None) -> Dict[int, str]:
+                 boosts: Optional[Dict[str, int]] = None, substitute: bool = False) -> Dict[int, str]:
     """GladionActionGuard.GetVetoes: the actions it vetoes (0-13) and why ("immune",
-    "heal", "asleep", "hazard", "boosts", "wish", "trapped"), from the lines received so far (the
-    request included), our side, the request, the moves of actions 6-9 (move_options)
-    and our active Pokémon's boosts (poke-env's, as ElsaMina's tracker has them)."""
+    "heal", "asleep", "hazard", "boosts", "takeheart", "substitute", "wish", "trapped"), from the
+    lines received so far (the request included), our side, the request, the moves of actions 6-9
+    (move_options), our active Pokémon's boosts and whether it has a Substitute up (poke-env's,
+    as ElsaMina's tracker has them)."""
     theirs = other(ours)
     active: Dict[str, Optional[str]] = {ours: None, theirs: None}
     last_entrance = trapped_error = -1
@@ -714,8 +722,9 @@ def guard_vetoes(lines: Sequence[str], ours: str, request: dict, moves: Sequence
     me = next((p for p in (request.get("side") or {}).get("pokemon", []) if p.get("active")), None)
     hp = re.match(r"^(\d+)/(\d+)", (me or {}).get("condition", ""))
     full_hp = hp is not None and int(hp.group(2)) > 0 and hp.group(1) == hp.group(2)
-    asleep = me is not None and ("slp" in me.get("condition", "").split(" ")
-                                 or to_id(me.get("ability") or "") == "comatose")
+    condition = (me or {}).get("condition", "").split(" ")
+    asleep = me is not None and ("slp" in condition or to_id(me.get("ability") or "") == "comatose")
+    curable_status = any(status in GUARD_CURABLE_STATUSES for status in condition)
     wish_pending = ours in pending_wishes([raw.split("|") for raw in lines])
     for j, move in enumerate(list(moves)[:E.N_MOVES]):
         line = immune.get((active[ours], move, active[theirs]))
@@ -733,6 +742,11 @@ def guard_vetoes(lines: Sequence[str], ours: str, request: dict, moves: Sequence
             reason = "hazard"
         elif boosts is not None and boosts_maxed(move, boosts):
             reason = "boosts"
+        elif (move == "takeheart" and boosts is not None and not curable_status
+              and all(boosts.get(stat, 0) >= MAX_BOOST for stat in GUARD_TAKE_HEART_STATS)):
+            reason = "takeheart"
+        elif move == "substitute" and substitute:
+            reason = "substitute"
         elif wish_pending and move == "wish":
             reason = "wish"
         if reason:
@@ -1347,7 +1361,8 @@ def analyze(folder: Path, out: Path, refresh: bool, compare: bool, limit: Option
                                                  if choice else (None, None))
             d["mask"] = outputs[PLAYED_BY]["mask"][index]
             d["vetoes"] = guard_vetoes(battle.lines[:d["line"] + 1], battle.us,
-                                       request_at(battle.lines, d["line"]), d["moves"], d.get("boosts"))
+                                       request_at(battle.lines, d["line"]), d["moves"], d.get("boosts"),
+                                       d.get("substitute", False))
             index += 1
         battle.rules_off = contradicted_rules(battle.decisions)
         for d in battle.decisions:
@@ -1815,7 +1830,8 @@ def guard_subsection(battles: List[Battle]) -> Tuple[List[str], dict]:
             "GladionActionGuard.cs vetoes a move our active Pokémon already used on the opposing active with "
             "no effect (neither terastallized since), a move that only heals at full HP, Sleep Talk and Snore "
             "while awake, a hazard already at its max layers, a status move raising stats already all at +6 "
-            "(Charge and Defense Curl excepted), Wish while our Wish is still pending, and switches after Showdown "
+            "(Charge and Defense Curl excepted), Take Heart at +6 Sp. Atk and Sp. Def without a status it "
+            "would cure, Substitute while ours is up, Wish while our Wish is still pending, and switches after Showdown "
             "said our active is trapped (until "
             "either active changes); the bot then plays the best action left, and the search only chooses among the actions "
             "left. guard_vetoes() applies the same rules to each decision point, and a battle counts as "

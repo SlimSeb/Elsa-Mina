@@ -15,6 +15,9 @@ namespace ElsaMina.Battles.Strategies.Gladion;
 /// <item>a hazard the opponent's side already has every layer of;</item>
 /// <item>a status move that raises the user's stats, when every stat it raises is already at +6 (Calm Mind at +6
 /// Sp. Atk and Sp. Def; Charge and Defense Curl excepted, their volatile does more);</item>
+/// <item>Take Heart at +6 Sp. Atk and Sp. Def without a status it would cure (asleep or frozen, the status is gone
+/// before it moves): it fails;</item>
+/// <item>Substitute while ours is up: it fails;</item>
 /// <item>Wish while our side's Wish is still pending: it fails (<see cref="PendingWishes"/>);</item>
 /// <item>every switch, after Showdown said our active Pokémon is trapped (a trapping ability it doesn't announce),
 /// until either side's active Pokémon changes.</item>
@@ -33,6 +36,9 @@ public class GladionActionGuard
     private const string MOVE_PREFIX = "move: ";
     private const string STATUS_CATEGORY = "Status";
     private const int MAX_BOOST = 6;
+    private const string TAKE_HEART = "takeheart";
+    private const string SUBSTITUTE = "substitute";
+    private const string SUBSTITUTE_EFFECT = "SUBSTITUTE";
 
     // Their type, or what they hit, can change during a battle
     private static readonly HashSet<string> CHANGING_MOVES =
@@ -47,6 +53,10 @@ public class GladionActionGuard
     };
 
     private static readonly HashSet<string> SLEEP_MOVES = ["sleeptalk", "snore"];
+
+    // Take Heart raises these in its onHit, not in its data's boosts, and cures these statuses
+    private static readonly string[] TAKE_HEART_STATS = ["spa", "spd"];
+    private static readonly HashSet<string> CURABLE_STATUSES = ["brn", "par", "psn", "tox"];
     private static readonly HashSet<string> BOOSTING_TARGETS = ["self", "allies"];
 
     // Boosting moves whose volatile does more than the boosts (Charge's next Electric move, Defense Curl's Rollout)
@@ -71,16 +81,22 @@ public class GladionActionGuard
         var history = Read(lines, ours);
         var vetoes = new Dictionary<int, string>();
         var active = context.SidePokemon.FirstOrDefault(pokemon => pokemon.IsActive);
-        var atFullHp = active is { MaxHp: > 0 } && active.CurrentHp == active.MaxHp;
-        var asleep = active != null && (active.Condition.Split(' ').Contains(ASLEEP) ||
-                                        ShowdownId.ToId(active.Ability) == COMATOSE);
-        var boosts = context.Tracked.ActivePokemon?.Boosts;
-        var wishPending = PendingWishes.Read(lines).ContainsKey(ours ?? "");
+        var condition = active?.Condition.Split(' ') ?? [];
+        var tracked = context.Tracked.ActivePokemon;
+        var state = new GuardActiveState
+        {
+            AtFullHp = active is { MaxHp: > 0 } && active.CurrentHp == active.MaxHp,
+            Asleep = active != null && (condition.Contains(ASLEEP) || ShowdownId.ToId(active.Ability) == COMATOSE),
+            CurableStatus = condition.Any(CURABLE_STATUSES.Contains),
+            Boosts = tracked?.Boosts,
+            HasSubstitute = tracked?.Effects.Contains(SUBSTITUTE_EFFECT) == true,
+            WishPending = PendingWishes.Read(lines).ContainsKey(ours ?? "")
+        };
 
         for (var j = 0; j < BattleObservation.MoveCount; j++)
         {
             var move = observation.MoveSlotIds[j];
-            var reason = move == null ? null : MoveVeto(move, history, atFullHp, asleep, boosts, wishPending);
+            var reason = move == null ? null : MoveVeto(move, history, state);
             if (reason != null)
             {
                 vetoes[FIRST_MOVE_ACTION + j] = reason;
@@ -100,8 +116,7 @@ public class GladionActionGuard
         return vetoes;
     }
 
-    private string MoveVeto(string move, GuardHistory history, bool atFullHp, bool asleep,
-        IReadOnlyDictionary<string, int> boosts, bool wishPending)
+    private string MoveVeto(string move, GuardHistory history, GuardActiveState state)
     {
         if (history.OurActive != null && history.OpponentActive != null && !CHANGING_MOVES.Contains(move) &&
             history.ImmuneLines.TryGetValue((history.OurActive, move, history.OpponentActive), out var line) &&
@@ -111,14 +126,14 @@ public class GladionActionGuard
             return $"no effect on {history.OpponentActive} before";
         }
 
-        if (atFullHp && (move == REST ||
+        if (state.AtFullHp && (move == REST ||
                          (_dex.TryGetMove(move, out var entry) && entry.Heal is { Length: 2 } &&
                           entry.Target == SELF_TARGET)))
         {
             return "heals at full HP";
         }
 
-        if (!asleep && SLEEP_MOVES.Contains(move))
+        if (!state.Asleep && SLEEP_MOVES.Contains(move))
         {
             return "only works asleep";
         }
@@ -129,12 +144,23 @@ public class GladionActionGuard
             return "hazard already set";
         }
 
-        if (boosts != null && BoostsMaxed(move, boosts))
+        if (state.Boosts != null && BoostsMaxed(move, state.Boosts))
         {
             return "boosts already maxed";
         }
 
-        if (wishPending && move == PendingWishes.WISH)
+        if (move == TAKE_HEART && state.Boosts != null && !state.CurableStatus &&
+            Array.TrueForAll(TAKE_HEART_STATS, stat => state.Boosts.GetValueOrDefault(stat) >= MAX_BOOST))
+        {
+            return "nothing to raise or cure";
+        }
+
+        if (move == SUBSTITUTE && state.HasSubstitute)
+        {
+            return "substitute already up";
+        }
+
+        if (state.WishPending && move == PendingWishes.WISH)
         {
             return "Wish already pending";
         }

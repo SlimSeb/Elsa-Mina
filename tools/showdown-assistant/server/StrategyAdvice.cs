@@ -36,6 +36,15 @@ public sealed record StrategyAdvice
     /// <summary>The choices it looked at: every legal one for a model, the candidates for a search.</summary>
     public IReadOnlyList<SpreadEntry> Rows { get; init; } = [];
 
+    /// <summary>
+    /// The deep search: the candidates MCTS can't separate, within <see cref="TieMargin"/> of its best score, when
+    /// there are several (the one-turn score chose among them); empty otherwise.
+    /// </summary>
+    public IReadOnlyList<int> Tied { get; init; } = [];
+
+    /// <summary>The deep search: how close two of MCTS's scores must be to count as a tie.</summary>
+    public double? TieMargin { get; init; }
+
     /// <summary>The one-turn search answered what the opponent chose before in the same matchup.</summary>
     public bool UsesHistory { get; init; }
 

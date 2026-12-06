@@ -21,6 +21,9 @@ public class GladionActionGuardTest
     private static readonly string[] CHARGE_MOVES = ["earthquake", "rockblast", "glare", "charge"];
     private static readonly string[] WISH_MOVES = ["earthquake", "wish"];
     private const int WISH = 7;
+    private const int TAKE_HEART = 8;
+    private const int SUBSTITUTE = 9;
+    private static readonly string[] TAKE_HEART_MOVES = ["earthquake", "rockblast", "takeheart", "substitute"];
 
     private static readonly string[] IMMUNE =
     [
@@ -67,6 +70,12 @@ public class GladionActionGuardTest
     private IReadOnlyDictionary<int, string> GetVetoes(IEnumerable<string> lines, string condition = "258/258",
         bool forceSwitch = false, string[] moves = null) =>
         _guard.GetVetoes(CreateContext(lines, condition, forceSwitch), CreateObservation(moves));
+
+    private static BattlePokemonState Sandaconda(string condition) => new()
+    {
+        Ident = "p1: Sandaconda", IsActive = true, Condition = condition, CurrentHp = 200, MaxHp = 258,
+        Ability = "shedskin"
+    };
 
     [Test]
     public void Test_GetVetoes_ShouldVetoMoveAndItsTera_WhenItHadNoEffectOnTheSameTarget()
@@ -210,6 +219,58 @@ public class GladionActionGuardTest
 
         // Assert
         Assert.That(vetoes, Does.Not.ContainKey(COIL));
+    }
+
+    [Test]
+    public void Test_GetVetoes_ShouldVetoTakeHeart_WhenBothStatsAreMaxedAndNoStatusToCure()
+    {
+        // Arrange: Take Heart raises Sp. Atk and Sp. Def in its onHit (its data has no boosts) and cures a status
+        var battle = new SearchTestBattle();
+        var observation = CreateObservation(TAKE_HEART_MOVES);
+        battle.Apply("|-boost|p1a: Sandaconda|spa|6");
+        battle.Apply("|-boost|p1a: Sandaconda|spd|5");
+
+        // Act
+        var almost = _guard.GetVetoes(battle.Context, observation);
+        battle.Apply("|-boost|p1a: Sandaconda|spd|1");
+        var maxed = _guard.GetVetoes(battle.Context, observation);
+        battle.Context.SidePokemon = [Sandaconda("200/258 brn")];
+        var burned = _guard.GetVetoes(battle.Context, observation);
+        battle.Context.SidePokemon = [Sandaconda("200/258 slp")];
+        var asleep = _guard.GetVetoes(battle.Context, observation);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(almost, Does.Not.ContainKey(TAKE_HEART));
+            Assert.That(maxed[TAKE_HEART], Is.EqualTo("nothing to raise or cure"));
+            Assert.That(maxed[TAKE_HEART + TERA_OFFSET], Is.EqualTo(maxed[TAKE_HEART]));
+            Assert.That(burned, Does.Not.ContainKey(TAKE_HEART));
+            Assert.That(asleep[TAKE_HEART], Is.EqualTo("nothing to raise or cure"));
+        }
+    }
+
+    [Test]
+    public void Test_GetVetoes_ShouldVetoSubstitute_WhileOursIsUp()
+    {
+        // Arrange
+        var battle = new SearchTestBattle();
+        var observation = CreateObservation(TAKE_HEART_MOVES);
+        battle.Apply("|move|p1a: Sandaconda|Substitute|p1a: Sandaconda");
+        battle.Apply("|-start|p1a: Sandaconda|Substitute");
+
+        // Act
+        var up = _guard.GetVetoes(battle.Context, observation);
+        battle.Apply("|-end|p1a: Sandaconda|Substitute");
+        var broken = _guard.GetVetoes(battle.Context, observation);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(up[SUBSTITUTE], Is.EqualTo("substitute already up"));
+            Assert.That(up[SUBSTITUTE + TERA_OFFSET], Is.EqualTo(up[SUBSTITUTE]));
+            Assert.That(broken, Does.Not.ContainKey(SUBSTITUTE));
+        }
     }
 
     [Test]

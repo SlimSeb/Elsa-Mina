@@ -168,6 +168,37 @@ body.dark #elsamina-assistant {
   background: #3fa129;
 }
 
+#elsamina-assistant .ema-verdict {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--ema-accent);
+  border-radius: 4px;
+  background: var(--ema-best-bg);
+}
+
+#elsamina-assistant .ema-verdict-play {
+  font-size: 13px;
+}
+
+#elsamina-assistant .ema-verdict-play strong {
+  color: var(--ema-accent);
+}
+
+#elsamina-assistant .ema-verdict-reason {
+  margin-top: 2px;
+  color: var(--ema-muted);
+  font-size: 11px;
+}
+
+#elsamina-assistant .ema-verdict-provisional {
+  border-left-color: var(--ema-border);
+  background: transparent;
+}
+
+#elsamina-assistant .ema-verdict-provisional strong {
+  color: var(--ema-fg);
+}
+
 #elsamina-assistant .ema-actions {
   list-style: none;
   margin: 0;

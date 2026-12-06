@@ -133,6 +133,8 @@ public sealed class StrategyAnalyzer
         }
 
         var turn = report.OneTurn;
+        // The same rule the deep search chose with
+        var tied = DeepSearchScores.Tied(result.Scores, _search.TieMargin);
         return advice with
         {
             Kind = StrategyKind.Deep,
@@ -142,6 +144,8 @@ public sealed class StrategyAnalyzer
                 .Select((action, i) => new SpreadEntry(action, result.Shares[i], Finite(result.Scores[i]),
                     Finite(turn.Scores[i])))
                 .ToList(),
+            Tied = tied.Count(isTied => isTied) > 1 ? report.Candidates.Where((_, i) => tied[i]).ToList() : [],
+            TieMargin = _search.TieMargin,
             UsesHistory = turn.UsesHistory,
             OneTurn = oneTurn
         };

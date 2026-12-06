@@ -423,6 +423,33 @@ def test_guard_vetoes_boosting_moves_at_max_boosts():
     assert 6 not in A.guard_vetoes([], "p1", GUARD_REQUEST, moves, {**maxed, "spd": 5})
 
 
+def test_guard_vetoes_take_heart_with_nothing_to_raise_or_cure():
+    moves = ("earthquake", "takeheart")
+    lines = ["|switch|p1a: Sandaconda|Sandaconda, L84|258/258"]
+    maxed = {"spa": 6, "spd": 6}
+
+    def vetoes(boosts, condition="100/258"):
+        request = {"side": {"id": "p1", "pokemon": [
+            {"ident": "p1: Sandaconda", "active": True, "condition": condition, "ability": "shedskin"}]}}
+        return A.guard_vetoes(lines, "p1", request, moves, boosts)
+
+    # its boosts are in its onHit, not its data's: the boosts rule alone misses it
+    assert A.boosts_maxed("takeheart", maxed) is False
+    assert vetoes(maxed) == {7: "takeheart", 11: "takeheart"}
+    assert vetoes({**maxed, "spd": 5}) == {}
+    assert vetoes(maxed, "100/258 brn") == {}            # it cures the burn
+    assert vetoes(maxed, "100/258 slp") == {7: "takeheart", 11: "takeheart"}   # awake before it moves
+    assert vetoes(None) == {}
+
+
+def test_guard_vetoes_substitute_while_ours_is_up():
+    moves = ("earthquake", "substitute")
+    lines = ["|switch|p1a: Sandaconda|Sandaconda, L84|258/258"]
+    assert A.guard_vetoes(lines, "p1", GUARD_REQUEST, moves, {}, substitute=True) == {7: "substitute",
+                                                                                     11: "substitute"}
+    assert A.guard_vetoes(lines, "p1", GUARD_REQUEST, moves, {}) == {}
+
+
 def test_a_guard_rule_the_battle_contradicts_is_left_out():
     played = {"status": "committed", "choice": "move calmmind", "action": 6, "mask": np.ones(14, bool),
               "vetoes": {6: "boosts", 10: "boosts", 8: "heal"}}

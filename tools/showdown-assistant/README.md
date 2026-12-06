@@ -74,11 +74,16 @@ mismatch there would not show: the model still suggests legal moves, it just pla
     the whole bar. Scores: the value one turn ahead.
   - **1.1 raw**, **1.0 raw**: each model alone, its policy's probabilities.
 - **Eval**: the model's value of the position, from about -1 (losing) to +1 (winning).
-- **One row per legal choice**, ordered by the tab's spread. The highlighted row is the tab's recommendation, and
-  the matching Showdown button gets a blue outline. With tera, the Terastallize checkbox does too. A search tab's
-  recommendation is its best score (the bot itself would sometimes draw from the spread instead, so that it can't be
-  read). On a search tab, the model's own choice gets a `model` badge when the search disagrees, and the choices the
-  search didn't look at (it only searches the model's likeliest three) are greyed out. Hover a row for its numbers.
+- **Play ...**: what to play, and why, in words. The deep tab plays MCTS's best score, but scores within 0.02 of it
+  are a tie, and among tied choices the one-turn score decides. So its choice is not always the one with the most
+  visits or even the best MCTS score: the line then names the choices it is tied with. The one-turn tab plays its best
+  score, a model's tab its likeliest choice. While the tab's search runs, it reads "For now ...": the model's pick.
+- **One row per legal choice**: the tab's choice first, the matching Showdown button outlined in blue (with tera, the
+  Terastallize checkbox too), then the others as the tab ranks them, by score on a search tab, by probability on a
+  model's. The bot itself would sometimes draw from a search's spread instead of playing its best score, so that it
+  can't be read. On the deep tab, the choices tied with the best carry a `tie` badge. On a search tab, the model's own
+  choice gets a `model` badge when the search disagrees, and the choices the search didn't look at (it only searches
+  the model's likeliest three) are greyed out. Hover a row for its numbers.
 - **While a search runs** (about a second for the one-turn search, three for the deep search, more with a longer
   `--MctsMilliseconds`), the tab shows the model's probabilities and outlines its choice, then the search's. A search
   still running when the next decision comes is stopped, so it doesn't slow down the next one.
@@ -110,7 +115,7 @@ offers, and sets the server address.
 |---|---|---|
 | `GET /status` | | `{ model, loaded, strategies, trainedFormat }`: `strategies` lists the tabs, each with its `name`, `label`, `description`, `kind` (`deep`, `search`, `model`), `available` and, when it isn't, a `message`, and for a search its `timeoutSeconds` (the extension waits a little longer). |
 | `POST /battles/{roomId}/frames` | `{ frames: [">battle-…\n|…"], reset }` | The advice after applying the frames in order: `status` (`unchanged`, `advice`, `waiting`, `unsupported`, `over`, `closed`), `rqid`, `turn`, the first model's `value` and `best`, `actions` with each choice's `label`, `probability` (the first model's), `veto` and `choice` (`move 2 terastallize`), and `strategies`. `partial` means the server didn't see the battle's start. |
-| `POST /battles/{roomId}/analysis` | `{ rqid, strategy }` | One tab: `status` (`analyzed`, `skipped` when there is nothing to search, `stale`, `unavailable`, `failed`), `best`, `value`, `kind` (what the rows' numbers are: `deep`, `search`, or `model` probabilities), `rows` (`{ action, share, score, oneTurnScore }`), `legend` and `message`. The deep search's answer carries its one-turn search's as `oneTurn`. |
+| `POST /battles/{roomId}/analysis` | `{ rqid, strategy }` | One tab: `status` (`analyzed`, `skipped` when there is nothing to search, `stale`, `unavailable`, `failed`), `best`, `value`, `kind` (what the rows' numbers are: `deep`, `search`, or `model` probabilities), `rows` (`{ action, share, score, oneTurnScore }`), for the deep search `tied` (the actions within `tieMargin` of MCTS's best score, when there are several), `legend` and `message`. The deep search's answer carries its one-turn search's as `oneTurn`. |
 | `DELETE /battles/{roomId}` | | Forgets the room. |
 
 The server only listens on 127.0.0.1, and it only answers cross-origin calls from `moz-extension://` origins.

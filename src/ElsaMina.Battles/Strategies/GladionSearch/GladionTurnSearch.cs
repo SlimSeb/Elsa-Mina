@@ -76,6 +76,9 @@ public class GladionTurnSearch
 
     public TimeSpan Timeout => _options.Timeout;
 
+    /// <summary>How close two deep scores are to count as a tie, which the one-turn score then breaks.</summary>
+    public double TieMargin => _options.TieMargin;
+
     /// <summary>
     /// The action to play after searching one turn ahead among the <paramref name="allowed"/> ones, or null when there
     /// is nothing to search (a forced switch, a single candidate) or nothing came out of it.

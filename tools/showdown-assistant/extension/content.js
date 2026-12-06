@@ -413,14 +413,18 @@
       body.append(evaluation);
     }
 
+    const recommended = recommendedAction(room);
+    drawVerdict(body, advice, strategy, analysis, recommended);
+
     // Until the tab's strategy answers, the first model's probabilities
     const spread = new Map((ready ? analysis.rows : advice.actions.map((action) =>
       ({ action: action.action, share: action.probability }))).map((row) => [row.action, row]));
     const entries = advice.actions.map((action) => ({ action, row: spread.get(action.action) ?? null }));
-    entries.sort((first, second) => compareDescending(sortKey(first), sortKey(second)));
+    entries.sort((first, second) =>
+      compareDescending(sortKey(first, recommended, searched), sortKey(second, recommended, searched)));
 
-    const recommended = recommendedAction(room);
     const modelDiffers = searched && advice.best !== recommended;
+    const tied = new Set(ready && analysis.kind === 'deep' ? analysis.tied ?? [] : []);
     const list = element('ol', `ema-actions${ready ? '' : ' ema-provisional'}`);
     for (const { action, row: entry } of entries) {
       const row = element('li', 'ema-action');
@@ -469,6 +473,11 @@
         badge.title = 'What the model alone would play';
         row.append(badge);
       }
+      if (tied.has(action.action)) {
+        const badge = element('span', 'ema-badge ema-badge-search', 'tie');
+        badge.title = `MCTS can't separate it from the best (within ${analysis.tieMargin}): the one-turn score decides`;
+        row.append(badge);
+      }
       list.append(row);
     }
     body.append(list);
@@ -481,9 +490,85 @@
     }
   }
 
-  // Rows with the strategy's numbers first, by share then score; the others by the model's probability
-  function sortKey({ action, row }) {
-    return [row ? 1 : 0, row?.share ?? 0, row?.score ?? -Infinity, action.probability];
+  // The tab's choice first, then the others the way it ranks them: a search by score (what it chooses by), a model by
+  // probability; last the choices a search didn't look at, by the model's probability
+  function sortKey({ action, row }, recommended, byScore) {
+    const share = row?.share ?? 0;
+    const score = row?.score ?? -Infinity;
+    return [action.action === recommended ? 1 : 0, row ? 1 : 0, byScore ? score : share, byScore ? share : score,
+      action.probability];
+  }
+
+  // What to play, in words: the tab's choice, and why it beat the others
+  function drawVerdict(body, advice, strategy, analysis, recommended) {
+    const action = advice.actions.find((candidate) => candidate.action === recommended);
+    if (!action) {
+      return;
+    }
+    const ready = isReady(analysis);
+    const running = !analysis || analysis.status === 'running';
+    const verdict = element('div', `ema-verdict${running ? ' ema-verdict-provisional' : ''}`);
+    const play = element('div', 'ema-verdict-play', running ? 'For now ' : 'Play ');
+    play.append(element('strong', null, choiceName(action)));
+    verdict.append(play);
+    let reason = 'The model\'s pick: this tab could not run';
+    if (ready) {
+      reason = verdictReason(advice, analysis, recommended);
+    } else if (running) {
+      reason = strategy && strategy.kind !== 'model' ? 'The model\'s pick, until the search answers' : '';
+    }
+    if (reason) {
+      verdict.append(element('div', 'ema-verdict-reason', reason));
+    }
+    body.append(verdict);
+  }
+
+  function choiceName(action) {
+    if (action.kind === 'switch') {
+      return `switch to ${action.label}`;
+    }
+    return action.terastallize ? `${action.label} + Tera ${action.teraType ?? ''}`.trim() : action.label;
+  }
+
+  function joinNames(names) {
+    return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  }
+
+  function verdictReason(advice, analysis, recommended) {
+    const rows = analysis.rows ?? [];
+    const best = rows.find((row) => row.action === recommended);
+    if (!best) {
+      return '';
+    }
+    const name = (row) => choiceName(advice.actions.find((action) => action.action === row.action) ?? { label: '?' });
+    const runnerUp = (key) => rows
+      .filter((row) => row.action !== recommended && typeof row[key] === 'number')
+      .sort((first, second) => second[key] - first[key])[0];
+    if (analysis.kind === 'deep') {
+      const rivals = rows.filter((row) => row.action !== recommended && (analysis.tied ?? []).includes(row.action));
+      if (rivals.length > 0) {
+        const rival = rivals.sort((first, second) => (second.oneTurnScore ?? -Infinity) -
+          (first.oneTurnScore ?? -Infinity))[0];
+        const scores = typeof best.oneTurnScore === 'number' && typeof rival.oneTurnScore === 'number'
+          ? ` (${signed(best.oneTurnScore)} vs ${signed(rival.oneTurnScore)})` : '';
+        return `As good as ${joinNames(rivals.map(name))} many turns ahead, and the best of them one turn ` +
+          `ahead${scores}`;
+      }
+      const next = runnerUp('score');
+      return next
+        ? `Best many turns ahead: ${signed(best.score)}, next ${name(next)} ${signed(next.score)}`
+        : `The only choice MCTS scored: ${signed(best.score)}`;
+    }
+    if (analysis.kind === 'search') {
+      const what = analysis.usesHistory ? 'Best answer to the opponent\'s earlier choices' : 'Best one turn ahead';
+      const next = runnerUp('score');
+      if (typeof best.score !== 'number') {
+        return what;
+      }
+      return next ? `${what}: ${signed(best.score)}, next ${name(next)} ${signed(next.score)}`
+        : `${what}: ${signed(best.score)}`;
+    }
+    return `The model's likeliest choice: ${Math.round(best.share * 100)}%`;
   }
 
   function compareDescending(first, second) {
@@ -511,7 +596,7 @@
     }
     if (!analysis || analysis.status === 'running') {
       const searching = { deep: 'Looking many turns ahead', search: 'Looking one turn ahead' }[strategy.kind];
-      return [searching ? `${searching}… (the model's own choice meanwhile)` : 'Running the model…'];
+      return [searching ? `${searching}…` : 'Running the model…'];
     }
     if (!isReady(analysis)) {
       return analysis.message ? [`${strategy.label}: ${analysis.message}`] : [];

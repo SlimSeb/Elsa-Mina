@@ -3,9 +3,9 @@
 // - new (default): the new client, whose connection Worker posts { type: 'message', data } to the page, and its
 //   data-cmd buttons ("/move 2", "/switch 3", "/move 2 terastallize" once the Tera box is ticked);
 // - classic: the classic client, with SockJS frames on a WebSocket and its chooseMove / chooseSwitch buttons.
-// Checks that the panel recommends what the server's default strategy does, that the matching button is highlighted,
-// that only the tab shown runs its strategy (and that the deep search fills the one-turn tab), and the offline, choice,
-// hidden room and battle end paths. Start the server first, then, from the repository root:
+// Checks that the panel recommends what the server's default strategy does (its verdict line and its rows), that the
+// matching button is highlighted, that only the tab shown runs its strategy (and that the deep search fills the
+// one-turn tab), and the offline, choice, hidden room and battle end paths. Start the server first, then, from the repository root:
 //
 //   node tools/showdown-assistant/tests/extension_harness.mjs tools/showdown-assistant/extension \
 //     http://127.0.0.1:7685 test/ElsaMina.UnitTests/Battles/Strategies/GladionV1_1_22M/Fixtures/battle-gen9randombattle-4187-p1.json.gz [new|classic]
@@ -214,6 +214,8 @@ async function waitFor(predicate, ms = 15000) {
 }
 const highlightedButtons = () => buttons.filter((button) => button.classList.contains('ema-highlight'));
 const bestLabel = () => panel()?.find('ema-best')[0]?.find('ema-label')[0]?.textContent.replace('⇄', '');
+// The line above the rows: "Play Moonlight" (or "For now ..." while the search runs)
+const verdict = () => panel()?.find('ema-verdict-play')[0]?.textContent ?? '';
 const describe = (button) => (button ? JSON.stringify(button.attributes) : 'none');
 const isReady = (analysis) => analysis?.status === 'analyzed' || analysis?.status === 'skipped';
 const defaultStrategy = (advice) => advice?.strategies.find((strategy) => strategy.available)?.name ?? null;
@@ -236,6 +238,8 @@ async function checkTab(name, rqid, what) {
   check(ok, `${what}: the ${name} tab answered`);
   const expected = expectedAction(name, rqid);
   check(bestLabel() === expected?.label, `${what}: panel shows ${bestLabel()}, ${name} recommends ${expected?.label}`);
+  check(verdict().startsWith('Play ') && verdict().includes(expected?.label),
+    `${what}: the verdict says ${verdict()}, ${name} recommends ${expected?.label}`);
   check(highlightedButtons()[0] === expectedButton(expected), `${what}: ${expected?.choice} highlighted`);
 }
 
@@ -283,6 +287,8 @@ for (let index = 0; index < decisions.length; index++) {
     `decision ${index}: only the default tab (${defaultName}) ran, asked ${JSON.stringify(asked)}`);
   const expected = expectedAction(defaultName, rqid);
   check(bestLabel() === expected.label, `decision ${index}: panel shows ${bestLabel()}, server recommends ${expected.label}`);
+  check(verdict().startsWith('Play ') && verdict().includes(expected.label),
+    `decision ${index}: the verdict says ${verdict()}, server recommends ${expected.label}`);
   check(highlightedButtons().length === 1 && highlightedButtons()[0] === expectedButton(expected),
     `decision ${index}: ${expected.choice} highlights ${highlightedButtons().map(describe)}`);
   check(teraLabel.classList.contains('ema-highlight') === expected.terastallize, `decision ${index}: tera highlight`);
