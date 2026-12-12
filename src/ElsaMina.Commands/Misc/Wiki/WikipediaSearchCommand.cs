@@ -25,10 +25,11 @@ public class WikipediaSearchCommand : Command
 
     public override async Task RunAsync(IContext context, CancellationToken cancellationToken = default)
     {
+        var languageCode = context.Culture.TwoLetterISOLanguageName;
+        var apiUrl = string.Format(WIKIPEDIA_API_URL, languageCode);
         try
         {
-            var languageCode = context.Culture.TwoLetterISOLanguageName;
-            var page = await SearchPage(context.Target, languageCode, cancellationToken);
+            var page = await SearchPage(context.Target, apiUrl, cancellationToken);
 
             if (page == null)
             {
@@ -36,7 +37,7 @@ public class WikipediaSearchCommand : Command
                 return;
             }
 
-            var pageData = await FetchPageDetails(page.PageId, languageCode, cancellationToken);
+            var pageData = await FetchPageDetails(page.PageId, apiUrl, cancellationToken);
             if (pageData == null)
             {
                 context.ReplyRankAwareLocalizedMessage("wiki_page_not_found");
@@ -58,13 +59,13 @@ public class WikipediaSearchCommand : Command
                 $"""{imageTag}{line} <a href="https://{languageCode}.wikipedia.org/wiki/{page.Title}">{page.Title}</a><br>""";
             context.ReplyHtml(box, rankAware: true);
         }
-        catch (Exception ex)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            context.ReplyRankAwareLocalizedMessage("wiki_error", ex.Message);
+            WikiSearchFailures.Report(context, Name, apiUrl, exception);
         }
     }
 
-    private async Task<WikiExtractPage> FetchPageDetails(int pageId, string languageCode,
+    private async Task<WikiExtractPage> FetchPageDetails(int pageId, string apiUrl,
         CancellationToken cancellationToken)
     {
         var queryParameters = new Dictionary<string, string>
@@ -79,13 +80,12 @@ public class WikipediaSearchCommand : Command
             ["pithumbsize"] = "200"
         };
         var pageDataResponse = await _httpService.SendAsync<WikipediaExtractResponse>(
-            HttpRequest.Get(string.Format(WIKIPEDIA_API_URL, languageCode)).WithQueryParameters(queryParameters),
-            cancellationToken);
+            WikiApiRequest.Get(apiUrl, queryParameters), cancellationToken);
         var pageData = pageDataResponse.Data?.Query?.Pages?.Values.FirstOrDefault();
         return pageData;
     }
 
-    private async Task<WikiPage> SearchPage(string searchTerms, string languageCode,
+    private async Task<WikiPage> SearchPage(string searchTerms, string apiUrl,
         CancellationToken cancellationToken)
     {
         var queryParameters = new Dictionary<string, string>
@@ -98,8 +98,7 @@ public class WikipediaSearchCommand : Command
         };
 
         var listQueryResponse = await _httpService.SendAsync<WikipediaApiSearchResponse>(
-            HttpRequest.Get(string.Format(WIKIPEDIA_API_URL, languageCode)).WithQueryParameters(queryParameters),
-            cancellationToken);
+            WikiApiRequest.Get(apiUrl, queryParameters), cancellationToken);
         var pages = listQueryResponse.Data?.Query?.Pages;
         if (pages == null || pages.Count == 0)
         {

@@ -1,3 +1,4 @@
+using System.Net;
 using ElsaMina.Commands.Misc.Wiki;
 using ElsaMina.Core.Contexts;
 using ElsaMina.Core.Services.Commands;
@@ -221,6 +222,72 @@ public class WikiMediaSearchCommandTest
 
         // Assert
         context.Received(1).ReplyRankAwareLocalizedMessage("wiki_error");
+    }
+
+    [TestCase(HttpStatusCode.Forbidden)]
+    [TestCase(HttpStatusCode.TooManyRequests)]
+    public async Task Test_RunAsync_ShouldReplyThatTheSiteRefused_WhenSiteRefusesTheBot(HttpStatusCode statusCode)
+    {
+        // Arrange
+        var context = MakeContext();
+        _mockHttpService
+            .SendAsync<WikipediaApiSearchResponse>(Arg.Any<HttpRequest>(), Arg.Any<CancellationToken>())
+            .Throws(new HttpException(statusCode, "<html>Just a moment...</html>"));
+
+        // Act
+        await _command.RunAsync(context);
+
+        // Assert
+        context.Received(1).ReplyRankAwareLocalizedMessage("wiki_site_refused", "test.wiki", (int)statusCode);
+    }
+
+    [Test]
+    public void Test_RunAsync_ShouldLetCancellationThrough_WhenCommandIsCancelled()
+    {
+        // Arrange
+        var context = MakeContext();
+        using var cancellationTokenSource = new CancellationTokenSource();
+        cancellationTokenSource.Cancel();
+        _mockHttpService
+            .SendAsync<WikipediaApiSearchResponse>(Arg.Any<HttpRequest>(), Arg.Any<CancellationToken>())
+            .Throws(new OperationCanceledException(cancellationTokenSource.Token));
+
+        // Act & Assert
+        Assert.CatchAsync<OperationCanceledException>(() => _command.RunAsync(context, cancellationTokenSource.Token));
+        context.DidNotReceive().ReplyRankAwareLocalizedMessage(Arg.Any<string>(), Arg.Any<object[]>());
+    }
+
+    // --- Requests ---
+
+    [Test]
+    public async Task Test_RunAsync_ShouldIdentifyTheBot_WhenQueryingTheWiki()
+    {
+        // Arrange
+        var context = MakeContext();
+        SetupSearchResponse();
+        SetupParseResponse("Some description.");
+        SetupThumbnailResponse();
+
+        // Act
+        await _command.RunAsync(context);
+
+        // Assert
+        await _mockHttpService.Received(1).SendAsync<WikipediaApiSearchResponse>(
+            Arg.Is<HttpRequest>(request => IsWikiApiRequest(request, "https://test.wiki/api.php")),
+            Arg.Any<CancellationToken>());
+        await _mockHttpService.Received(1).SendAsync<PokepediaParseResponse>(
+            Arg.Is<HttpRequest>(request => IsWikiApiRequest(request, "https://test.wiki/api.php")),
+            Arg.Any<CancellationToken>());
+        await _mockHttpService.Received(1).SendAsync<WikipediaExtractResponse>(
+            Arg.Is<HttpRequest>(request => IsWikiApiRequest(request, "https://test.wiki/api.php")),
+            Arg.Any<CancellationToken>());
+    }
+
+    private static bool IsWikiApiRequest(HttpRequest request, string apiUrl)
+    {
+        return request.Uri == apiUrl
+               && request.Headers["User-Agent"] == WikiApiRequest.USER_AGENT
+               && request.Headers["Accept"] == "application/json";
     }
 
     // --- Wikitext parsing (tested through RunAsync) ---

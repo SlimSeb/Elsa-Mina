@@ -4,7 +4,6 @@ using ElsaMina.Core.Contexts;
 using ElsaMina.Core.Services.Commands;
 using ElsaMina.Core.Services.Http;
 using ElsaMina.Core.Services.Images;
-using ElsaMina.Logging;
 
 namespace ElsaMina.Commands.Misc.Wiki;
 
@@ -54,10 +53,9 @@ public abstract partial class WikiMediaSearchCommand : Command
             var box = $"""{imageTag}{extract} <a href="{pageUrl}">{page.Title}</a><br>""";
             context.ReplyHtml(box, rankAware: true);
         }
-        catch (Exception ex)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            Log.Error(ex, "An error occurred while fetching Wiki");
-            context.ReplyRankAwareLocalizedMessage("wiki_error");
+            WikiSearchFailures.Report(context, Name, ApiUrl, exception);
         }
     }
 
@@ -72,7 +70,7 @@ public abstract partial class WikiMediaSearchCommand : Command
             ["format"] = "json"
         };
         var response = await _httpService.SendAsync<WikipediaApiSearchResponse>(
-            HttpRequest.Get(ApiUrl).WithQueryParameters(queryParameters), cancellationToken);
+            WikiApiRequest.Get(ApiUrl, queryParameters), cancellationToken);
         var pages = response.Data?.Query?.Pages;
         if (pages == null || pages.Count == 0)
         {
@@ -107,7 +105,7 @@ public abstract partial class WikiMediaSearchCommand : Command
             ["prop"] = "wikitext"
         };
         var response = await _httpService.SendAsync<PokepediaParseResponse>(
-            HttpRequest.Get(ApiUrl).WithQueryParameters(queryParameters), cancellationToken);
+            WikiApiRequest.Get(ApiUrl, queryParameters), cancellationToken);
         return response.Data?.Parse?.Wikitext?.Content ?? string.Empty;
     }
 
@@ -123,7 +121,7 @@ public abstract partial class WikiMediaSearchCommand : Command
             ["pithumbsize"] = "200"
         };
         var response = await _httpService.SendAsync<WikipediaExtractResponse>(
-            HttpRequest.Get(ApiUrl).WithQueryParameters(queryParameters), cancellationToken);
+            WikiApiRequest.Get(ApiUrl, queryParameters), cancellationToken);
         return response.Data?.Query?.Pages?.Values.FirstOrDefault()?.Thumbnail;
     }
 

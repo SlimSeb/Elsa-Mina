@@ -87,6 +87,9 @@
     <data name="wiki_error" xml:space="preserve">
         <value>Se ha producido un error al buscar la página</value>
     </data>
+    <data name="wiki_site_refused" xml:space="preserve">
+        <value>{0} ha rechazado la solicitud (HTTP {1}): puede que el sitio esté bloqueando a los bots en este momento.</value>
+    </data>
     <data name="wikipedia_help" xml:space="preserve">
         <value>Busca una página en Wikipedia. Sintaxis: -wikipedia &lt;términos&gt;</value>
     </data>

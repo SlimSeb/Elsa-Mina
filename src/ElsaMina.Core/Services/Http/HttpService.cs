@@ -97,8 +97,22 @@ public class HttpService : IHttpService
             return response;
         }
 
-        var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-        throw new HttpException(response.StatusCode, errorContent);
+        using (response)
+        {
+            var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
+            throw new HttpException(response.StatusCode, errorContent, requestMessage.Method.Method,
+                requestMessage.RequestUri, IsBotChallenge(response));
+        }
+    }
+
+    /// <summary>
+    /// Cloudflare marque ainsi les pages de challenge qu'il sert à la place du site quand il prend la requête pour
+    /// celle d'un bot : aucun en-tête ne la fera passer, seul le site peut autoriser le bot
+    /// </summary>
+    private static bool IsBotChallenge(HttpResponseMessage response)
+    {
+        return response.Headers.TryGetValues("cf-mitigated", out var values)
+               && values.Any(value => value.Equals("challenge", StringComparison.OrdinalIgnoreCase));
     }
 
     private static async Task<string> ReadTransformedContentAsync(HttpRequest request,

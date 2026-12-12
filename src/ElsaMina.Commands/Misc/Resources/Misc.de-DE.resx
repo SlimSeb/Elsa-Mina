@@ -87,6 +87,9 @@
     <data name="wiki_error" xml:space="preserve">
         <value>Beim Abrufen der Seite ist ein Fehler aufgetreten</value>
     </data>
+    <data name="wiki_site_refused" xml:space="preserve">
+        <value>{0} hat die Anfrage abgelehnt (HTTP {1}): Die Seite blockiert gerade möglicherweise Bots.</value>
+    </data>
     <data name="wikipedia_help" xml:space="preserve">
         <value>Sucht auf Wikipedia nach einer Seite. Syntax: -wikipedia &lt;Suchbegriff&gt;</value>
     </data>

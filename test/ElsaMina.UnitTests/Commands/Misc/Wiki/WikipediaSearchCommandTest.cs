@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using ElsaMina.Commands.Misc.Wiki;
 using ElsaMina.Core.Contexts;
 using ElsaMina.Core.Services.Http;
@@ -108,6 +109,51 @@ public class WikipediaSearchCommandTest
         await _command.RunAsync(context);
 
         // Assert
-        context.Received(1).ReplyRankAwareLocalizedMessage("wiki_error", "Error");
+        context.Received(1).ReplyRankAwareLocalizedMessage("wiki_error");
+    }
+
+    [Test]
+    public async Task RunAsync_ShouldReplyThatTheSiteRefused_WhenWikimediaRateLimitsTheBot()
+    {
+        // Arrange
+        var context = Substitute.For<IContext>();
+        context.Culture.Returns(new CultureInfo("fr-FR"));
+        context.Target.Returns("Test");
+        _mockHttpService.SendAsync<WikipediaApiSearchResponse>(Arg.Any<HttpRequest>(), Arg.Any<CancellationToken>())
+            .Throws(new HttpException(HttpStatusCode.TooManyRequests, "We suspect this request is automated"));
+
+        // Act
+        await _command.RunAsync(context);
+
+        // Assert
+        context.Received(1).ReplyRankAwareLocalizedMessage("wiki_site_refused", "fr.wikipedia.org", 429);
+    }
+
+    [Test]
+    public async Task RunAsync_ShouldIdentifyTheBot_WhenQueryingWikipedia()
+    {
+        // Arrange
+        var context = Substitute.For<IContext>();
+        context.Culture.Returns(new CultureInfo("en-US"));
+        context.Target.Returns("Pikachu");
+        var searchResponse = new WikipediaApiSearchResponse
+        {
+            Query = new QueryPages
+            {
+                Pages = new Dictionary<string, WikiPage> { { "1", new WikiPage { PageId = 1, Title = "Pikachu" } } }
+            }
+        };
+        _mockHttpService.SendAsync<WikipediaApiSearchResponse>(Arg.Any<HttpRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new HttpResponse<WikipediaApiSearchResponse> { Data = searchResponse });
+
+        // Act
+        await _command.RunAsync(context);
+
+        // Assert
+        await _mockHttpService.Received(1).SendAsync<WikipediaApiSearchResponse>(
+            Arg.Is<HttpRequest>(request => request.Uri == "https://en.wikipedia.org/w/api.php"
+                                           && request.Headers["User-Agent"] == WikiApiRequest.USER_AGENT
+                                           && request.Headers["Accept"] == "application/json"),
+            Arg.Any<CancellationToken>());
     }
 }

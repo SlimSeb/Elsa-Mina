@@ -14,6 +14,7 @@ public class HttpServiceTest
     private string _baseUrl;
     private HttpStatusCode _responseStatus;
     private string _responseBody;
+    private Dictionary<string, string> _responseHeaders;
     private string _receivedMethod;
     private string _receivedUrl;
     private string _receivedBody;
@@ -34,6 +35,7 @@ public class HttpServiceTest
 
         _responseStatus = HttpStatusCode.OK;
         _responseBody = "";
+        _responseHeaders = new Dictionary<string, string>();
         _telemetryService = Substitute.For<ITelemetryService>();
         _service = new HttpService(_telemetryService);
     }
@@ -77,6 +79,11 @@ public class HttpServiceTest
             }
 
             context.Response.StatusCode = (int)_responseStatus;
+            foreach (var header in _responseHeaders)
+            {
+                context.Response.Headers.Add(header.Key, header.Value);
+            }
+
             var bytes = Encoding.UTF8.GetBytes(_responseBody);
             await context.Response.OutputStream.WriteAsync(bytes);
             context.Response.Close();
@@ -227,9 +234,49 @@ public class HttpServiceTest
         {
             Assert.That(exception.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             Assert.That(exception.ResponseContent, Is.EqualTo("missing"));
-            Assert.That(exception.Message, Is.EqualTo("HttpException: missing (NotFound)"));
+            Assert.That(exception.IsBotChallenge, Is.False);
+            Assert.That(exception.Message, Is.EqualTo($"GET {_baseUrl} returned 404 NotFound: missing"));
         }
         _telemetryService.Received(1).RecordHttpRequest("GET", "127.0.0.1", 404);
+    }
+
+    [Test]
+    public void Test_SendAsync_ShouldDescribeTheBotChallenge_WhenCloudflareAnswersInsteadOfTheSite()
+    {
+        // Arrange
+        _responseStatus = HttpStatusCode.Forbidden;
+        _responseHeaders["cf-mitigated"] = "challenge";
+        _responseBody = "<!DOCTYPE html><html><head><title>Just a moment...</title><style>*{margin:0}</style></head>"
+                        + "<body><script>var challenge = 1;</script><p>Checking your browser</p></body></html>";
+
+        // Act
+        var exception = Assert.ThrowsAsync<HttpException>(() =>
+            _service.SendAsync<HttpServiceTestPayload>(HttpRequest.Get(_baseUrl + "w/api.php")
+                .WithQueryParameter("key", "secret-api-key")));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception.IsBotChallenge, Is.True);
+            Assert.That(exception.RequestMethod, Is.EqualTo("GET"));
+            Assert.That(exception.RequestTarget, Is.EqualTo(_baseUrl + "w/api.php"));
+            Assert.That(exception.Message, Is.EqualTo(
+                $"GET {_baseUrl}w/api.php returned 403 Forbidden (bot challenge): Just a moment... Checking your browser"));
+            Assert.That(exception.Message, Does.Not.Contain("secret-api-key"));
+        }
+    }
+
+    [Test]
+    public async Task Test_SendForStringAsync_ShouldSendTheRequestUserAgent_WhenRequestSetsOne()
+    {
+        // Arrange
+        const string userAgent = "TestBot/1.0 (+https://example.org/bot; test bot)";
+
+        // Act
+        await _service.SendForStringAsync(HttpRequest.Get(_baseUrl).WithHeader("User-Agent", userAgent));
+
+        // Assert
+        Assert.That(_receivedHeaders["User-Agent"], Is.EqualTo(userAgent));
     }
 
     [Test]
