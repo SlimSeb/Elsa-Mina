@@ -54,6 +54,7 @@ from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 import numpy as np
+from poke_env.battle.move import Move
 from poke_env.data import GenData, to_id_str
 
 import encoder as E
@@ -221,10 +222,22 @@ def _condition(text: str) -> Tuple[int, int, str]:
     return int(current or 0), int(maximum or 0), status
 
 
+_POWER_SUFFIXED_MOVES = ("return", "frustration", "hiddenpower")
+
+
+def _sim_move_id(move: str) -> str:
+    """A move of the request's team list as Showdown's dex knows it. The list writes Return and
+    Frustration with their power ("return102") and Hidden Power with its type and power
+    ("hiddenpowerfire60"), where the active moves say "return" and "hiddenpower". search_sim.js
+    builds a gen 9 battle, which has no "return102" move: its PP came out null and gladion-mcts
+    refused the whole request (SearchPositionBuilder.SimulatorMoveId in C#)."""
+    return re.sub(r"\d+$", "", move) if Move.retrieve_id(move) in _POWER_SUFFIXED_MOVES else move
+
+
 def _ours(battle, request: dict, locks: Sequence[dict] = ()) -> dict:
     side = request.get("side") or {}
     active_request = (request.get("active") or [{}])[0]
-    active_pp = {m.get("id"): m.get("pp") for m in active_request.get("moves", [])}
+    active_pp = {Move.retrieve_id(m.get("id") or ""): m.get("pp") for m in active_request.get("moves", [])}
     enabled = [m.get("id") for m in active_request.get("moves", []) if not m.get("disabled")]
     pokemon = []
     for p in side.get("pokemon", []):
@@ -233,7 +246,8 @@ def _ours(battle, request: dict, locks: Sequence[dict] = ()) -> dict:
         level = next((int(d[1:]) for d in details if re.fullmatch(r"L\d+", d)), 100)
         gender = next((d for d in details if d in ("M", "F")), "")
         hp, maxhp, status = _condition(p.get("condition", "0 fnt"))
-        moves = [{"id": m, "pp": active_pp.get(m) if p.get("active") else None} for m in p.get("moves", [])]
+        moves = [{"id": _sim_move_id(m), "pp": active_pp.get(Move.retrieve_id(m)) if p.get("active") else None}
+                 for m in p.get("moves", [])]
         entry = {
             "name": _name(p["ident"]), "species": details[0], "level": level, "gender": gender,
             "moves": moves, "item": p.get("item", ""), "ability": p.get("ability") or p.get("baseAbility"),

@@ -11,6 +11,14 @@ public class WorkerProcessPoolTest
     private const string SHELL = "/bin/sh";
     private const string ANSWERS = """while read line; do echo '{"results": [], "error": null}'; done""";
     private const string REFUSES = """while read line; do echo '{"error": "bad request"}'; done""";
+    private const string REFUSES_COUNTING = """
+                                            count=0
+                                            while read line; do
+                                              count=$((count + 1))
+                                              echo "{\"error\": \"bad request $count\"}"
+                                            done
+                                            """;
+    private const string CRASHES = "read line; exit 1";
     private const string HANGS = "read line; exec sleep 30";
     private static readonly TimeSpan TIMEOUT = TimeSpan.FromSeconds(5);
 
@@ -67,7 +75,7 @@ public class WorkerProcessPoolTest
     public async Task Test_RequestAsync_ShouldTurnItselfOff_AfterFiveFailuresInARow()
     {
         // Arrange
-        Pool(REFUSES);
+        Pool(CRASHES);
         var failedBeforeTheFifth = false;
 
         // Act
@@ -80,7 +88,7 @@ public class WorkerProcessPoolTest
             }
             catch (InvalidOperationException)
             {
-                // Expected: the worker refuses every request
+                // Expected: every worker exits without answering
             }
         }
 
@@ -89,6 +97,35 @@ public class WorkerProcessPoolTest
         {
             Assert.That(failedBeforeTheFifth, Is.False);
             Assert.That(_pool.HasFailed, Is.True);
+        }
+    }
+
+    [Test]
+    public async Task Test_RequestAsync_ShouldStayOnWithTheSameWorker_WhenItRefusesFiveRequestsInARow()
+    {
+        // Arrange
+        Pool(REFUSES_COUNTING);
+        var errors = new List<string>();
+
+        // Act
+        for (var i = 0; i < 5; i++)
+        {
+            try
+            {
+                await RequestAsync(TIMEOUT);
+            }
+            catch (InvalidOperationException exception)
+            {
+                errors.Add(exception.Message);
+            }
+        }
+
+        // Assert: the 5th refusal came from the worker that refused the first four
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(errors, Has.Count.EqualTo(5));
+            Assert.That(errors[^1], Does.EndWith("bad request 5"));
+            Assert.That(_pool.HasFailed, Is.False);
         }
     }
 

@@ -42,6 +42,24 @@ def test_position_holds_our_request_and_what_the_opponent_revealed():
     assert rotom["item"] is None and rotom["hpFraction"] == 1.0 and theirs["size"] == 6
 
 
+def test_position_writes_moves_as_the_dex_names_them_when_the_team_list_adds_their_power():
+    # gen 5 to 7 random battles: the team list says "return102" and "hiddenpowerice60", the active moves
+    # say "return" and "hiddenpower" (SearchPositionBuilderTest checks C#'s the same way)
+    team = [mon("Snorlax", ["Return", "Hidden Power", "Curse", "Rest"], active=True),
+            mon("Tauros", ["Frustration", "Earthquake", "Rock Slide", "Zen Headbutt"])]
+    battle = make_battle(team)
+    team[0]["moves"][:2] = ["return102", "hiddenpowerice60"]
+    team[1]["moves"][0] = "frustration102"
+    battle.last_request["side"]["pokemon"] = team
+    pp = {"return": 20, "hiddenpower": 24, "curse": 16, "rest": 8}
+    for move in battle.last_request["active"][0]["moves"]:
+        move["pp"] = pp[move["id"]]
+    snorlax, tauros = position_of(battle)["sides"]["p1"]["pokemon"]
+    assert snorlax["moves"] == [{"id": "return", "pp": 20}, {"id": "hiddenpowerice", "pp": 24},
+                                {"id": "curse", "pp": 16}, {"id": "rest", "pp": 8}]
+    assert tauros["moves"][0] == {"id": "frustration", "pp": None}
+
+
 PROTECTED = [ROTOM, "|turn|1", "|move|p1a: Toxapex|Protect|p1a: Toxapex", "|-singleturn|p1a: Toxapex|Protect",
              "|move|p2a: Rotom-Wash|Hydro Pump|p1a: Toxapex", "|-activate|p1a: Toxapex|move: Protect", "|turn|2"]
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ElsaMina.Battles.Strategies.GladionSearch;
 
 namespace ElsaMina.UnitTests.Battles.Strategies.GladionSearch;
@@ -7,6 +8,11 @@ namespace ElsaMina.UnitTests.Battles.Strategies.GladionSearch;
 /// </summary>
 public class SearchPositionBuilderTest
 {
+    private static readonly string[] POWER_SUFFIXED_ACTIVE_MOVES = ["return102", "hiddenpowerice60", "glare", "coil"];
+    private static readonly string[] POWER_SUFFIXED_BENCH_MOVES = ["frustration102", "toxic", "recover", "haze"];
+    private static readonly string[] SIMULATOR_ACTIVE_MOVES = ["return", "hiddenpowerice", "glare", "coil"];
+    private static readonly int[] ACTIVE_MOVES_PP = [20, 24, 16, 16];
+
     private SearchTestBattle _battle;
 
     [SetUp]
@@ -142,6 +148,73 @@ public class SearchPositionBuilderTest
             Assert.That((int)wish["turns"], Is.EqualTo(1));
             Assert.That(position["sides"]["p1"].AsObject().ContainsKey("wish"), Is.False);
         }
+    }
+
+    [Test]
+    public void Test_Build_ShouldWriteMovesAsTheDexNamesThem_WhenTheTeamListAddsTheirPower()
+    {
+        // Arrange: in gen 5 to 7 random battles, the team list says "return102" and "hiddenpowerice60" where the
+        // active moves say "return" and "hiddenpower"
+        _battle.Apply($"|request|{JsonSerializer.Serialize(PowerSuffixedRequest())}");
+
+        // Act
+        var position = SearchPositionBuilder.Build(_battle.Context);
+
+        // Assert
+        var ours = position["sides"]["p1"]["pokemon"];
+        var activeMoves = ours[0]["moves"].AsArray();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(activeMoves.Select(move => (string)move["id"]),
+                Is.EqualTo(SIMULATOR_ACTIVE_MOVES));
+            Assert.That(activeMoves.Select(move => (int)move["pp"]), Is.EqualTo(ACTIVE_MOVES_PP));
+            Assert.That((string)ours[1]["moves"][0]["id"], Is.EqualTo("frustration"));
+        }
+    }
+
+    private static object PowerSuffixedRequest()
+    {
+        var stats = new { atk = 250, def = 260, spa = 150, spd = 160, spe = 170 };
+        var activeMoves = new[]
+        {
+            new { move = "Return 102", id = "return", pp = 20 },
+            new { move = "Hidden Power Ice", id = "hiddenpower", pp = 24 },
+            new { move = "Glare", id = "glare", pp = 16 },
+            new { move = "Coil", id = "coil", pp = 16 }
+        };
+        return new
+        {
+            active = new[]
+            {
+                new
+                {
+                    moves = activeMoves.Select(move => new
+                    {
+                        move.move, move.id, move.pp, maxpp = move.pp, target = "normal", disabled = false
+                    })
+                }
+            },
+            side = new
+            {
+                name = "Elsa", id = "p1",
+                pokemon = new object[]
+                {
+                    new
+                    {
+                        ident = "p1: Sandaconda", details = "Sandaconda, L84, M", condition = "200/258", active = true,
+                        stats, moves = POWER_SUFFIXED_ACTIVE_MOVES, baseAbility = "shedskin", item = "leftovers",
+                        pokeball = "pokeball", ability = "shedskin"
+                    },
+                    new
+                    {
+                        ident = "p1: Clodsire", details = "Clodsire, L82, F", condition = "300/300", active = false,
+                        stats, moves = POWER_SUFFIXED_BENCH_MOVES, baseAbility = "waterabsorb", item = "leftovers",
+                        pokeball = "pokeball", ability = "waterabsorb"
+                    }
+                }
+            },
+            rqid = 2
+        };
     }
 
     [Test]

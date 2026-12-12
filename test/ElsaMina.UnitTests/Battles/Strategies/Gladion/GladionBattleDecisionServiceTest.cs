@@ -31,6 +31,8 @@ public class GladionBattleDecisionServiceTest
     private IShowdownSimulator _simulator;
     private GladionBattleDecisionService _service;
     private GladionBattleDecisionService _searchService;
+    private IMctsEngine _engine;
+    private GladionBattleDecisionService _deepSearchService;
 
     [SetUp]
     public void SetUp()
@@ -48,6 +50,13 @@ public class GladionBattleDecisionServiceTest
         _service = new GladionBattleDecisionService(_model, _encoder, fallback, guard, search, OPTIONS);
         _searchService = new GladionBattleDecisionService(_model, _encoder, fallback, guard, search,
             OPTIONS with { Strategy = BattleDecisionStrategy.GladionV1_22M_Search, Search = true });
+        _engine = Substitute.For<IMctsEngine>();
+        var deepSearch = new GladionTurnSearch(_simulator, new BattleMessageParser(TestBattleDex.Instance), _engine);
+        _deepSearchService = new GladionBattleDecisionService(_model, _encoder, fallback, guard, deepSearch,
+            OPTIONS with
+            {
+                Strategy = BattleDecisionStrategy.GladionV1_22M_DeepSearch, Search = true, DeepSearch = true
+            });
     }
 
     private static BattleContext CreateSinglesContext(int activeSlots = 1)
@@ -285,6 +294,27 @@ public class GladionBattleDecisionServiceTest
 
         // Assert: action 7 is model move 1, the request's 3rd move
         Assert.That(decision.Choices, Is.EqualTo(THIRD_CHOICE));
+    }
+
+    [Test]
+    public async Task Test_GetDecisionAsync_ShouldPlayTheOneTurnSearch_WhenADeepSearchVariantsEngineIsOff()
+    {
+        // Arrange: the engine turned itself off while the deep search variant was playing
+        ModelPrefersMoveZero();
+        SimulatorPrefersMoveOne();
+        _engine.IsAvailable.Returns(false);
+
+        // Act
+        var decision = await _deepSearchService.GetDecisionAsync(new SearchTestBattle().Context);
+
+        // Assert: action 7 is model move 1, the request's 3rd move, the one-turn search's choice
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(decision.Choices, Is.EqualTo(THIRD_CHOICE));
+            Assert.That(_deepSearchService.CanSearch, Is.False);
+            await _engine.DidNotReceive()
+                .SearchAsync(Arg.Any<JsonObject>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
+        }
     }
 
     [Test]

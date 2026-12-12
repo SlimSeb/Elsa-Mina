@@ -9,7 +9,8 @@ namespace ElsaMina.Battles.Strategies.GladionSearch;
 /// <summary>
 /// A few worker processes answering one JSON request per line on stdin with one reply per line on stdout
 /// (search_sim.js, gladion-mcts). They start on the first request; one that fails or takes too long is killed and
-/// replaced. After a few failures in a row the pool turns itself off until the bot restarts.
+/// replaced. After a few failures in a row the pool turns itself off until the bot restarts. A reply that reports an
+/// error is not a failure: the worker refused that request and stays.
 /// </summary>
 public sealed class WorkerProcessPool : IDisposable
 {
@@ -50,15 +51,17 @@ public sealed class WorkerProcessPool : IDisposable
 
     /// <summary>
     /// A worker's reply to <paramref name="request"/>, read as <typeparamref name="TReply"/>. Throws when no reply
-    /// comes within <paramref name="timeout"/>, when it can't be read, or when <paramref name="errorOf"/> finds an
-    /// error in it; the worker is then replaced. Only those count toward turning the pool off, not the caller's
-    /// cancellation.
+    /// comes within <paramref name="timeout"/> or when it can't be read: the worker is then replaced, and only those
+    /// failures count toward turning the pool off, not the caller's cancellation. Also throws when
+    /// <paramref name="errorOf"/> finds an error in the reply, but the worker answered in step: it refused that request
+    /// (an old generation's move the gen 9 simulator doesn't know...), so it stays, and the pool stays on.
     /// </summary>
     public async Task<TReply> RequestAsync<TReply>(JsonObject request, TimeSpan timeout, Func<TReply, string> errorOf,
         CancellationToken cancellationToken = default) where TReply : class
     {
         StartWorkers();
         var process = await _idle.Reader.ReadAsync(cancellationToken);
+        TReply reply;
         try
         {
             using var replyTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -67,16 +70,8 @@ public sealed class WorkerProcessPool : IDisposable
             await process.StandardInput.FlushAsync(replyTimeout.Token);
             var line = await process.StandardOutput.ReadLineAsync(replyTimeout.Token)
                        ?? throw new InvalidOperationException($"The {_name} closed its output");
-            var reply = JsonSerializer.Deserialize<TReply>(line)
-                        ?? throw new InvalidOperationException($"Empty {_name} reply");
-            if (errorOf(reply) is { } error)
-            {
-                throw new InvalidOperationException($"{_name} error: {error}");
-            }
-
-            _idle.Writer.TryWrite(process);
-            Interlocked.Exchange(ref _failuresInARow, 0);
-            return reply;
+            reply = JsonSerializer.Deserialize<TReply>(line)
+                    ?? throw new InvalidOperationException($"Empty {_name} reply");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -98,6 +93,15 @@ public sealed class WorkerProcessPool : IDisposable
 
             throw;
         }
+
+        _idle.Writer.TryWrite(process);
+        Interlocked.Exchange(ref _failuresInARow, 0);
+        if (errorOf(reply) is { } error)
+        {
+            throw new InvalidOperationException($"{_name} error: {error}");
+        }
+
+        return reply;
     }
 
     private void StartWorkers()

@@ -28,6 +28,7 @@ public static partial class SearchPositionBuilder
     private static readonly HashSet<string> TERRAINS = ["electricterrain", "grassyterrain", "mistyterrain", "psychicterrain"];
     private static readonly HashSet<string> PSEUDO_WEATHERS = ["trickroom", "gravity", "magicroom", "wonderroom"];
     private static readonly HashSet<string> LAYERED = ["spikes", "toxicspikes"];
+    private static readonly HashSet<string> POWER_SUFFIXED_MOVES = ["return", "frustration", "hiddenpower"];
 
     private static readonly Dictionary<string, string> VOLATILES = new()
     {
@@ -103,8 +104,10 @@ public static partial class SearchPositionBuilder
         var moves = new JsonArray();
         foreach (var move in request.Moves)
         {
-            var active = request.IsActive ? activeMoves.Find(slot => slot.Id == move) : null;
-            moves.Add(new JsonObject { ["id"] = move, ["pp"] = active?.Pp });
+            var active = request.IsActive
+                ? activeMoves.Find(slot => ShowdownId.ToMoveId(slot.Id) == ShowdownId.ToMoveId(move))
+                : null;
+            moves.Add(new JsonObject { ["id"] = SimulatorMoveId(move), ["pp"] = active?.Pp });
         }
 
         var ability = !string.IsNullOrEmpty(request.Ability) ? request.Ability : tracked?.Ability;
@@ -284,6 +287,15 @@ public static partial class SearchPositionBuilder
     }
 
     /// <summary>
+    /// A move of the request's team list as Showdown's dex knows it. The list writes Return and Frustration with their
+    /// power ("return102") and Hidden Power with its type and power ("hiddenpowerfire60"), where the active moves say
+    /// "return" and "hiddenpower". search_sim.js builds a gen 9 battle, which has no "return102" move: its PP came out
+    /// null and gladion-mcts refused the whole request.
+    /// </summary>
+    private static string SimulatorMoveId(string move) =>
+        POWER_SUFFIXED_MOVES.Contains(ShowdownId.ToMoveId(move)) ? PowerSuffixPattern().Replace(move, "") : move;
+
+    /// <summary>
     /// poke-env's enum name of a weather, field or side condition as Showdown's id: "STEALTH_ROCK" -> "stealthrock".
     /// </summary>
     private static string ToShowdownId(string name) => name.Replace("_", "").ToLowerInvariant();
@@ -296,4 +308,7 @@ public static partial class SearchPositionBuilder
 
     [GeneratedRegex(@"^L(\d+)$")]
     private static partial Regex LevelPattern();
+
+    [GeneratedRegex(@"\d+$")]
+    private static partial Regex PowerSuffixPattern();
 }

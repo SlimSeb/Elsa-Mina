@@ -49,8 +49,9 @@ public class GladionBattleDecisionService : IBattleDecisionService
     public BattleDecisionStrategy Strategy => _options.Strategy;
 
     /// <summary>
-    /// Whether it searches: a search variant, with Showdown's simulator available (and the engine, for a deep search
-    /// variant).
+    /// Whether it can be chosen as a search variant: Showdown's simulator is available (and the engine, for a deep
+    /// search variant). A deep search variant whose engine turns itself off while it plays goes on with the one-turn
+    /// search, not with the model alone.
     /// </summary>
     public bool CanSearch => _options.Search && (_options.DeepSearch ? _search.IsDeepAvailable : _search.IsAvailable);
 
@@ -144,7 +145,8 @@ public class GladionBattleDecisionService : IBattleDecisionService
     private async Task<int> SearchAsync(int action, float[] logits, bool[] allowed, BattleObservation observation,
         BattleContext context, CancellationToken cancellationToken)
     {
-        if (action < 0 || !CanSearch)
+        // Not CanSearch: without the engine, ChooseDeepAsync is the one-turn search
+        if (action < 0 || !_options.Search || !_search.IsAvailable)
         {
             return action;
         }
