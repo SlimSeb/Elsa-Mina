@@ -12,10 +12,12 @@ public class WordleDailyServiceTest
     private static readonly CultureInfo ENGLISH = new("en-US");
     private static readonly CultureInfo FRENCH = new("fr-FR");
 
-    private static readonly string[] ENGLISH_ANSWERS = ["APPLE", "CRANE", "LEVEL", "GHOST"];
-    private static readonly string[] FRENCH_ANSWERS = ["AVION", "BLANC", "CARTE", "CHAMP"];
-    private static readonly string[] ENGLISH_WORDS = ["apple", "crane", "level", "ghost"];
-    private static readonly string[] FRENCH_WORDS = ["avion", "blanc", "carte", "champ"];
+    private static readonly string[] ENGLISH_ANSWERS = ["EEVEE", "ZUBAT", "DITTO", "GHOST"];
+    private static readonly string[] FRENCH_ANSWERS = ["EVOLI", "ZARBI", "PSYKO", "ACIER"];
+    private static readonly string[] ENGLISH_ANSWER_LIST = ["eevee", "zubat", "ditto", "ghost"];
+    private static readonly string[] FRENCH_ANSWER_LIST = ["evoli", "zarbi", "psyko", "acier"];
+    private static readonly string[] ENGLISH_WORDS = ["apple", "crane", "level", "eevee", "zubat", "ditto", "ghost"];
+    private static readonly string[] FRENCH_WORDS = ["avion", "blanc", "carte", "evoli", "zarbi", "psyko", "acier"];
 
     // UTC+14, the earliest timezone, so a UTC instant late in the day can already be the next day there.
     private static readonly TimeZoneInfo AHEAD_TIMEZONE =
@@ -32,8 +34,10 @@ public class WordleDailyServiceTest
         _mockClockService = Substitute.For<IClockService>();
         _mockDataManager = Substitute.For<IDataManager>();
         _mockDbContextFactory = Substitute.For<IBotDbContextFactory>();
-        _mockDataManager.WordleWords.Returns(new List<string> { "apple", "crane", "level", "ghost" });
-        _mockDataManager.WordleWordsFr.Returns(new List<string> { "avion", "blanc", "carte", "champ" });
+        _mockDataManager.WordleWords.Returns(ENGLISH_WORDS);
+        _mockDataManager.WordleWordsFr.Returns(FRENCH_WORDS);
+        _mockDataManager.WordleAnswers.Returns(ENGLISH_ANSWER_LIST);
+        _mockDataManager.WordleAnswersFr.Returns(FRENCH_ANSWER_LIST);
 
         _service = new WordleDailyService(_mockClockService, _mockDataManager, _mockDbContextFactory);
     }
@@ -98,11 +102,11 @@ public class WordleDailyServiceTest
     }
 
     [Test]
-    public void Test_GetDailyAnswer_ShouldReturnEmpty_WhenNoWordsAvailable()
+    public void Test_GetDailyAnswer_ShouldReturnEmpty_WhenNoAnswersAvailable()
     {
         // Arrange
         _mockClockService.CurrentUtcDateTime.Returns(new DateTime(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc));
-        _mockDataManager.WordleWords.Returns(new List<string>());
+        _mockDataManager.WordleAnswers.Returns(new List<string>());
 
         // Act
         var answer = _service.GetDailyAnswer(ENGLISH, TimeZoneInfo.Utc);
@@ -112,7 +116,7 @@ public class WordleDailyServiceTest
     }
 
     [Test]
-    public void Test_GetDailyAnswer_ShouldReturnAnUppercaseWordFromTheList()
+    public void Test_GetDailyAnswer_ShouldReturnAnUppercaseWordFromTheAnswerList()
     {
         // Arrange
         _mockClockService.CurrentUtcDateTime.Returns(new DateTime(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc));
@@ -159,5 +163,38 @@ public class WordleDailyServiceTest
 
         // Assert
         Assert.That(words, Is.EqualTo(FRENCH_WORDS));
+    }
+
+    [Test]
+    public void Test_GetAnswers_ShouldReturnEnglishAnswers_WhenCultureIsNotFrench()
+    {
+        // Act
+        var answers = _service.GetAnswers(ENGLISH);
+
+        // Assert
+        Assert.That(answers, Is.EqualTo(ENGLISH_ANSWER_LIST));
+    }
+
+    [Test]
+    public void Test_GetAnswers_ShouldReturnFrenchAnswers_WhenCultureIsFrench()
+    {
+        // Act
+        var answers = _service.GetAnswers(FRENCH);
+
+        // Assert
+        Assert.That(answers, Is.EqualTo(FRENCH_ANSWER_LIST));
+    }
+
+    [Test]
+    public void Test_GetAnswers_ShouldReturnEnglishAnswers_WhenFrenchAnswersAreMissing()
+    {
+        // Arrange
+        _mockDataManager.WordleAnswersFr.Returns((IReadOnlyList<string>)null);
+
+        // Act
+        var answers = _service.GetAnswers(FRENCH);
+
+        // Assert
+        Assert.That(answers, Is.EqualTo(ENGLISH_ANSWER_LIST));
     }
 }
