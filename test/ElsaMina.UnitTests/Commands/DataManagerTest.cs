@@ -8,6 +8,8 @@ public class DataManagerTest
 {
     private static readonly string[] WordleWordsSample = ["apple", "crane", "level"];
     private static readonly string[] WordleWordsFrSample = ["avion", "blanc"];
+    private static readonly string[] WordleAnswersSample = ["eevee", "zubat"];
+    private static readonly string[] WordleAnswersFrSample = ["evoli", "zarbi", "psyko"];
     private static readonly string[] SemantixWordsFrSample = ["mot", "arbre"];
     private static readonly string[] SemantixAnswersFrSample = ["soleil", "lune"];
     private static readonly string[] CachedWordleWordsSample = ["apple", "crane"];
@@ -134,6 +136,34 @@ public class DataManagerTest
     }
 
     [Test]
+    public void Test_WordleAnswers_ShouldLoadData_WhenPropertyAccessed()
+    {
+        // Arrange
+        var json = JsonSerializer.Serialize(WordleAnswersSample);
+        File.WriteAllText(Path.Combine(_tempDirectory, "wordle_answers.json"), json);
+
+        // Act
+        var result = _sut.WordleAnswers;
+
+        // Assert
+        Assert.That(result, Is.EqualTo(WordleAnswersSample));
+    }
+
+    [Test]
+    public void Test_WordleAnswersFr_ShouldLoadData_WhenPropertyAccessed()
+    {
+        // Arrange
+        var json = JsonSerializer.Serialize(WordleAnswersFrSample);
+        File.WriteAllText(Path.Combine(_tempDirectory, "wordle_answers_fr.json"), json);
+
+        // Act
+        var result = _sut.WordleAnswersFr;
+
+        // Assert
+        Assert.That(result, Is.EqualTo(WordleAnswersFrSample));
+    }
+
+    [Test]
     public void Test_SemantixWordsFr_ShouldLoadData_WhenPropertyAccessed()
     {
         // Arrange
@@ -193,6 +223,8 @@ public class DataManagerTest
             Assert.That(_sut.CapitalCitiesGameData.Capitals, Is.Empty);
             Assert.That(_sut.WordleWords, Is.Null);
             Assert.That(_sut.WordleWordsFr, Is.Null);
+            Assert.That(_sut.WordleAnswers, Is.Null);
+            Assert.That(_sut.WordleAnswersFr, Is.Null);
             Assert.That(_sut.SemantixWordsFr, Is.Null);
             Assert.That(_sut.SemantixAnswersFr, Is.Null);
         }

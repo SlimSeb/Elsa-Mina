@@ -16,6 +16,8 @@ public class DataManager : IDataManager
     private readonly Lazy<ICapitalCitiesGameData> _capitalCitiesGameData;
     private readonly Lazy<IReadOnlyList<string>> _wordleWords;
     private readonly Lazy<IReadOnlyList<string>> _wordleWordsFr;
+    private readonly Lazy<IReadOnlyList<string>> _wordleAnswers;
+    private readonly Lazy<IReadOnlyList<string>> _wordleAnswersFr;
     private readonly Lazy<IReadOnlyList<string>> _semantixWordsFr;
     private readonly Lazy<IReadOnlyList<string>> _semantixAnswersFr;
 
@@ -35,6 +37,10 @@ public class DataManager : IDataManager
             LoadDataFromFile<List<string>>("wordle_words.json"));
         _wordleWordsFr = new Lazy<IReadOnlyList<string>>(() =>
             LoadDataFromFile<List<string>>("wordle_words_fr.json"));
+        _wordleAnswers = new Lazy<IReadOnlyList<string>>(() =>
+            LoadDataFromFile<List<string>>("wordle_answers.json"));
+        _wordleAnswersFr = new Lazy<IReadOnlyList<string>>(() =>
+            LoadDataFromFile<List<string>>("wordle_answers_fr.json"));
         _semantixWordsFr = new Lazy<IReadOnlyList<string>>(() =>
             LoadDataFromFile<List<string>>("semantix_words_fr.json"));
         _semantixAnswersFr = new Lazy<IReadOnlyList<string>>(() =>
@@ -46,6 +52,8 @@ public class DataManager : IDataManager
     public ICapitalCitiesGameData CapitalCitiesGameData => _capitalCitiesGameData.Value;
     public IReadOnlyList<string> WordleWords => _wordleWords.Value;
     public IReadOnlyList<string> WordleWordsFr => _wordleWordsFr.Value;
+    public IReadOnlyList<string> WordleAnswers => _wordleAnswers.Value;
+    public IReadOnlyList<string> WordleAnswersFr => _wordleAnswersFr.Value;
     public IReadOnlyList<string> SemantixWordsFr => _semantixWordsFr.Value;
     public IReadOnlyList<string> SemantixAnswersFr => _semantixAnswersFr.Value;
 

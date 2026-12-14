@@ -5,9 +5,15 @@ namespace ElsaMina.Commands.Games.Wordle;
 public interface IWordleDailyService
 {
     /// <summary>
-    /// The word list for the given culture (French when the culture is French, English otherwise).
+    /// The words a player may guess in the given culture (French when the culture is French, English otherwise):
+    /// a full dictionary, every answer included.
     /// </summary>
     IReadOnlyList<string> GetWords(CultureInfo culture);
+
+    /// <summary>
+    /// The words the answer of the day is drawn from in the given culture: Pokémon names and terms.
+    /// </summary>
+    IReadOnlyList<string> GetAnswers(CultureInfo culture);
 
     /// <summary>
     /// The answer of the day, identical for every player of the same language in the same room and

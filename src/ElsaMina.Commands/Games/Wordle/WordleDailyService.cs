@@ -29,17 +29,17 @@ public class WordleDailyService : IWordleDailyService
 
     public IReadOnlyList<string> GetWords(CultureInfo culture)
     {
-        if (culture?.TwoLetterISOLanguageName == "fr" && _dataManager.WordleWordsFr is { Count: > 0 })
-        {
-            return _dataManager.WordleWordsFr;
-        }
+        return ForCulture(culture, _dataManager.WordleWordsFr, _dataManager.WordleWords);
+    }
 
-        return _dataManager.WordleWords ?? [];
+    public IReadOnlyList<string> GetAnswers(CultureInfo culture)
+    {
+        return ForCulture(culture, _dataManager.WordleAnswersFr, _dataManager.WordleAnswers);
     }
 
     public string GetDailyAnswer(CultureInfo culture, TimeZoneInfo timeZone)
     {
-        var words = GetWords(culture);
+        var words = GetAnswers(culture);
         if (words.Count == 0)
         {
             return string.Empty;
@@ -62,5 +62,16 @@ public class WordleDailyService : IWordleDailyService
             .AsNoTracking()
             .FirstOrDefaultAsync(score => score.UserId == userId, cancellationToken);
         return record?.LastPlayedDate == GetToday(timeZone);
+    }
+
+    private static IReadOnlyList<string> ForCulture(CultureInfo culture, IReadOnlyList<string> frenchWords,
+        IReadOnlyList<string> englishWords)
+    {
+        if (culture?.TwoLetterISOLanguageName == "fr" && frenchWords is { Count: > 0 })
+        {
+            return frenchWords;
+        }
+
+        return englishWords ?? [];
     }
 }
