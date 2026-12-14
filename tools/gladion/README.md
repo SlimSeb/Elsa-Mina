@@ -92,6 +92,8 @@ deep search's without its engine, the CUDA tests without a GPU.
   and the deep search (poke-engine's MCTS on Gladion's candidates, `deep_search.py` and `mcts/`).
 - [docs/elsamina.md](docs/elsamina.md): the C# port and its parity rules, the guard, the search and the deep search,
   releasing, the tools.
+- [docs/generalist.md](docs/generalist.md): design of Gladion v2, one model for random battles in every gen and OU
+  (the V3 observation, per-format set priors, team preview, milestones).
 - [docs/results.md](docs/results.md): the lab notebook: every measurement, the datasets, the minipoke-to-Gladion history.
 - [docs/ubuntu.md](docs/ubuntu.md): the pipeline as run on the maintainer's machines.
 - [docs/vastai.md](docs/vastai.md): training on a GPU rented by the hour, as Gladion v1.1 was.
