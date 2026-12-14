@@ -244,6 +244,25 @@ def test_summary_counts_sides_by_their_own_rating(tmp_path):
     assert "567c1cedddea" in summary
 
 
+def test_log_only_keeps_replays_without_an_input_log(tmp_path):
+    replays = make_replays(40)
+    collect_all(Collector(FakeServer(replays), tmp_path, log_only=True))
+    saved = {path.name[:-len(".json.gz")] for path in tmp_path.glob("*/*.json.gz")}
+    assert saved == {r["id"] for r in replays if r["rating"] >= 1500}
+    assert any(not r["inputlog"] for r in replays if r["id"] in saved)
+
+
+def test_summary_reads_ratings_from_the_battle_log_without_an_input_log(tmp_path):
+    day = tmp_path / "2026-12-13"
+    day.mkdir()
+    replay = {"id": "gen9ou-1", "formatid": "gen9ou", "inputlog": None,
+              "log": "|player|p1|a|101|1666\n|player|p2|b|170|1540\n|tier|[Gen 9] OU\n|player|p2|\n|turn|1"}
+    (day / "gen9ou-1.json.gz").write_bytes(gzip.compress(json.dumps(replay).encode()))
+    summary = summarize(tmp_path)
+    assert "1 replays" in summary and "1500+: 2," in summary and "1600+: 1," in summary
+    assert "1 without an input log" in summary and "server versions" not in summary
+
+
 class ScriptedServer(ReplayServer):
     def __init__(self, responses, **options):
         super().__init__(**options)

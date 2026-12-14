@@ -22,6 +22,11 @@ python collect_replays.py --backfill-from "<UTC date>" --head-from "<UTC date>"
 python collect_replays.py --summary                          # what is on disk: replays, sides by rating, versions
 ```
 
+Only random formats have an input log: replays of formats where players bring their own teams (gen9ou...)
+are served without one (checked 2026-12-13 on every gen9ou replay sampled, rated or not), presumably since it would
+reveal both teams. The collector skips them as unusable unless given `--log-only`, which keeps their battle
+log: what spectators saw, each player's rating on its `|player|` line. They cannot be re-simulated.
+
 Two sweeps share the requests: the **head** fetches what was uploaded since the last head sweep, every
 `--head-every` seconds, and the **backfill** pages back through older uploads in between, down to
 `--oldest-days`. Each replay is saved once, as `<out>/<UTC upload day>/<id>.json.gz` (the JSON as served);
@@ -38,6 +43,7 @@ Two sweeps share the requests: the **head** fetches what was uploaded since the 
 | `--max-replays` | | stop after saving this many |
 | `--max-blocks` | 4 | stop after this many 403s in a row |
 | `--user-agent` | the script's own | |
+| `--log-only` | | also keep replays without an input log (battle log only) |
 | `--skip-from PATH` | | a folder (any depth) or a .zip of replays not to download again; repeatable |
 | `--backfill-from`, `--head-from` | | the edges of a span collected elsewhere (below) |
 | `--summary` | | print what is on disk and exit, no requests |

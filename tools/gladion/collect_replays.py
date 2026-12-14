@@ -13,6 +13,7 @@ Leave it running (it resumes where it stopped; `caffeinate -is` keeps the Mac aw
     python collect_replays.py --skip-from replays/human/old-batch --skip-from old-batch-2.zip
     python collect_replays.py --backfill-from "2026-10-30 13:08:14" --head-from "2026-11-12 21:59:58"
     python collect_replays.py --summary                          # what is on disk so far
+    python collect_replays.py --format gen9ou --log-only         # formats without input logs
 
 It lists replays newest first (search.json: 51 a page, `before` an upload time, exclusive) and
 downloads the ones rated --min-rating or more. Two sweeps share the requests:
@@ -44,6 +45,10 @@ Ctrl-C or SIGTERM stops after the current request; a second Ctrl-C quits at once
 
 The listed rating is the replay's (close to the two players' average). Each player's own
 rating is on its `>player` line of the input log: filter on it when building a dataset.
+
+Formats where players bring their own teams (gen9ou...) are served without an input log (it would
+reveal both teams): only random formats can be re-simulated. --log-only keeps those replays anyway,
+with the battle log alone, what spectators saw (each player's rating is on its `|player|` line).
 """
 
 from __future__ import annotations
@@ -282,7 +287,7 @@ class Collector:
     def __init__(self, server: ReplayServer, out: Path, fmt: str = "gen9randombattle", min_rating: int = 1500,
                  oldest: int = 0, head_every: float = 900.0, max_replays: Optional[int] = None,
                  skip_ids: Iterable[str] = (), backfill_from: Optional[int] = None,
-                 head_from: Optional[int] = None) -> None:
+                 head_from: Optional[int] = None, log_only: bool = False) -> None:
         self.server = server
         self.out = out
         self.fmt = fmt
@@ -290,6 +295,7 @@ class Collector:
         self.oldest = oldest
         self.head_every = head_every
         self.max_replays = max_replays
+        self.log_only = log_only  # keep replays without an input log (formats with player-built teams)
         out.mkdir(parents=True, exist_ok=True)
         for leftover in out.glob("*/*.tmp"):
             leftover.unlink()
@@ -405,7 +411,7 @@ class Collector:
 
     def _usable(self, replay) -> bool:
         return (isinstance(replay, dict) and replay.get("formatid", self.fmt) == self.fmt
-                and ">start " in (replay.get("inputlog") or "") and bool(replay.get("log")))
+                and (self.log_only or ">start " in (replay.get("inputlog") or "")) and bool(replay.get("log")))
 
     def _save(self, replay: dict, upload_time: int) -> None:
         path = replay_path(self.out, replay["id"], upload_time)
@@ -444,12 +450,33 @@ class Collector:
         os.replace(temporary, self._state_path())
 
 
+def side_ratings(replay: dict) -> List[int]:
+    """Each player's own rating: from the input log's `>player` lines, or from the battle log's
+    `|player|pN|name|avatar|rating` lines when there is no input log."""
+    ratings: Dict[str, int] = {}
+    for line in (replay.get("inputlog") or "").splitlines():
+        if line.startswith(">player "):
+            try:
+                _, side, options = line.split(" ", 2)
+                ratings[side] = int(json.loads(options).get("rating") or 0)
+            except (ValueError, TypeError, AttributeError):
+                continue
+    if ratings:
+        return list(ratings.values())
+    for line in (replay.get("log") or "").splitlines():
+        parts = line.split("|")
+        if len(parts) >= 6 and parts[1] == "player" and parts[5].strip().isdigit():
+            ratings[parts[2]] = int(parts[5])
+    return list(ratings.values())
+
+
 def summarize(out: Path) -> str:
     """What is on disk: replays, sides by the player's own rating, days, server versions."""
     replays = 0
     sides: Counter = Counter()
     versions: Counter = Counter()
     days: Counter = Counter()
+    without_input_log = 0
     for path in out.glob(f"*/*{REPLAY_SUFFIX}"):
         try:
             replay = json.loads(gzip.decompress(path.read_bytes()))
@@ -457,21 +484,23 @@ def summarize(out: Path) -> str:
             continue
         replays += 1
         days[path.parent.name] += 1
-        for line in replay.get("inputlog", "").splitlines():
+        input_log = replay.get("inputlog") or ""
+        for line in input_log.splitlines():
             if line.startswith(">version "):
                 versions[line.split(" ", 1)[1].strip()[:12]] += 1
-            elif line.startswith(">player "):
-                try:
-                    rating = int(json.loads(line.split(" ", 2)[2]).get("rating") or 0)
-                except (IndexError, ValueError, TypeError):
-                    continue
-                for threshold in (1500, 1600, 1700, 1800, 2000):
-                    sides[threshold] += rating >= threshold
+        for rating in side_ratings(replay):
+            for threshold in (1500, 1600, 1700, 1800, 2000):
+                sides[threshold] += rating >= threshold
+        without_input_log += not input_log
     if not replays:
         return f"no replays in {out}"
     lines = [f"{replays} replays in {out}, uploaded {min(days)} to {max(days)} (UTC)",
-             "player sides rated " + ", ".join(f"{threshold}+: {sides[threshold]}" for threshold in sorted(sides)),
-             f"{len(versions)} server versions (each needs its own Showdown checkout to re-simulate):"]
+             "player sides rated " + ", ".join(f"{threshold}+: {sides[threshold]}" for threshold in sorted(sides))]
+    if without_input_log:
+        lines.append(f"{without_input_log} without an input log (battle log only: cannot be re-simulated)")
+    if not versions:
+        return "\n".join(lines)
+    lines.append(f"{len(versions)} server versions (each needs its own Showdown checkout to re-simulate):")
     top = versions.most_common(10)
     lines += [f"  {version}  {count}" for version, count in top]
     if len(versions) > len(top):
@@ -497,6 +526,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                         help="start the backfill at this UTC date or unix time: replays uploaded before it")
     parser.add_argument("--head-from", type=parse_date, metavar="DATE",
                         help="collect new uploads from this UTC date or unix time on, instead of from now")
+    parser.add_argument("--log-only", action="store_true",
+                        help="also keep replays without an input log (gen9ou and other formats with built teams "
+                             "have none): their battle log only, cannot be re-simulated")
     parser.add_argument("--summary", action="store_true", help="print what is on disk and exit (no requests)")
     args = parser.parse_args(argv)
     if args.delay < 1:
@@ -533,7 +565,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         parser.error(f"--backfill-from {utc(args.backfill_from)} is older than --oldest-days {args.oldest_days:g}")
     server = ReplayServer(args.user_agent, args.delay, stop, args.max_blocks)
     collector = Collector(server, out, args.format, args.min_rating, oldest, args.head_every, args.max_replays,
-                          skip_ids, args.backfill_from, args.head_from)
+                          skip_ids, args.backfill_from, args.head_from, args.log_only)
     try:
         collector.run()
     except Blocked as error:
