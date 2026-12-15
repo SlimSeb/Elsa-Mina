@@ -1,0 +1,56 @@
+name: rollback
+
+# Runs a release already in the registry on the server, without building or testing it again: to go back to an
+# earlier release in seconds, or to restart the current one with a new CONFIG_FILE. Actions tab > rollback >
+# Run workflow, with the version (X.Y.Z). It doesn't touch the GitHub releases
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The release to run, X.Y.Z (its tag is release/vX.Y.Z)"
+        required: true
+        type: string
+
+# Shared with deploy.yml: one deployment at a time
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    outputs:
+      image: ${{ steps.check.outputs.image }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: check the release's image
+        id: check
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$VERSION is not a version (X.Y.Z)"
+            exit 1
+          fi
+          image="ghcr.io/slimseb/elsa-mina:$VERSION"
+          if ! docker manifest inspect "$image" > /dev/null; then
+            echo "::error::No image for $VERSION in the registry: was release/v$VERSION deployed?"
+            exit 1
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: image
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/server.yml
+    with:
+      image: ${{ needs.image.outputs.image }}
+    secrets: inherit

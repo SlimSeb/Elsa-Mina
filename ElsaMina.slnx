@@ -20,6 +20,7 @@
     <File Path="scripts\Build\test.sh" />
   </Folder>
   <Folder Name="/Scripts/Deploy/">
+    <File Path="scripts\Deploy\compose.yaml" />
     <File Path="scripts\Deploy\deploy_remote.sh" />
     <File Path="scripts\Deploy\release_notes.sh" />
   </Folder>
@@ -55,6 +56,8 @@
   <Folder Name="/Workflows/">
     <File Path=".github\workflows\ci.yml" />
     <File Path=".github\workflows\deploy.yml" />
+    <File Path=".github\workflows\rollback.yml" />
+    <File Path=".github\workflows\server.yml" />
     <File Path=".github\workflows\pr.yml" />
     <File Path=".github\workflows\test.yml" />
     <File Path=".github\workflows\sonar.yml" />

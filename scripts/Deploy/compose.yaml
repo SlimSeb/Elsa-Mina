@@ -1,0 +1,32 @@
+# The bot on the server. Each deployment (.github/workflows/server.yml) copies this file to ~/ElsaV2/compose.yaml,
+# then scripts/Deploy/deploy_remote.sh writes ~/ElsaV2/.env (ELSA_IMAGE, the release's image, and ELSA_UID/ELSA_GID,
+# the deployment user) and starts it. On the server, from ~/ElsaV2: docker compose logs -f, restart, ps...
+name: elsa-mina
+
+services:
+  bot:
+    image: ${ELSA_IMAGE:?}
+    container_name: elsa-mina
+    # Restarts when the bot crashes and when the server reboots
+    restart: unless-stopped
+    init: true
+    # The host's network, as before Docker: the Loki logs' host label is its hostname
+    network_mode: host
+    # The deployment user, who owns the data directory
+    user: "${ELSA_UID:?}:${ELSA_GID:?}"
+    # The bot gives itself 8 s to shut down
+    stop_grace_period: 20s
+    environment:
+      # glibc creates up to 8 malloc arenas per core, each holding on to freed native memory: two are plenty for the
+      # bot and keep native heap fragmentation low
+      MALLOC_ARENA_MAX: "2"
+    # The console, capped at 5 x 20 MB
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+    # The bot's state: config.json, its logs and chat logs in its working directory (/data), its replays
+    volumes:
+      - ./data:/data
+      - ./data/replays:/app/replays

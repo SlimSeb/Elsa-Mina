@@ -99,29 +99,13 @@ jobs:
 
   deploy:
     needs: image
-    runs-on: ubuntu-latest
     permissions:
       contents: read
-      # The server pulls the image with this job's token
       packages: read
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          sparse-checkout: scripts/Deploy
-      - name: run the image on the server
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        env:
-          IMAGE: ${{ needs.image.outputs.image }}
-          CONFIG_FILE: ${{ secrets.CONFIG_FILE }}
-          REGISTRY_USER: ${{ github.actor }}
-          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.CI_USERNAME }}
-          key: ${{ secrets.CI_KEY }}
-          passphrase: ${{ secrets.CI_KEY_PASSPHRASE }}
-          envs: IMAGE,CONFIG_FILE,REGISTRY_USER,REGISTRY_TOKEN
-          script_path: scripts/Deploy/deploy_remote.sh
+    uses: ./.github/workflows/server.yml
+    with:
+      image: ${{ needs.image.outputs.image }}
+    secrets: inherit
 
   release:
     # The tag's GitHub release, once its image runs on the server: the image and the commits since the last release

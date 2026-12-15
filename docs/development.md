@@ -53,19 +53,27 @@ the commits since the previous release, by type.
 git tag release/v7.4.0 && git push origin release/v7.4.0
 ```
 
-On the server, `scripts/Deploy/deploy_remote.sh` (run through ssh as the deployment user, who must be in the `docker`
-group) pulls the image, writes `config.json` from the `CONFIG_FILE` secret and replaces the `elsa-mina` container.
-The bot's state lives in `~/ElsaV2/data`, mounted in the container: `config.json`, the logs (`log*.txt`), the chat
-logs and the replays. The container restarts when the bot crashes and when the server reboots. A release whose bot
-doesn't start fails the deployment, and the previous release is started again.
+The bot runs on the server with Docker Compose, from `~/ElsaV2`: `.github/workflows/server.yml` copies
+`scripts/Deploy/compose.yaml` there, then runs `scripts/Deploy/deploy_remote.sh` through ssh as the deployment user
+(who must be in the `docker` group). The script pulls the image, writes `config.json` from the `CONFIG_FILE` secret
+and the image's name to `~/ElsaV2/.env`, which the compose file reads, and replaces the `elsa-mina` container. The
+bot's state lives in `~/ElsaV2/data`, mounted in the container: `config.json`, the logs (`log*.txt`), the chat logs
+and the replays. The container restarts when the bot crashes and when the server reboots. A release whose bot doesn't
+start fails the deployment, and the previous release is started again.
 
 ```bash
-docker logs -f elsa-mina          # the console
-docker restart elsa-mina          # restart the bot, same release
+cd ~/ElsaV2
+docker compose logs -f            # the console
+docker compose restart            # restart the bot, same release
+docker compose ps                 # its state and image
 ```
 
-To go back to an earlier release, re-run its tag's deploy workflow. The server also keeps the previous release's
-image: `docker image ls ghcr.io/slimseb/elsa-mina`.
+### Rolling back
+The `rollback` workflow (Actions tab > rollback > Run workflow) runs a release already in the registry, given its
+version `X.Y.Z`, without building or testing it again: going back to an earlier release takes seconds. It also
+restarts the current release with a new `CONFIG_FILE`. It runs the compose file and the script of the branch it is
+started from, and leaves the GitHub releases as they are. The server keeps the previous release's image; older ones
+are pulled again.
 
 The version stamps every assembly and is what the bot reports (the help command). `RELEASE_VERSION=X.Y.Z` does the
 same for a local `build.sh` or a Docker build (`--build-arg RELEASE_VERSION=X.Y.Z`); without it, the version is

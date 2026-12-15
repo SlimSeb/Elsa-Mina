@@ -31,8 +31,9 @@ dotnet ef migrations remove --project src/ElsaMina.DataAccess
 
 # Release: CI (ci.yml) tests every pushed commit; deploy.yml deploys only from release/vX.Y.Z tags: it builds the
 # Docker image with the assemblies (and the version the bot reports) stamped X.Y.Z, pushes it to ghcr.io and runs it
-# on the server (scripts/Deploy/deploy_remote.sh), then publishes the tag's GitHub release
-# (scripts/Deploy/release_notes.sh). Other builds are 0.0.0-dev.
+# on the server with Docker Compose (server.yml: scripts/Deploy/compose.yaml and deploy_remote.sh), then publishes
+# the tag's GitHub release (scripts/Deploy/release_notes.sh). Other builds are 0.0.0-dev. rollback.yml (run by hand)
+# runs a version already in the registry.
 git tag release/vX.Y.Z && git push origin release/vX.Y.Z
 ```
 

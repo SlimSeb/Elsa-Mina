@@ -1,0 +1,54 @@
+name: server
+
+# Runs a release's image on the server: copies the compose file, then runs scripts/Deploy/deploy_remote.sh through
+# ssh. Called by deploy.yml once it has built the image, and by rollback.yml for an image already in the registry
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: "The image to run: ghcr.io/slimseb/elsa-mina:X.Y.Z"
+        required: true
+        type: string
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The server pulls the image with this job's token
+      packages: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          sparse-checkout: scripts/Deploy
+      - name: check the compose file
+        # Before it reaches the server: a broken one would also keep the previous release from starting again
+        env:
+          ELSA_IMAGE: ${{ inputs.image }}
+          ELSA_UID: "1000"
+          ELSA_GID: "1000"
+        run: docker compose --file scripts/Deploy/compose.yaml config --quiet
+      - name: copy the compose file
+        uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.CI_USERNAME }}
+          key: ${{ secrets.CI_KEY }}
+          passphrase: ${{ secrets.CI_KEY_PASSPHRASE }}
+          source: scripts/Deploy/compose.yaml
+          target: ElsaV2
+          strip_components: 2
+      - name: run the image on the server
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        env:
+          IMAGE: ${{ inputs.image }}
+          CONFIG_FILE: ${{ secrets.CONFIG_FILE }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.CI_USERNAME }}
+          key: ${{ secrets.CI_KEY }}
+          passphrase: ${{ secrets.CI_KEY_PASSPHRASE }}
+          envs: IMAGE,CONFIG_FILE,REGISTRY_USER,REGISTRY_TOKEN
+          script_path: scripts/Deploy/deploy_remote.sh
