@@ -28,6 +28,10 @@ cd src/ElsaMina.Console && dotnet run
 dotnet ef migrations add <MigrationName> --project src/ElsaMina.DataAccess
 dotnet ef database update --project src/ElsaMina.DataAccess
 dotnet ef migrations remove --project src/ElsaMina.DataAccess
+
+# Release: CI (ci.yml) tests every pushed commit; deploy.yml deploys only from release/vX.Y.Z tags, stamping
+# the assemblies (and the version the bot reports) with X.Y.Z. Other builds are 0.0.0-dev.
+git tag release/vX.Y.Z && git push origin release/vX.Y.Z
 ```
 
 ## Architecture

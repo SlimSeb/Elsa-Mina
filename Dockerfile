@@ -14,13 +14,15 @@ RUN cargo build --release --locked
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /app
+# The version to stamp the assemblies with (X.Y.Z, from the release/vX.Y.Z tag): build.sh reads it.
+# Without it, the image is a development build
+ARG RELEASE_VERSION=""
 
-COPY .git .
 COPY ElsaMina.slnx .
+COPY Directory.Build.props .
 COPY Directory.Packages.props .
-COPY GitVersion.yml .
-COPY scripts/**/*.sh /app/scripts/
-RUN chmod +x /app/scripts/**/*.sh
+COPY scripts/Build/*.sh /app/scripts/Build/
+RUN chmod +x /app/scripts/Build/*.sh
 
 COPY src/ElsaMina.Battles/*.csproj src/ElsaMina.Battles/
 COPY src/ElsaMina.Commands/*.csproj src/ElsaMina.Commands/

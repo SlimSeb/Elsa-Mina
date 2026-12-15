@@ -41,3 +41,16 @@ The following scripts are available:
 ./scripts/Build/publish.sh       # Publish for deployment
 ./scripts/Build/full_publish.sh  # Do a full restore, test, build and publish
 ```
+
+## Releasing
+CI (`.github/workflows/ci.yml`) tests every commit pushed to any branch. The bot is deployed only from a
+`release/vX.Y.Z` tag: pushing one runs `.github/workflows/deploy.yml`, which tests the tagged commit, builds it with
+version `X.Y.Z` and deploys it.
+
+```bash
+git tag release/v7.4.0 && git push origin release/v7.4.0
+```
+
+The version stamps every assembly and is what the bot reports (the help command). `RELEASE_VERSION=X.Y.Z` does the
+same for a local `build.sh` or a Docker build (`--build-arg RELEASE_VERSION=X.Y.Z`); without it, the version is
+`0.0.0-dev`.

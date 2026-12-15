@@ -1,10 +1,33 @@
 name: deploy
 
+# Deploys the commit a release/vX.Y.Z tag points to, stamped with version X.Y.Z:
+#   git tag release/v7.4.0 && git push origin release/v7.4.0
 on:
   push:
-    branches: [ "main" ]
+    tags: [ "release/v*" ]
+
+# One deployment at a time: a second tag waits for the first to be deployed
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - name: read the version from the tag
+        id: read
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^release/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::$TAG is not a release/vX.Y.Z tag"
+            exit 1
+          fi
+          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+
   test:
     uses: ./.github/workflows/test.yml
     with:
@@ -14,14 +37,6 @@ jobs:
     uses: ./.github/workflows/code-analysis.yml
     with:
       dotnet-version: "11.0.x"
-
-  analyze:
-    needs: test
-    uses: ./.github/workflows/sonar.yml
-    with:
-      dotnet-version: "11.0.x"
-    secrets:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   engine:
     # The deep search's engine (tools/gladion/mcts), shipped next to the bot as Search/gladion-mcts. Built on Debian 11
@@ -42,14 +57,15 @@ jobs:
           name: gladion-mcts
           path: tools/gladion/mcts/target/release/gladion-mcts
           if-no-files-found: error
+
   build:
-    needs: [test, code-analysis, engine]
+    needs: [version, test, code-analysis, engine]
     runs-on: ubuntu-latest
+    env:
+      # Stamps the assemblies (scripts/Build/shared.sh) and so the version the bot reports
+      RELEASE_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          fetch-depth: 0
-      
       - name: Setup .NET
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:

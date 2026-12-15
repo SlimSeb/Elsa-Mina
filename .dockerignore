@@ -1,6 +1,6 @@
-# Build artifacts
-bin/
-obj/
+# Build artifacts, the projects' included (a bare bin/ only matches the root's)
+**/bin/
+**/obj/
 output/
 test/**/TestResults/
 *.trx

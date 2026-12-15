@@ -1,4 +1,9 @@
 <Project>
+  <!-- Stamps every assembly. A release build replaces it with the version its release/vX.Y.Z tag names
+       (RELEASE_VERSION in scripts/Build/shared.sh, set by .github/workflows/deploy.yml) -->
+  <PropertyGroup>
+    <Version>0.0.0-dev</Version>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="SonarAnalyzer.CSharp">
       <PrivateAssets>all</PrivateAssets>

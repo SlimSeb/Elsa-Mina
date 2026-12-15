@@ -1,0 +1,37 @@
+name: ci
+
+# Tests every commit pushed to any branch. Deploying is deploy.yml's, from release/vX.Y.Z tags only.
+on:
+  push:
+    branches: [ "**" ]
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+    with:
+      dotnet-version: "11.0.x"
+
+  code-analysis:
+    uses: ./.github/workflows/code-analysis.yml
+    with:
+      dotnet-version: "11.0.x"
+
+  engine:
+    # The deep search's engine (tools/gladion/mcts), with the toolchain deploy.yml builds it with
+    runs-on: ubuntu-latest
+    container: rust:1.93-slim-bullseye
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: test
+        working-directory: tools/gladion/mcts
+        run: cargo test --release --locked
+
+  analyze:
+    # SonarCloud follows main
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    uses: ./.github/workflows/sonar.yml
+    with:
+      dotnet-version: "11.0.x"
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

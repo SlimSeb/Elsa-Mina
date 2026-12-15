@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/SlimSeb/Elsa-Mina/actions/workflows/ci.yml"><img src="https://github.com/SlimSeb/Elsa-Mina/actions/workflows/ci.yml/badge.svg?branch=main" alt="ci"></a>
   <a href="https://github.com/SlimSeb/Elsa-Mina/actions/workflows/deploy.yml"><img src="https://github.com/SlimSeb/Elsa-Mina/actions/workflows/deploy.yml/badge.svg" alt="deploy"></a>
   <a href="https://sonarcloud.io/summary/new_code?id=slimf1_Elsa-Mina"><img src="https://sonarcloud.io/api/project_badges/measure?project=slimf1_Elsa-Mina&metric=alert_status" alt="Quality Gate Status"></a>
   <a href="https://sonarcloud.io/summary/new_code?id=slimf1_Elsa-Mina"><img src="https://sonarcloud.io/api/project_badges/measure?project=slimf1_Elsa-Mina&metric=coverage" alt="Coverage"></a>
