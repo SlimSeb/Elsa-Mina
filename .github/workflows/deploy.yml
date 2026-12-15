@@ -1,7 +1,8 @@
 name: deploy
 
 # Deploys the commit a release/vX.Y.Z tag points to: tests it, builds its Docker image stamped with version X.Y.Z,
-# pushes it to GitHub's registry and runs it on the server (scripts/Deploy/deploy_remote.sh):
+# pushes it to GitHub's registry, runs it on the server (scripts/Deploy/deploy_remote.sh), then publishes the tag's
+# GitHub release:
 #   git tag release/v7.4.0 && git push origin release/v7.4.0
 on:
   push:
@@ -60,8 +61,17 @@ jobs:
       packages: write
     outputs:
       image: ${{ steps.name.outputs.image }}
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          # The changelog's commits
+          fetch-depth: 20
+      - name: write the changelog
+        # The changelog command's recent commits, which the image's build (without the git history) reads from
+        # changelog.txt: the same log as src/ElsaMina.Commands/ElsaMina.Commands.csproj writes
+        run: |
+          git log --pretty=format:"%h %ad %an: %s" --date=short -n 20 > changelog.txt
       - name: name the image
         id: name
         run: echo "image=$IMAGE_REPOSITORY:${{ needs.version.outputs.version }}" >> "$GITHUB_OUTPUT"
@@ -72,11 +82,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: build and push
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: true
           tags: ${{ steps.name.outputs.image }}
+          labels: |
+            org.opencontainers.image.version=${{ needs.version.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
           # Stamps the assemblies (scripts/Build/shared.sh) and so the version the bot reports
           build-args: RELEASE_VERSION=${{ needs.version.outputs.version }}
           # The stages a release doesn't change (the engine, Showdown, the restore) come from the previous builds
@@ -108,3 +122,33 @@ jobs:
           passphrase: ${{ secrets.CI_KEY_PASSPHRASE }}
           envs: IMAGE,CONFIG_FILE,REGISTRY_USER,REGISTRY_TOKEN
           script_path: scripts/Deploy/deploy_remote.sh
+
+  release:
+    # The tag's GitHub release, once its image runs on the server: the image and the commits since the last release
+    needs: [version, image, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          # The history and the tags, to find the previous release
+          fetch-depth: 0
+      - name: write the notes
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: >-
+          ./scripts/Deploy/release_notes.sh "$GITHUB_REF_NAME" "$IMAGE" "$DIGEST"
+          "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" > release-notes.md
+      - name: publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITLE: v${{ needs.version.outputs.version }}
+        run: |
+          # A re-run deployment updates its release
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$TITLE" --notes-file release-notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$TITLE" --notes-file release-notes.md
+          fi

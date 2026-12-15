@@ -45,7 +45,9 @@ The following scripts are available:
 ## Releasing
 CI (`.github/workflows/ci.yml`) tests every commit pushed to any branch. The bot is deployed only from a
 `release/vX.Y.Z` tag: pushing one runs `.github/workflows/deploy.yml`, which tests the tagged commit, builds its
-Docker image with version `X.Y.Z`, pushes it to `ghcr.io/slimseb/elsa-mina:X.Y.Z` and runs it on the server.
+Docker image with version `X.Y.Z`, pushes it to `ghcr.io/slimseb/elsa-mina:X.Y.Z` and runs it on the server. Once
+it runs, the tag gets its GitHub release (`scripts/Deploy/release_notes.sh`): the image to pull, with its digest, and
+the commits since the previous release, by type.
 
 ```bash
 git tag release/v7.4.0 && git push origin release/v7.4.0

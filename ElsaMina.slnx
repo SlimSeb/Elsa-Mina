@@ -21,6 +21,7 @@
   </Folder>
   <Folder Name="/Scripts/Deploy/">
     <File Path="scripts\Deploy\deploy_remote.sh" />
+    <File Path="scripts\Deploy\release_notes.sh" />
   </Folder>
   <Folder Name="/Scripts/DataMigrationScripts/">
     <File Path="scripts\DataMigrationScripts\backup-db.sh" />
