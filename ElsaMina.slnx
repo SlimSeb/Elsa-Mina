@@ -15,10 +15,12 @@
     <File Path="scripts\Build\build.sh" />
     <File Path="scripts\Build\full_publish.sh" />
     <File Path="scripts\Build\publish.sh" />
-    <File Path="scripts\Build\restart_remote.sh" />
     <File Path="scripts\Build\restore.sh" />
     <File Path="scripts\Build\shared.sh" />
     <File Path="scripts\Build\test.sh" />
+  </Folder>
+  <Folder Name="/Scripts/Deploy/">
+    <File Path="scripts\Deploy\deploy_remote.sh" />
   </Folder>
   <Folder Name="/Scripts/DataMigrationScripts/">
     <File Path="scripts\DataMigrationScripts\backup-db.sh" />

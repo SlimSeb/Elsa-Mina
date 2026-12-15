@@ -5,6 +5,12 @@ output/
 test/**/TestResults/
 *.trx
 
+# Local data the image doesn't use (replays, databases, backups)
+*.zip
+*.db
+backups/
+dist/
+
 # Editor and IDE files
 .vscode/
 .idea/
@@ -13,7 +19,10 @@ test/**/TestResults/
 *.sln.docstates
 .DS_Store
 
-# Local credentials and env files
+# Local credentials and env files. The bot's configs hold its passwords: the image never ships one
+# (the deployment mounts config.json), only the example
+src/ElsaMina.Console/*config.json
+!src/ElsaMina.Console/example.config.json
 credentials.json
 *.client_secrets.json
 .env

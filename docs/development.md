@@ -44,12 +44,26 @@ The following scripts are available:
 
 ## Releasing
 CI (`.github/workflows/ci.yml`) tests every commit pushed to any branch. The bot is deployed only from a
-`release/vX.Y.Z` tag: pushing one runs `.github/workflows/deploy.yml`, which tests the tagged commit, builds it with
-version `X.Y.Z` and deploys it.
+`release/vX.Y.Z` tag: pushing one runs `.github/workflows/deploy.yml`, which tests the tagged commit, builds its
+Docker image with version `X.Y.Z`, pushes it to `ghcr.io/slimseb/elsa-mina:X.Y.Z` and runs it on the server.
 
 ```bash
 git tag release/v7.4.0 && git push origin release/v7.4.0
 ```
+
+On the server, `scripts/Deploy/deploy_remote.sh` (run through ssh as the deployment user, who must be in the `docker`
+group) pulls the image, writes `config.json` from the `CONFIG_FILE` secret and replaces the `elsa-mina` container.
+The bot's state lives in `~/ElsaV2/data`, mounted in the container: `config.json`, the logs (`log*.txt`), the chat
+logs and the replays. The container restarts when the bot crashes and when the server reboots. A release whose bot
+doesn't start fails the deployment, and the previous release is started again.
+
+```bash
+docker logs -f elsa-mina          # the console
+docker restart elsa-mina          # restart the bot, same release
+```
+
+To go back to an earlier release, re-run its tag's deploy workflow. The server also keeps the previous release's
+image: `docker image ls ghcr.io/slimseb/elsa-mina`.
 
 The version stamps every assembly and is what the bot reports (the help command). `RELEASE_VERSION=X.Y.Z` does the
 same for a local `build.sh` or a Docker build (`--build-arg RELEASE_VERSION=X.Y.Z`); without it, the version is

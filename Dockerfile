@@ -4,8 +4,8 @@ FROM node:22-bookworm-slim AS showdown
 WORKDIR /opt/showdown
 RUN npm install --omit=dev --no-audit --no-fund pokemon-showdown@0.11.11
 
-# The deep search's engine (MctsEnginePath in config.json: /usr/local/bin/gladion-mcts): poke-engine's MCTS, built
-# from tools/gladion/mcts with the toolchain it is developed with
+# The deep search's engine (MctsEnginePath in config.json: Search/gladion-mcts): poke-engine's MCTS, built from
+# tools/gladion/mcts with the toolchain it is developed with
 FROM rust:1.93-slim-bookworm AS engine
 WORKDIR /src/mcts
 COPY tools/gladion/mcts/Cargo.toml tools/gladion/mcts/Cargo.lock ./
@@ -49,24 +49,39 @@ COPY test/ElsaMina.IntegrationTests/ test/ElsaMina.IntegrationTests/
 COPY tools/gladion/search_sim.js tools/gladion/search_sim.js
 
 RUN /app/scripts/Build/build.sh
-RUN /app/scripts/Build/publish.sh
+# The models are set apart to get their own layer (below)
+RUN /app/scripts/Build/publish.sh && mv /app/output/Models /app/models
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
+# Links the image to the repository on GitHub's registry; the deployment's cleanup picks the bot's images with it
+LABEL org.opencontainers.image.source="https://github.com/SlimSeb/Elsa-Mina"
 
+# Kerberos for Npgsql. DejaVu for the graphs: SkiaSharp's NoDependencies build reads the fonts in /usr/share/fonts
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        libkrb5-3 \
        libgssapi-krb5-2 \
+       fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=showdown /usr/local/bin/node /usr/local/bin/node
+# Node where config.json's NodePath expects it (it is on the PATH too)
+COPY --from=showdown /usr/local/bin/node /usr/bin/node
 COPY --from=showdown /opt/showdown /opt/showdown
-COPY --from=engine /src/mcts/target/release/gladion-mcts /usr/local/bin/gladion-mcts
 
 WORKDIR /app
-COPY --from=build --chown=$APP_UID:$APP_UID /app/output .
+# The models (most of the image) change less often than the code: a release that keeps them reuses their layer,
+# which the server then doesn't download again
+COPY --from=build /app/models ./Models
+COPY --from=build /app/output .
+COPY --from=engine /src/mcts/target/release/gladion-mcts ./Search/gladion-mcts
 
-# Run as the non-root user shipped with the .NET runtime images instead of root.
+# The bot reads config.json and writes its logs and chat logs in its working directory, and its replays in
+# /app/replays: the deployment mounts its data directory on both (scripts/Deploy/deploy_remote.sh). They belong to
+# the .NET images' non-root user for a run without them
+RUN install -d -o "$APP_UID" -g "$APP_UID" /data /app/replays
+WORKDIR /data
+
+# The .NET images' non-root user; the deployment runs the bot as its own user instead, who owns the data directory
 USER $APP_UID
 
-ENTRYPOINT ["dotnet", "ElsaMina.Console.dll"]
+ENTRYPOINT ["dotnet", "/app/ElsaMina.Console.dll"]

@@ -17,9 +17,9 @@ jobs:
       dotnet-version: "11.0.x"
 
   engine:
-    # The deep search's engine (tools/gladion/mcts), with the toolchain deploy.yml builds it with
+    # The deep search's engine (tools/gladion/mcts), with the toolchain the Docker image builds it with
     runs-on: ubuntu-latest
-    container: rust:1.93-slim-bullseye
+    container: rust:1.93-slim-bookworm
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - name: test

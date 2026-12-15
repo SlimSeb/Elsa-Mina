@@ -33,14 +33,21 @@ dotnet run
 ```
 
 ## Docker
-You can also run the bot in a Docker container.
+You can also run the bot in a Docker container, as the deployment does. Its working directory, `/data`, holds
+`config.json`, the logs and the chat logs; the replays go to `/app/replays`. Mount a directory on both:
 ```bash
-docker build -t elsa-mina .
+docker build --platform linux/amd64 -t elsa-mina .
+mkdir -p ~/elsa-mina-data/replays && cp src/ElsaMina.Console/config.json ~/elsa-mina-data/
 docker run -d \
   --name elsa-mina \
-  -v $(pwd)/src/ElsaMina.Console/config.json:/app/config.json \
+  --user "$(id -u):$(id -g)" \
+  -v ~/elsa-mina-data:/data \
+  -v ~/elsa-mina-data/replays:/app/replays \
   elsa-mina
 ```
+The image is built for `linux/amd64` (the bot is published for `linux-x64`). It has Node, Showdown and the deep
+search's engine where the battle search settings expect them: `"NodePath": "/usr/bin/node"`,
+`"ShowdownDirectory": "/opt/showdown/node_modules/pokemon-showdown"` and `"MctsEnginePath": "Search/gladion-mcts"`.
 
 ## Configuration
 Config lives at `src/ElsaMina.Console/config.json`. Copy `example.config.json` and fill in the relevant values.
