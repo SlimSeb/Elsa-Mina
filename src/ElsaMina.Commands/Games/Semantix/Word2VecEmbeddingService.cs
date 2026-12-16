@@ -47,7 +47,8 @@ public class Word2VecEmbeddingService : IEmbeddingService
 
     private static Dictionary<string, float[]> LoadVectors()
     {
-        var path = Path.Join(DATA_DIRECTORY_NAME, SemantixConstants.VECTORS_FILE);
+        // Next to the bot's assemblies, not in the working directory: the Docker image runs the bot from its data volume
+        var path = Path.Join(AppContext.BaseDirectory, DATA_DIRECTORY_NAME, SemantixConstants.VECTORS_FILE);
         var vectors = new Dictionary<string, float[]>();
 
         try

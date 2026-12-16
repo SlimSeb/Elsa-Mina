@@ -229,4 +229,32 @@ public class DataManagerTest
             Assert.That(_sut.SemantixAnswersFr, Is.Null);
         }
     }
+
+    [Test]
+    [NonParallelizable]
+    public void Test_DefaultConstructor_ShouldLoadShippedData_WhenWorkingDirectoryIsElsewhere()
+    {
+        // Arrange: the Docker image runs the bot from its data volume, away from its assemblies
+        var previousDirectory = Environment.CurrentDirectory;
+        Environment.CurrentDirectory = _tempDirectory;
+        try
+        {
+            var sut = new DataManager();
+
+            // Act
+            var words = sut.WordleWords;
+            var answersFr = sut.WordleAnswersFr;
+
+            // Assert
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(words, Is.Not.Empty);
+                Assert.That(answersFr, Is.Not.Empty);
+            }
+        }
+        finally
+        {
+            Environment.CurrentDirectory = previousDirectory;
+        }
+    }
 }

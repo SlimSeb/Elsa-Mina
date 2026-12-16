@@ -8,7 +8,8 @@ namespace ElsaMina.Commands;
 
 public class DataManager : IDataManager
 {
-    private const string DATA_DIRECTORY_NAME = "Data";
+    // Next to the bot's assemblies, not in the working directory: the Docker image runs the bot from its data volume
+    private static readonly string DefaultDataDirectory = Path.Join(AppContext.BaseDirectory, "Data");
 
     private readonly string _dataDirectory;
     private readonly Lazy<ICountriesGameData> _countriesGameData;
@@ -21,7 +22,7 @@ public class DataManager : IDataManager
     private readonly Lazy<IReadOnlyList<string>> _semantixWordsFr;
     private readonly Lazy<IReadOnlyList<string>> _semantixAnswersFr;
 
-    public DataManager() : this(DATA_DIRECTORY_NAME)
+    public DataManager() : this(DefaultDataDirectory)
     {
     }
 
