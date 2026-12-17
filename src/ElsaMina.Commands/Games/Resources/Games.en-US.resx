@@ -813,6 +813,9 @@
     <data name="tarot_bidding_all_passed" xml:space="preserve">
         <value>Everyone passed. Redealing a new hand.</value>
     </data>
+    <data name="tarot_petit_sec_redeal" xml:space="preserve">
+        <value>{0} was dealt the petit sec (the Petit as their only trump, without the Excuse): the deal is cancelled and dealt again.</value>
+    </data>
     <data name="tarot_turn_timeout_warning" xml:space="preserve">
         <value>⏰ Hurry up! You have only {0} seconds left to play before you are timed out.</value>
     </data>
@@ -1106,6 +1109,18 @@
     </data>
     <data name="tarot_announce_slam_button" xml:space="preserve">
         <value>Announce chelem</value>
+    </data>
+    <data name="tarot_slam_confirm_title" xml:space="preserve">
+        <value>Announce a chelem?</value>
+    </data>
+    <data name="tarot_slam_confirm_warning" xml:space="preserve">
+        <value>A chelem means winning EVERY trick. Lose a single one and your side pays 200 points to each defender (it earns 400 per defender if it succeeds). It is extremely rare: only announce it if your hand cannot lose a trick.</value>
+    </data>
+    <data name="tarot_slam_confirm_button" xml:space="preserve">
+        <value>Yes, announce the chelem</value>
+    </data>
+    <data name="tarot_slam_cancel_button" xml:space="preserve">
+        <value>Cancel</value>
     </data>
     <data name="tarot_misere_none" xml:space="preserve">
         <value>You don't hold a misère to declare.</value>

@@ -24,6 +24,7 @@ public class TarotGame : SubstitutableCardGame<TarotPlayer>, ITarotGame
     private int _takerSideTrickWins;
     private int _cardsPlayedTotal;
     private bool _slamAnnounced;
+    private bool _slamConfirmationRequested;
 
     [UsedImplicitly]
     public TarotGame(IRandomService randomService, ITemplatesManager templatesManager, IConfiguration configuration,
@@ -84,6 +85,11 @@ public class TarotGame : SubstitutableCardGame<TarotPlayer>, ITarotGame
     public TarotScoreResult ScoreResult { get; private set; }
 
     public bool SlamAnnounced => _slamAnnounced;
+    /// <summary>
+    /// True while the taker is asked to confirm a slam announcement: from their request until they confirm or
+    /// cancel it, or until the first card is played and a slam can no longer be announced.
+    /// </summary>
+    public bool IsConfirmingSlam => _slamConfirmationRequested && CanAnnounceSlam(Taker);
     public IReadOnlyList<(TarotPlayer Player, int Tier)> DeclaredPoignees => _declaredPoignees;
     public IReadOnlyList<(TarotPlayer Player, TarotMisereType Type)> DeclaredMiseres => _declaredMiseres;
 
@@ -102,9 +108,32 @@ public class TarotGame : SubstitutableCardGame<TarotPlayer>, ITarotGame
 
     /// <summary>
     /// Resets all per-deal state and deals a fresh hand, opening a new bidding phase. Used both for the
-    /// first deal and to redeal (keeping the same seating) when every player passes.
+    /// first deal and to redeal (keeping the same seating) when every player passes. A deal giving a
+    /// player the petit sec is cancelled and dealt again.
     /// </summary>
     private async Task DealNewHandAsync()
+    {
+        DealCards();
+
+        // A player dealt the petit sec would have to show their hand and have the deal cancelled: deal
+        // again straight away, as players do at the table.
+        while (Seats.FirstOrDefault(player => TarotRules.HasPetitSec(player.Hand)) is { } petitSecHolder)
+        {
+            LogEvent("tarot_petit_sec_redeal", petitSecHolder.Name);
+            DealCards();
+        }
+
+        Phase = TarotPhase.Bidding;
+        _firstLeaderIndex = 0;
+        CurrentTurnIndex = 0;
+
+        // Re-post the public chat panel and the log panel so each fresh deal (the first one and any redeal
+        // after every player passed) drops back to the bottom of the chat instead of staying in scrollback.
+        await RenderAllAsync(resendPublic: true, resendLog: true);
+        RestartTurnTimer();
+    }
+
+    private void DealCards()
     {
         ResetDealState();
 
@@ -129,15 +158,6 @@ public class TarotGame : SubstitutableCardGame<TarotPlayer>, ITarotGame
         {
             _dog.Add(deck[cursor++]);
         }
-
-        Phase = TarotPhase.Bidding;
-        _firstLeaderIndex = 0;
-        CurrentTurnIndex = 0;
-
-        // Re-post the public chat panel and the log panel so each fresh deal (the first one and any redeal
-        // after every player passed) drops back to the bottom of the chat instead of staying in scrollback.
-        await RenderAllAsync(resendPublic: true, resendLog: true);
-        RestartTurnTimer();
     }
 
     /// <summary>
@@ -171,6 +191,7 @@ public class TarotGame : SubstitutableCardGame<TarotPlayer>, ITarotGame
         _takerSideTrickWins = 0;
         _cardsPlayedTotal = 0;
         _slamAnnounced = false;
+        _slamConfirmationRequested = false;
 
         CalledKing = null;
         DogRevealed = false;
@@ -658,9 +679,14 @@ public class TarotGame : SubstitutableCardGame<TarotPlayer>, ITarotGame
         await RenderAllAsync();
     }
 
-    public Task AnnounceSlamAsync(IUser user) => RunActionAsync(() => AnnounceSlamCoreAsync(user));
+    public Task AnnounceSlamAsync(IUser user, bool confirmed) =>
+        RunActionAsync(() => AnnounceSlamCoreAsync(user, confirmed));
 
-    private async Task AnnounceSlamCoreAsync(IUser user)
+    /// <summary>
+    /// A slam is announced in two steps, as it is rare and costly when it fails: the first request only
+    /// shows the taker a warning, the slam is announced once they confirm it.
+    /// </summary>
+    private async Task AnnounceSlamCoreAsync(IUser user, bool confirmed)
     {
         if (Phase != TarotPhase.Playing || _cardsPlayedTotal > 0 || _slamAnnounced)
         {
@@ -673,9 +699,30 @@ public class TarotGame : SubstitutableCardGame<TarotPlayer>, ITarotGame
             return;
         }
 
+        if (!confirmed)
+        {
+            _slamConfirmationRequested = true;
+            await RenderPlayerPageAsync(Taker);
+            return;
+        }
+
+        _slamConfirmationRequested = false;
         _slamAnnounced = true;
         LogEvent("tarot_slam_announced", Taker.Name);
         await RenderAllAsync();
+    }
+
+    public Task CancelSlamAsync(IUser user) => RunActionAsync(() => CancelSlamCoreAsync(user));
+
+    private async Task CancelSlamCoreAsync(IUser user)
+    {
+        if (!IsConfirmingSlam || Taker?.UserId != user.UserId)
+        {
+            return;
+        }
+
+        _slamConfirmationRequested = false;
+        await RenderPlayerPageAsync(Taker);
     }
 
     private bool TakerHoldsAllKings() => Taker is not null && TarotRules.HoldsAllKings(Taker.Hand);

@@ -8,6 +8,8 @@
     var viewer = Model.Viewer;
     var isTaker = viewer != null && viewer.IsTaker;
     var isViewerTurn = game.CurrentPlayer == viewer;
+    var canAnnounceSlam = game.Phase == TarotPhase.Playing && game.CanAnnounceSlam(viewer);
+    var showSlamButton = canAnnounceSlam && !game.IsConfirmingSlam;
 
     string CardColor(TarotCard card)
     {
@@ -69,10 +71,20 @@
         </p>
     }
 
-    @if (game.Phase == TarotPhase.Playing && (game.CanDeclarePoignee(viewer) || game.CanAnnounceSlam(viewer) || game.CanDeclareMisere(viewer)))
+    @if (canAnnounceSlam && game.IsConfirmingSlam)
+    {
+        <div style="margin:6px 0;padding:6px 8px;border:2px solid #e0453a;border-radius:6px;background:#3d1a1d">
+            <p style="margin:0 0 4px 0;color:#ff8a80"><b>🚨 @GetString("tarot_slam_confirm_title")</b></p>
+            <p style="margin:0 0 6px 0;font-size:0.9em">@GetString("tarot_slam_confirm_warning")</p>
+            <button class="button" name="send" value="/w @Model.BotName, @(Model.Trigger)tarotchelem @Model.RoomId, @AnnounceSlamTarotCommand.CONFIRM_ARGUMENT" style="background:#c62828;color:#fff;border-color:#8e1b1b">@GetString("tarot_slam_confirm_button")</button>
+            <button class="button" name="send" value="/w @Model.BotName, @(Model.Trigger)tarotchelem @Model.RoomId, @AnnounceSlamTarotCommand.CANCEL_ARGUMENT">@GetString("tarot_slam_cancel_button")</button>
+        </div>
+    }
+
+    @if (game.Phase == TarotPhase.Playing && (game.CanDeclarePoignee(viewer) || showSlamButton || game.CanDeclareMisere(viewer)))
     {
         <p style="margin:4px 0">
-            @if (game.CanAnnounceSlam(viewer))
+            @if (showSlamButton)
             {
                 <button class="button" name="send" value="/w @Model.BotName, @(Model.Trigger)tarotchelem @Model.RoomId,">@GetString("tarot_announce_slam_button")</button>
             }

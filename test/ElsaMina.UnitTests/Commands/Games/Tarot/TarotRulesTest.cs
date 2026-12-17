@@ -252,6 +252,35 @@ public class TarotRulesTest
 
     #endregion
 
+    #region Petit sec
+
+    [TestCase("t1", "2h", "kh", "3s", TestName = "Petit with suit cards")]
+    [TestCase("t1", TestName = "Petit alone")]
+    [TestCase("2h", "3s", "t1", "kd", TestName = "Petit anywhere in the hand")]
+    public void Test_HasPetitSec_ShouldBeTrue_WhenThePetitIsTheOnlyTrumpWithoutTheExcuse(params string[] tokens)
+    {
+        Assert.That(TarotRules.HasPetitSec(Hand(tokens)), Is.True);
+    }
+
+    /// <summary>
+    /// The Excuse is no trump, but it protects the Petit: a Petit with the Excuse is not sec.
+    /// </summary>
+    [TestCase("t1", "exc", "2h", TestName = "Petit protected by the Excuse")]
+    [TestCase("t1", "exc", TestName = "Petit and Excuse alone")]
+    [TestCase("t1", "t5", "2h", TestName = "Petit with another trump")]
+    [TestCase("t1", "t21", TestName = "Petit with the Monde")]
+    [TestCase("t5", "2h", "3s", TestName = "Another trump alone")]
+    [TestCase("t21", "2h", TestName = "Monde alone")]
+    [TestCase("exc", "2h", TestName = "Excuse without trump")]
+    [TestCase("2h", "kh", "3s", TestName = "No trump at all")]
+    [TestCase(TestName = "Empty hand")]
+    public void Test_HasPetitSec_ShouldBeFalse_WhenThePetitIsNotSec(params string[] tokens)
+    {
+        Assert.That(TarotRules.HasPetitSec(Hand(tokens)), Is.False);
+    }
+
+    #endregion
+
     #region Petit au bout & kings
 
     [Test]

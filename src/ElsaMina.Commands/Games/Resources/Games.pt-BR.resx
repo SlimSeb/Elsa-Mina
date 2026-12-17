@@ -813,6 +813,9 @@
     <data name="tarot_bidding_all_passed" xml:space="preserve">
         <value>Todos passaram. Distribuindo uma nova mão.</value>
     </data>
+    <data name="tarot_petit_sec_redeal" xml:space="preserve">
+        <value>{0} recebeu o Petit seco (o Petit como único trunfo, sem a Desculpa): a mão é anulada e as cartas são distribuídas de novo.</value>
+    </data>
     <data name="tarot_turn_timeout_warning" xml:space="preserve">
         <value>⏰ Depressa! Você tem apenas {0} segundos para jogar antes de perder por tempo esgotado.</value>
     </data>
@@ -1106,6 +1109,18 @@
     </data>
     <data name="tarot_announce_slam_button" xml:space="preserve">
         <value>Anunciar chelem</value>
+    </data>
+    <data name="tarot_slam_confirm_title" xml:space="preserve">
+        <value>Anunciar um chelem?</value>
+    </data>
+    <data name="tarot_slam_confirm_warning" xml:space="preserve">
+        <value>Um chelem significa vencer TODAS as vazas. Se você perder uma só, seu time paga 200 pontos a cada defensor (ganha 400 por defensor se conseguir). É extremamente raro: só anuncie se a sua mão não puder perder nenhuma vaza.</value>
+    </data>
+    <data name="tarot_slam_confirm_button" xml:space="preserve">
+        <value>Sim, anuncio o chelem</value>
+    </data>
+    <data name="tarot_slam_cancel_button" xml:space="preserve">
+        <value>Cancelar</value>
     </data>
     <data name="tarot_misere_none" xml:space="preserve">
         <value>Você não tem nenhuma miséria para declarar.</value>

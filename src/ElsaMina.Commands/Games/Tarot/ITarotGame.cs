@@ -29,6 +29,12 @@ public interface ITarotGame : ILeavableCardGame, IResendableCardGame, ISubstitut
     TarotScoreResult ScoreResult { get; }
 
     bool SlamAnnounced { get; }
+
+    /// <summary>
+    /// True while the taker is shown the warning asking them to confirm a slam announcement.
+    /// </summary>
+    bool IsConfirmingSlam { get; }
+
     IReadOnlyList<(TarotPlayer Player, int Tier)> DeclaredPoignees { get; }
     int GetDeclarablePoigneeTier(TarotPlayer player);
     bool CanDeclarePoignee(TarotPlayer player);
@@ -46,6 +52,7 @@ public interface ITarotGame : ILeavableCardGame, IResendableCardGame, ISubstitut
     Task PlayAsync(IUser user, TarotCard card);
     Task DeclarePoigneeAsync(IUser user);
     Task DeclareMisereAsync(IUser user);
-    Task AnnounceSlamAsync(IUser user);
+    Task AnnounceSlamAsync(IUser user, bool confirmed);
+    Task CancelSlamAsync(IUser user);
     Task<(bool Success, string MessageKey, object[] Args)> ForceRequestSubAsync(string targetPlayerId);
 }

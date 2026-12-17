@@ -813,6 +813,9 @@
     <data name="tarot_bidding_all_passed" xml:space="preserve">
         <value>Tout le monde a passé. Nouvelle donne.</value>
     </data>
+    <data name="tarot_petit_sec_redeal" xml:space="preserve">
+        <value>{0} avait le Petit sec (le Petit comme seul atout, sans l'Excuse) : la donne est annulée. Nouvelle donne.</value>
+    </data>
     <data name="tarot_turn_timeout_warning" xml:space="preserve">
         <value>⏰ Dépêche-toi ! Il ne te reste que {0} secondes pour jouer avant d'être éliminé pour temps écoulé.</value>
     </data>
@@ -1106,6 +1109,18 @@
     </data>
     <data name="tarot_announce_slam_button" xml:space="preserve">
         <value>Annoncer un chelem</value>
+    </data>
+    <data name="tarot_slam_confirm_title" xml:space="preserve">
+        <value>Annoncer un chelem ?</value>
+    </data>
+    <data name="tarot_slam_confirm_warning" xml:space="preserve">
+        <value>Un chelem, c'est remporter TOUS les plis. Si tu en perds un seul, ton camp paie 200 points à chaque défenseur (il en gagne 400 par défenseur s'il réussit). C'est extrêmement rare : n'annonce que si ta main ne peut perdre aucun pli.</value>
+    </data>
+    <data name="tarot_slam_confirm_button" xml:space="preserve">
+        <value>Oui, j'annonce le chelem</value>
+    </data>
+    <data name="tarot_slam_cancel_button" xml:space="preserve">
+        <value>Annuler</value>
     </data>
     <data name="tarot_misere_none" xml:space="preserve">
         <value>Vous n'avez pas de misère à déclarer.</value>

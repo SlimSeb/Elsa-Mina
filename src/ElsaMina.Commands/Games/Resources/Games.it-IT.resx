@@ -807,6 +807,9 @@
     <data name="tarot_bidding_all_passed" xml:space="preserve">
         <value>Tutti hanno passato. Si distribuisce una nuova mano.</value>
     </data>
+    <data name="tarot_petit_sec_redeal" xml:space="preserve">
+        <value>{0} aveva il Petit secco (il Petit come unico atout, senza la Scusa): la mano è annullata e si distribuisce di nuovo.</value>
+    </data>
     <data name="tarot_turn_timeout_warning" xml:space="preserve">
         <value>⏰ Sbrigati! Hai solo {0} secondi per giocare prima di essere eliminato per tempo scaduto.</value>
     </data>
@@ -1100,6 +1103,18 @@
     </data>
     <data name="tarot_announce_slam_button" xml:space="preserve">
         <value>Annuncia chelem</value>
+    </data>
+    <data name="tarot_slam_confirm_title" xml:space="preserve">
+        <value>Annunciare uno chelem?</value>
+    </data>
+    <data name="tarot_slam_confirm_warning" xml:space="preserve">
+        <value>Uno chelem significa vincere TUTTE le prese. Se ne perdi anche una sola, la tua squadra paga 200 punti a ogni difensore (ne guadagna 400 per difensore se riesce). È estremamente raro: annuncialo solo se la tua mano non può perdere nessuna presa.</value>
+    </data>
+    <data name="tarot_slam_confirm_button" xml:space="preserve">
+        <value>Sì, annuncio lo chelem</value>
+    </data>
+    <data name="tarot_slam_cancel_button" xml:space="preserve">
+        <value>Annulla</value>
     </data>
     <data name="tarot_misere_none" xml:space="preserve">
         <value>Non hai alcuna misère da dichiarare.</value>

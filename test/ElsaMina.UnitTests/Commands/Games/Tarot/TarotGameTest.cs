@@ -113,6 +113,192 @@ public class TarotGameTest
         Assert.That(_game.Log, Does.Contain("tarot_bidding_all_passed"));
     }
 
+    #region Petit sec
+
+    private static readonly TarotCard Petit = TarotCard.Trump(TarotCard.PETIT);
+    private static readonly string[] RedealLog = ["tarot_petit_sec_redeal"];
+    private static readonly string[] AllPassedThenRedealLog = ["tarot_bidding_all_passed", "tarot_petit_sec_redeal"];
+
+    /// <summary>
+    /// Rigs the deck shuffles: the n-th one applies the n-th arrangement to the unshuffled deck, the later
+    /// ones leave it as it is. Unshuffled, the deck deals every seat but the last only suit cards, so moving
+    /// the Petit into a seat's slice of the deck hands that seat the petit sec.
+    /// </summary>
+    private void RigDeckShuffles(params Action<IList<TarotCard>>[] arrangements)
+    {
+        var deckShuffles = 0;
+        _randomService
+            .When(service => service.ShuffleInPlace(Arg.Any<IList<TarotCard>>()))
+            .Do(callInfo =>
+            {
+                var shuffle = deckShuffles++;
+                if (shuffle < arrangements.Length)
+                {
+                    arrangements[shuffle](callInfo.Arg<IList<TarotCard>>());
+                }
+            });
+    }
+
+    private static Action<IList<TarotCard>> MoveTo(int deckIndex, TarotCard card) => deck =>
+    {
+        var cardIndex = deck.IndexOf(card);
+        (deck[deckIndex], deck[cardIndex]) = (deck[cardIndex], deck[deckIndex]);
+    };
+
+    private static Action<IList<TarotCard>> Arrange(params Action<IList<TarotCard>>[] steps) => deck =>
+    {
+        foreach (var step in steps)
+        {
+            step(deck);
+        }
+    };
+
+    private static readonly Action<IList<TarotCard>> LeaveUnshuffled = _ => { };
+
+    private void AssertDeckShuffles(int count) =>
+        _randomService.Received(count).ShuffleInPlace(Arg.Any<IList<TarotCard>>());
+
+    [TestCase(3, 24, 6)]
+    [TestCase(4, 18, 6)]
+    [TestCase(5, 15, 3)]
+    public async Task Test_Start_ShouldRedeal_WhenAPlayerIsDealtThePetitSec(int players, int handSize, int dogSize)
+    {
+        RigDeckShuffles(MoveTo(0, Petit));
+
+        await JoinAndStartAsync(players);
+
+        using (Assert.EnterMultipleScope())
+        {
+            AssertDeckShuffles(2);
+            Assert.That(_game.Log, Is.EqualTo(RedealLog));
+            Assert.That(_game.Players.Any(player => TarotRules.HasPetitSec(player.Hand)), Is.False);
+            Assert.That(_game.Players.All(player => player.Hand.Count == handSize), Is.True);
+            Assert.That(_game.Dog, Has.Count.EqualTo(dogSize));
+            Assert.That(_game.Phase, Is.EqualTo(TarotPhase.Bidding));
+        }
+    }
+
+    [TestCase(0, "player1")]
+    [TestCase(1, "player2")]
+    [TestCase(2, "player3")]
+    public async Task Test_Start_ShouldNameThePlayerDealtThePetitSec(int seatIndex, string expectedName)
+    {
+        RigDeckShuffles(MoveTo(seatIndex * 18, Petit));
+
+        await JoinAndStartAsync(4);
+
+        _context.Received(1).GetString("tarot_petit_sec_redeal",
+            Arg.Is<object[]>(args => args.Length == 1 && (string)args[0] == expectedName));
+    }
+
+    [Test]
+    public async Task Test_Start_ShouldKeepRedealing_WhileEachNewDealHasAPetitSec()
+    {
+        RigDeckShuffles(MoveTo(0, Petit), MoveTo(18, Petit), MoveTo(36, Petit));
+
+        await JoinAndStartAsync(4);
+
+        using (Assert.EnterMultipleScope())
+        {
+            AssertDeckShuffles(4);
+            Assert.That(_game.Log, Is.EqualTo(Enumerable.Repeat("tarot_petit_sec_redeal", 3)));
+            Assert.That(_game.Players.Any(player => TarotRules.HasPetitSec(player.Hand)), Is.False);
+        }
+    }
+
+    [Test]
+    public async Task Test_Start_ShouldDealEveryCardExactlyOnce_AfterARedeal()
+    {
+        RigDeckShuffles(MoveTo(0, Petit));
+
+        await JoinAndStartAsync(4);
+
+        var dealtCards = _game.Players.SelectMany(player => player.Hand).Concat(_game.Dog).ToList();
+        Assert.That(dealtCards, Is.EquivalentTo(TarotConstants.BuildDeck()));
+    }
+
+    [Test]
+    public async Task Test_Start_ShouldOpenAFreshBiddingRound_AfterARedeal()
+    {
+        RigDeckShuffles(MoveTo(0, Petit));
+
+        var users = await JoinAndStartAsync(4);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.CurrentPlayer.UserId, Is.EqualTo(users[0].UserId));
+            Assert.That(_game.Players.All(player => !player.HasBid), Is.True);
+            Assert.That(_game.HighestBid, Is.EqualTo(TarotBid.Pass));
+            Assert.That(_game.Taker, Is.Null);
+            Assert.That(_game.Players.All(player => player.CapturedPile.Count == 0), Is.True);
+        }
+    }
+
+    [Test]
+    public async Task Test_Start_ShouldNotRedeal_WhenTheExcuseProtectsThePetit()
+    {
+        RigDeckShuffles(Arrange(MoveTo(0, Petit), MoveTo(1, TarotCard.Excuse)));
+
+        await JoinAndStartAsync(4);
+
+        using (Assert.EnterMultipleScope())
+        {
+            AssertDeckShuffles(1);
+            Assert.That(_game.Log, Is.Empty);
+            Assert.That(_game.Players[0].Hand, Does.Contain(Petit).And.Contain(TarotCard.Excuse));
+            Assert.That(_game.Players[0].Hand.Count(card => card.IsTrump), Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task Test_Start_ShouldNotRedeal_WhenThePetitComesWithOtherTrumps()
+    {
+        // Unshuffled, the last seat holds the Petit with trumps 2 to 16.
+        await JoinAndStartAsync(4);
+
+        using (Assert.EnterMultipleScope())
+        {
+            AssertDeckShuffles(1);
+            Assert.That(_game.Log, Is.Empty);
+            Assert.That(_game.Players[3].Hand, Does.Contain(Petit));
+        }
+    }
+
+    [Test]
+    public async Task Test_Start_ShouldNotRedeal_WhenThePetitIsInTheDog()
+    {
+        // Four hands of 18 cards: the dog starts at the 73rd card.
+        RigDeckShuffles(MoveTo(72, Petit));
+
+        await JoinAndStartAsync(4);
+
+        using (Assert.EnterMultipleScope())
+        {
+            AssertDeckShuffles(1);
+            Assert.That(_game.Log, Is.Empty);
+            Assert.That(_game.Dog, Does.Contain(Petit));
+        }
+    }
+
+    [Test]
+    public async Task Test_Bidding_ShouldRedealAgain_WhenTheDealAfterEveryonePassedHasAPetitSec()
+    {
+        RigDeckShuffles(LeaveUnshuffled, MoveTo(0, Petit));
+        await JoinAndStartAsync(4);
+
+        await BidInOrderAsync(TarotBid.Pass, TarotBid.Pass, TarotBid.Pass, TarotBid.Pass);
+
+        using (Assert.EnterMultipleScope())
+        {
+            AssertDeckShuffles(3);
+            Assert.That(_game.Log, Is.EqualTo(AllPassedThenRedealLog));
+            Assert.That(_game.Players.Any(player => TarotRules.HasPetitSec(player.Hand)), Is.False);
+            Assert.That(_game.Phase, Is.EqualTo(TarotPhase.Bidding));
+        }
+    }
+
+    #endregion
+
     [Test]
     public async Task Test_Bidding_ShouldSetTakerAndEnterDiscard_WhenPetiteWins()
     {
@@ -261,35 +447,334 @@ public class TarotGameTest
         }
     }
 
-    [Test]
-    public async Task Test_AnnounceSlam_ShouldBeAllowedForTaker_BeforeFirstCard()
+    #region Slam announcement
+
+    /// <summary>
+    /// Opens the play with player1 as the garde sans taker: no dog to discard, and the taker leads.
+    /// </summary>
+    private async Task StartPlayWithTakerAsync()
     {
         await JoinAndStartAsync(4);
         await BidInOrderAsync(TarotBid.GardeSans, TarotBid.Pass, TarotBid.Pass, TarotBid.Pass);
+    }
+
+    private TarotPlayer FirstDefender => _game.Players.First(player => !player.IsTaker);
+
+    private async Task PlayFirstCardAsync() =>
+        await _game.PlayAsync(_game.CurrentPlayer.User, _game.GetLegalMoves(_game.CurrentPlayer).First());
+
+    /// <summary>
+    /// Opens the play like <see cref="StartPlayWithTakerAsync"/>, with the Monde in the taker's hand: played
+    /// out card by card, the taker then wins a trick (trumping the first club led) and the defenders the
+    /// others, so neither side makes a slam.
+    /// </summary>
+    private async Task StartPlayWhereNoSideMakesASlamAsync()
+    {
+        RigDeckShuffles(MoveTo(0, TarotCard.Trump(TarotCard.MONDE)));
+        await StartPlayWithTakerAsync();
+    }
+
+    /// <summary>
+    /// Plays the deal to its end, each player playing their first legal card.
+    /// </summary>
+    private async Task PlayOutAsync()
+    {
+        while (_game.Phase == TarotPhase.Playing)
+        {
+            await PlayFirstCardAsync();
+        }
+    }
+
+    [Test]
+    public async Task Test_AnnounceSlam_ShouldBeAllowedForTaker_BeforeFirstCard()
+    {
+        await StartPlayWithTakerAsync();
 
         var taker = _game.Taker;
         Assert.That(_game.CanAnnounceSlam(taker), Is.True);
 
-        await _game.AnnounceSlamAsync(taker.User);
+        await _game.AnnounceSlamAsync(taker.User, confirmed: true);
 
-        Assert.That(_game.SlamAnnounced, Is.True);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.SlamAnnounced, Is.True);
+            Assert.That(_game.IsConfirmingSlam, Is.False);
+            Assert.That(_game.Log[^1], Is.EqualTo("tarot_slam_announced"));
+            _context.Received(1).GetString("tarot_slam_announced",
+                Arg.Is<object[]>(args => args.Length == 1 && (string)args[0] == taker.Name));
+        }
     }
 
     [Test]
-    public async Task Test_AnnounceSlam_ShouldBeRejected_ForNonTaker()
+    public async Task Test_AnnounceSlam_ShouldOnlyAskForConfirmation_WhenNotConfirmed()
+    {
+        await StartPlayWithTakerAsync();
+        var logBefore = _game.Log.ToList();
+
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.IsConfirmingSlam, Is.True);
+            Assert.That(_game.SlamAnnounced, Is.False);
+            Assert.That(_game.CanAnnounceSlam(_game.Taker), Is.True);
+            Assert.That(_game.Log, Is.EqualTo(logBefore));
+            _context.DidNotReceive().ReplyLocalizedMessage(Arg.Any<string>(), Arg.Any<object[]>());
+        }
+    }
+
+    [Test]
+    public async Task Test_AnnounceSlam_ShouldKeepAskingForConfirmation_WhenRequestedTwice()
+    {
+        await StartPlayWithTakerAsync();
+
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.IsConfirmingSlam, Is.True);
+            Assert.That(_game.SlamAnnounced, Is.False);
+        }
+    }
+
+    [Test]
+    public async Task Test_AnnounceSlam_ShouldAnnounce_WhenTheTakerConfirms()
+    {
+        await StartPlayWithTakerAsync();
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: true);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.IsConfirmingSlam, Is.False);
+            Assert.That(_game.SlamAnnounced, Is.True);
+            Assert.That(_game.Log.Count(entry => entry == "tarot_slam_announced"), Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task Test_AnnounceSlam_ShouldNotReopenTheConfirmation_OnceAnnounced()
+    {
+        await StartPlayWithTakerAsync();
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: true);
+
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: true);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.IsConfirmingSlam, Is.False);
+            Assert.That(_game.CanAnnounceSlam(_game.Taker), Is.False);
+            Assert.That(_game.Log.Count(entry => entry == "tarot_slam_announced"), Is.EqualTo(1));
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Test_AnnounceSlam_ShouldBeIgnored_WhileBidding(bool confirmed)
     {
         await JoinAndStartAsync(4);
-        await BidInOrderAsync(TarotBid.GardeSans, TarotBid.Pass, TarotBid.Pass, TarotBid.Pass);
 
-        var defender = _game.Players.First(player => !player.IsTaker);
-        await _game.AnnounceSlamAsync(defender.User);
+        await _game.AnnounceSlamAsync(_game.CurrentPlayer.User, confirmed);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.IsConfirmingSlam, Is.False);
+            Assert.That(_game.SlamAnnounced, Is.False);
+            _context.DidNotReceive().ReplyLocalizedMessage(Arg.Any<string>(), Arg.Any<object[]>());
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Test_AnnounceSlam_ShouldBeIgnored_WhileTheTakerDiscards(bool confirmed)
+    {
+        await JoinAndStartAsync(4);
+        await BidInOrderAsync(TarotBid.Petite, TarotBid.Pass, TarotBid.Pass, TarotBid.Pass);
+        Assert.That(_game.Phase, Is.EqualTo(TarotPhase.Discard));
+
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.IsConfirmingSlam, Is.False);
+            Assert.That(_game.SlamAnnounced, Is.False);
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Test_AnnounceSlam_ShouldBeIgnored_OnceTheFirstCardIsPlayed(bool confirmed)
+    {
+        await StartPlayWithTakerAsync();
+        await PlayFirstCardAsync();
+
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.IsConfirmingSlam, Is.False);
+            Assert.That(_game.SlamAnnounced, Is.False);
+            Assert.That(_game.CanAnnounceSlam(_game.Taker), Is.False);
+        }
+    }
+
+    /// <summary>
+    /// The warning only holds until the play starts: a taker who plays a card instead of answering it can
+    /// no longer announce the slam.
+    /// </summary>
+    [Test]
+    public async Task Test_AnnounceSlam_ShouldCloseTheConfirmation_WhenTheFirstCardIsPlayedInstead()
+    {
+        await StartPlayWithTakerAsync();
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+
+        await PlayFirstCardAsync();
+        var isConfirmingAfterTheCard = _game.IsConfirmingSlam;
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: true);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(isConfirmingAfterTheCard, Is.False);
+            Assert.That(_game.SlamAnnounced, Is.False);
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Test_AnnounceSlam_ShouldBeRejected_ForNonTaker(bool confirmed)
+    {
+        await StartPlayWithTakerAsync();
+
+        await _game.AnnounceSlamAsync(FirstDefender.User, confirmed);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(_game.SlamAnnounced, Is.False);
-            _context.Received().ReplyLocalizedMessage("tarot_slam_taker_only");
+            Assert.That(_game.IsConfirmingSlam, Is.False);
+            _context.Received(1).ReplyLocalizedMessage("tarot_slam_taker_only");
         }
     }
+
+    [Test]
+    public async Task Test_AnnounceSlam_ShouldBeRejected_WhenADefenderConfirmsTheTakersRequest()
+    {
+        await StartPlayWithTakerAsync();
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+
+        await _game.AnnounceSlamAsync(FirstDefender.User, confirmed: true);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.SlamAnnounced, Is.False);
+            Assert.That(_game.IsConfirmingSlam, Is.True);
+            _context.Received(1).ReplyLocalizedMessage("tarot_slam_taker_only");
+        }
+    }
+
+    [Test]
+    public async Task Test_CancelSlam_ShouldWithdrawTheConfirmation_WithoutAnnouncing()
+    {
+        await StartPlayWithTakerAsync();
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+        var logBefore = _game.Log.ToList();
+
+        await _game.CancelSlamAsync(_game.Taker.User);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.IsConfirmingSlam, Is.False);
+            Assert.That(_game.SlamAnnounced, Is.False);
+            Assert.That(_game.CanAnnounceSlam(_game.Taker), Is.True);
+            Assert.That(_game.Log, Is.EqualTo(logBefore));
+        }
+    }
+
+    [Test]
+    public async Task Test_CancelSlam_ShouldLetTheTakerAskAgain()
+    {
+        await StartPlayWithTakerAsync();
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+        await _game.CancelSlamAsync(_game.Taker.User);
+
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+        var isConfirmingAgain = _game.IsConfirmingSlam;
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: true);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(isConfirmingAgain, Is.True);
+            Assert.That(_game.SlamAnnounced, Is.True);
+        }
+    }
+
+    [Test]
+    public async Task Test_CancelSlam_ShouldBeIgnored_WhenADefenderCancels()
+    {
+        await StartPlayWithTakerAsync();
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+
+        await _game.CancelSlamAsync(FirstDefender.User);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.IsConfirmingSlam, Is.True);
+            _context.DidNotReceive().ReplyLocalizedMessage(Arg.Any<string>(), Arg.Any<object[]>());
+        }
+    }
+
+    [Test]
+    public async Task Test_CancelSlam_ShouldNotAffectAnAnnouncedSlam()
+    {
+        await StartPlayWithTakerAsync();
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: true);
+
+        await _game.CancelSlamAsync(_game.Taker.User);
+
+        Assert.That(_game.SlamAnnounced, Is.True);
+    }
+
+    /// <summary>
+    /// The point of the confirmation: a click on the slam button that is never confirmed costs nothing.
+    /// </summary>
+    [Test]
+    public async Task Test_Score_ShouldIgnoreASlamThatWasNeverConfirmed()
+    {
+        await StartPlayWhereNoSideMakesASlamAsync();
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+
+        await PlayOutAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.Phase, Is.EqualTo(TarotPhase.Finished));
+            Assert.That(_game.ScoreResult.SlamWinnerSide, Is.Zero);
+            Assert.That(_game.ScoreResult.SlamAnnounced, Is.False);
+            Assert.That(_game.ScoreResult.SlamHalfPoints, Is.Zero);
+        }
+    }
+
+    [Test]
+    public async Task Test_Score_ShouldChargeTheTakerSide_WhenAConfirmedSlamFails()
+    {
+        await StartPlayWhereNoSideMakesASlamAsync();
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: false);
+        await _game.AnnounceSlamAsync(_game.Taker.User, confirmed: true);
+
+        await PlayOutAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_game.Phase, Is.EqualTo(TarotPhase.Finished));
+            Assert.That(_game.ScoreResult.SlamWinnerSide, Is.Zero);
+            Assert.That(_game.ScoreResult.SlamAnnounced, Is.True);
+            Assert.That(_game.ScoreResult.SlamHalfPoints, Is.EqualTo(-TarotConstants.SLAM_FAILED_HALF_POINTS));
+        }
+    }
+
+    #endregion
 
     [Test]
     public async Task Test_RequestSub_ShouldFail_WhenInLobby()

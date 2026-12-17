@@ -813,6 +813,9 @@
     <data name="tarot_bidding_all_passed" xml:space="preserve">
         <value>Alle haben gepasst. Es wird neu gegeben.</value>
     </data>
+    <data name="tarot_petit_sec_redeal" xml:space="preserve">
+        <value>{0} hatte den Petit sec (den Petit als einzigen Trumpf, ohne die Excuse): Das Spiel wird annulliert und neu gegeben.</value>
+    </data>
     <data name="tarot_turn_timeout_warning" xml:space="preserve">
         <value>⏰ Beeil dich! Du hast nur noch {0} Sekunden Zeit zu spielen, bevor du wegen Zeitüberschreitung ausscheidest.</value>
     </data>
@@ -1106,6 +1109,18 @@
     </data>
     <data name="tarot_announce_slam_button" xml:space="preserve">
         <value>Chelem ansagen</value>
+    </data>
+    <data name="tarot_slam_confirm_title" xml:space="preserve">
+        <value>Einen Chelem ansagen?</value>
+    </data>
+    <data name="tarot_slam_confirm_warning" xml:space="preserve">
+        <value>Ein Chelem heißt, ALLE Stiche zu gewinnen. Verlierst du auch nur einen, zahlt deine Seite jedem Verteidiger 200 Punkte (gelingt er, bringt er 400 pro Verteidiger). Das ist extrem selten: Sag ihn nur an, wenn deine Hand keinen Stich verlieren kann.</value>
+    </data>
+    <data name="tarot_slam_confirm_button" xml:space="preserve">
+        <value>Ja, ich sage den Chelem an</value>
+    </data>
+    <data name="tarot_slam_cancel_button" xml:space="preserve">
+        <value>Abbrechen</value>
     </data>
     <data name="tarot_misere_none" xml:space="preserve">
         <value>Du hast keine Misère zum Ansagen.</value>

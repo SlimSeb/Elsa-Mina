@@ -172,6 +172,15 @@ public static class TarotRules
     }
 
     /// <summary>
+    /// Whether the given hand holds the petit sec: the Petit as its only trump, without the Excuse. A
+    /// deal where a player has it is cancelled and dealt again.
+    /// </summary>
+    public static bool HasPetitSec(IReadOnlyCollection<TarotCard> hand) =>
+        !hand.Any(card => card.IsExcuse)
+        && hand.Count(card => card.IsTrump) == 1
+        && hand.Any(card => card.IsTrump && card.Rank == TarotCard.PETIT);
+
+    /// <summary>
     /// Whether the given hand holds all four kings, in which case the taker must call a queen instead
     /// to find a partner.
     /// </summary>
