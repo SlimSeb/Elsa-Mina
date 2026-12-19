@@ -26,5 +26,5 @@ public class SmogonPokemonUsageDataDto
     public int RawCount { get; set; }
 
     [JsonPropertyName("Checks and Counters")]
-    public Dictionary<string, double[]> ChecksAndCounters { get; set; }
+    public Dictionary<string, SmogonCheckDto> ChecksAndCounters { get; set; }
 }
