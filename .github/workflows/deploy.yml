@@ -64,14 +64,6 @@ jobs:
       digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          # The changelog's commits
-          fetch-depth: 20
-      - name: write the changelog
-        # The changelog command's recent commits, which the image's build (without the git history) reads from
-        # changelog.txt: the same log as src/ElsaMina.Commands/ElsaMina.Commands.csproj writes
-        run: |
-          git log --pretty=format:"%h %ad %an: %s" --date=short -n 20 > changelog.txt
       - name: name the image
         id: name
         run: echo "image=$IMAGE_REPOSITORY:${{ needs.version.outputs.version }}" >> "$GITHUB_OUTPUT"

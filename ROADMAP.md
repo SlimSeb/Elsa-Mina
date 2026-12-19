@@ -170,7 +170,6 @@ These already exist too: `ship(user1, user2)`, `pairings(players)`, `election(ca
 | Action | Built on | Rank | Notes |
 |---|---|---|---|
 | `report_bug(description)` | bugreport, submitbugreport | Regular | |
-| `whats_new()` | changelog | Voiced | |
 | `bot_uptime()` / `memory_usage()` | uptime, memusage | Voiced | |
 | `set_personality(personality)` | personality | Driver | |
 

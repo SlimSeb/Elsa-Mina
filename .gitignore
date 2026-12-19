@@ -50,6 +50,3 @@ output/
 Thumbs.db
 Desktop.ini
 .DS_Store
-
-# The recent commits deploy.yml writes for the Docker build (src/ElsaMina.Commands/ElsaMina.Commands.csproj)
-/changelog.txt

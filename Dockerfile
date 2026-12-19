@@ -47,9 +47,6 @@ COPY test/ElsaMina.UnitTests/ test/ElsaMina.UnitTests/
 COPY test/ElsaMina.IntegrationTests/ test/ElsaMina.IntegrationTests/
 # The search's simulation script, shared with tools/gladion (ElsaMina.Battles copies it next to the bot)
 COPY tools/gladion/search_sim.js tools/gladion/search_sim.js
-# The changelog command's recent commits: the build has no git history, so deploy.yml writes them to changelog.txt
-# first (ElsaMina.Commands.csproj). Without it, as in a local build, the changelog is empty
-COPY changelog.tx[t] ./
 
 RUN /app/scripts/Build/build.sh
 # The models are set apart to get their own layer (below)

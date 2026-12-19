@@ -120,12 +120,6 @@
     <data name="uptime" xml:space="preserve">
         <value>Laufzeit : {0}</value>
     </data>
-    <data name="changelog_error" xml:space="preserve">
-        <value>Beim Abrufen des Changelogs ist ein Fehler aufgetreten.</value>
-    </data>
-    <data name="changelog_no_commits" xml:space="preserve">
-        <value>Keine Commits gefunden.</value>
-    </data>
     <data name="genius_help_message" xml:space="preserve">
         <value>Sucht einen Song anhand seiner Liedtexte über Genius. Verwendung: -genius &lt;Liedtext&gt;</value>
     </data>

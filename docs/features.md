@@ -108,7 +108,6 @@ Every game can be listed with `-games`, and room staff can mute them during even
 - **Bug Report**: Report a bug from a panel, opened as a GitHub issue
 - **Ship**: Compatibility score between two users
 - **League of Legends**: Player rank lookup and recent match history via Riot Games API
-- **Changelog**: Display the bot's recent changelog generated from git history
 - **Pairings**: Generate and display bracket pairings
 
 ## Internationalization

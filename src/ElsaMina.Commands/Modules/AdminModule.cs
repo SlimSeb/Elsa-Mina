@@ -33,7 +33,6 @@ public class AdminModule : Module
         builder.RegisterCommand<GetAllCommand>();
         builder.RegisterCommand<SayCommand>();
         builder.RegisterCommand<FailCommand>();
-        builder.RegisterCommand<ChangelogCommand>();
         builder.RegisterCommand<MemoryUsageCommand>();
         builder.RegisterCommand<UptimeCommand>();
         builder.RegisterCommand<RoomInfoCommand>();
