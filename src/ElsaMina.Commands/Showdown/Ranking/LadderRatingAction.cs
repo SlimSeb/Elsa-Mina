@@ -25,13 +25,13 @@ public class LadderRatingAction : IBotAction
 
     public string Description =>
         "Get a Showdown user's ladder ratings (Elo, GXE, wins and losses), in one format or in every format they " +
-        "are rated in, best GXE first. Use it rather than guessing anyone's rating.";
+        "are rated in, best GXE first. Use it rather than guessing anyone's rating, yours included.";
 
     public string ParametersJsonSchema => """
         {
           "type": "object",
           "properties": {
-            "user": { "type": "string", "description": "Showdown username. For the user talking to you, give their name." },
+            "user": { "type": "string", "description": "Showdown username: the asker's for their rating, your own for yours." },
             "format": { "type": "string", "description": "Only this format, e.g. gen9ou. Every format when left out." }
           },
           "required": ["user"]

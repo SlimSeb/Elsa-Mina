@@ -59,6 +59,48 @@ public class RoomTest
         Assert.That(_room.LastMessages.Count(), Is.EqualTo(12));
     }
 
+    [TestCase("/raw <div class=\"infobox\">box</div>")]
+    [TestCase("/html <b>box</b>")]
+    [TestCase("/uhtml rankpanure,<table><tr><td>1633</td></tr></table>")]
+    [TestCase("/uhtmlchange wordle,<div>board</div>")]
+    public void Test_UpdateMessageQueue_ShouldSkipTheMessage_WhenItOnlyShowsHtml(string message)
+    {
+        // Act
+        _room.UpdateMessageQueue("*Elsa-Mina", message);
+
+        // Assert
+        Assert.That(_room.LastMessages, Is.Empty);
+    }
+
+    [Test]
+    public void Test_UpdateMessageQueue_ShouldKeepTheMessage_WhenItIsAnEmote()
+    {
+        // Act
+        _room.UpdateMessageQueue("+Alice", "/me waves");
+
+        // Assert
+        Assert.That(_room.LastMessages.Single(), Is.EqualTo(Tuple.Create("+Alice", "/me waves")));
+    }
+
+    [Test]
+    public void Test_InitializeMessageQueueFromLogs_ShouldKeepTwelveChatMessages_WhenHtmlMessagesFollowThem()
+    {
+        // Arrange
+        var chatLines = Enumerable.Range(0, 12).Select(i => $"|c:|{i}|+Alice|message {i}");
+        var htmlLines = Enumerable.Range(0, 5).Select(i => $"|c:|{20 + i}|*Elsa-Mina|/uhtml box{i},<div></div>");
+
+        // Act
+        _room.InitializeMessageQueueFromLogs(chatLines.Concat(htmlLines));
+
+        // Assert
+        var messages = _room.LastMessages.ToList();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(messages, Has.Count.EqualTo(12));
+            Assert.That(messages[0], Is.EqualTo(Tuple.Create("+Alice", "message 11")));
+        }
+    }
+
     [Test]
     public void Test_InitializeMessageQueueFromLogs_ShouldKeepChatLinesAndSkipRaw()
     {
@@ -68,7 +110,8 @@ public class RoomTest
             "|c:|1|+Alice|hello",
             "|j|+Bob",
             "|c:|2|+Bob|/raw <div>ignored</div>",
-            "|c:|3|+Carl|world"
+            "|c:|3|*Elsa-Mina|/uhtml rankbob,<table></table>",
+            "|c:|4|+Carl|world"
         };
 
         // Act

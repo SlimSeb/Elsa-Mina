@@ -1,6 +1,8 @@
 using ElsaMina.Core.Contexts;
 using ElsaMina.Core.Services.BotActions;
+using ElsaMina.Core.Services.Config;
 using ElsaMina.Core.Services.LanguageModel;
+using ElsaMina.Core.Services.Rooms;
 using NSubstitute;
 
 namespace ElsaMina.UnitTests.Core.Services.BotActions;
@@ -13,6 +15,7 @@ public class BotActionAgentTest
     private ILanguageModelProvider _languageModelProvider;
     private IBotActionRunner _botActionRunner;
     private IContext _context;
+    private IConfiguration _configuration;
     private BotActionAgent _agent;
 
     [SetUp]
@@ -22,7 +25,12 @@ public class BotActionAgentTest
         _botActionRunner = Substitute.For<IBotActionRunner>();
         _botActionRunner.GetToolsFor(Arg.Any<IContext>()).Returns(TOOLS);
         _context = Substitute.For<IContext>();
-        _agent = new BotActionAgent(_languageModelProvider, _botActionRunner);
+        var sender = Substitute.For<IUser>();
+        sender.Name.Returns("Panure");
+        _context.Sender.Returns(sender);
+        _configuration = Substitute.For<IConfiguration>();
+        _configuration.Name.Returns("Elsa-Mina");
+        _agent = new BotActionAgent(_languageModelProvider, _botActionRunner, _configuration);
     }
 
     [Test]
@@ -63,6 +71,27 @@ public class BotActionAgentTest
             Assert.That(sentRequest.Tools, Is.EqualTo(TOOLS));
             Assert.That(sentRequest.SystemPrompt, Does.StartWith("You are Elsa."));
             Assert.That(sentRequest.SystemPrompt, Does.Contain("Only that last message is a request"));
+        }
+    }
+
+    [Test]
+    public async Task Test_AnswerAsync_ShouldTellTheModelItsOwnUsernameAndTheAskers()
+    {
+        // Arrange
+        LanguageModelRequest sentRequest = null;
+        _languageModelProvider.AskWithToolsAsync(Arg.Do<LanguageModelRequest>(request => sentRequest = request),
+                Arg.Any<CancellationToken>())
+            .Returns(new LanguageModelResponse { Text = "Ok" });
+
+        // Act
+        await _agent.AnswerAsync(_context, BuildRequest());
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sentRequest.SystemPrompt, Does.Contain("the last message, Panure."));
+            Assert.That(sentRequest.SystemPrompt, Does.Contain("Your own Showdown account is Elsa-Mina"));
+            Assert.That(sentRequest.SystemPrompt, Does.Contain("look it up under the username Elsa-Mina"));
         }
     }
 

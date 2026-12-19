@@ -21,8 +21,9 @@ public class BotBattleStatusAction : IBotAction
 
     public string Description =>
         "Get what the bot's own battle account is doing: its AI strategy, whether it is laddering, the battles it " +
-        "is playing, its ladder ratings and its results since it started. Use for questions like \"are you " +
-        "laddering?\" or \"what's your rating?\".";
+        "is playing and its results since it started, with its ratings in the formats it ladders or played since " +
+        "then only. Use for questions like \"are you laddering?\" or \"how are your battles going?\". For your " +
+        "rating, call ladder_rating with your own username instead.";
 
     public string ParametersJsonSchema => """{ "type": "object", "properties": {} }""";
 

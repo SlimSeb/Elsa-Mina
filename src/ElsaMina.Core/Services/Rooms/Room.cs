@@ -10,6 +10,10 @@ public class Room : IRoom
 {
     private const int MESSAGE_QUEUE_LENGTH = 12;
 
+    // Chat messages that show HTML (a command's result, a game board) rather than say something. Kept in the
+    // history, the AI chat takes them for things the bot said: a user's ranking table became its own.
+    private static readonly string[] HTML_MESSAGE_PREFIXES = ["/raw ", "/html ", "/uhtml ", "/uhtmlchange "];
+
     private readonly ConcurrentDictionary<string, DateTime> _joinDateTimes = [];
     private readonly ConcurrentDictionary<string, TimeSpan> _pendingPlayTimeUpdates = [];
     private readonly Queue<Tuple<string, string>> _lastMessages = new(MESSAGE_QUEUE_LENGTH);
@@ -45,6 +49,11 @@ public class Room : IRoom
 
     public void UpdateMessageQueue(string user, string message)
     {
+        if (IsHtmlMessage(message))
+        {
+            return;
+        }
+
         _lastMessages.Enqueue(Tuple.Create(user, message));
         while (_lastMessages.Count > MESSAGE_QUEUE_LENGTH)
         {
@@ -68,9 +77,9 @@ public class Room : IRoom
     {
         var filteredMessages = logs
             .Where(line => line.StartsWith("|c:|"))
-            .TakeLast(MESSAGE_QUEUE_LENGTH)
             .Select(line => line.Split("|"))
-            .Where(messageParts => !messageParts[4].StartsWith("/raw"))
+            .Where(messageParts => !IsHtmlMessage(messageParts[4]))
+            .TakeLast(MESSAGE_QUEUE_LENGTH)
             .Select(messageParts => (messageParts[3], messageParts[4]));
 
         foreach (var (user, message) in filteredMessages)
@@ -143,4 +152,7 @@ public class Room : IRoom
     {
         // Do nothing
     }
+
+    private static bool IsHtmlMessage(string message) =>
+        message != null && HTML_MESSAGE_PREFIXES.Any(prefix => message.StartsWith(prefix, StringComparison.Ordinal));
 }

@@ -40,13 +40,8 @@ public sealed class RoomsHandler : Handler
                     break;
                 }
 
-                var room = _roomsManager.GetRoom(roomId);
-                if (!parts[4].StartsWith("/raw") && room != null)
-                {
-                    room.UpdateMessageQueue(parts[3], parts[4]);
-                }
-
-
+                // The room leaves out the messages that only show HTML
+                _roomsManager.GetRoom(roomId)?.UpdateMessageQueue(parts[3], parts[4]);
                 break;
             case DE_INIT_MARKER:
                 _roomsManager.RemoveRoom(roomId);
