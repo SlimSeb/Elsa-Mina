@@ -40,8 +40,11 @@ allow, and the runner checks them again before running one. There are two kinds:
 - **Lookups** return data the model answers from, so that it stops making up stats and ratings.
 - **Effects** change something or post in the room. ✔ marks the ones that should wait for `-confirm`.
 
-Done: `pokemon_info`, `usage_stats`, `damage_calc`, `find_command`, `challenge_user`, `list_games`, `start_game`,
-`set_timer`, `edit_my_profile`, `create_tournament` ✔.
+Done: `pokemon_info`, `translate_pokemon_name`, `usage_stats`, `damage_calc`, `find_command`, `ladder_rating`,
+`ladder_top`, `user_details`, `show_avatar`, `challenge_user`, `bot_battle_status`, `start_laddering` /
+`stop_laddering` (whitelist), `join_tournament` / `leave_tournament`, `list_games`, `start_game`, `set_timer`,
+`show_profile`, `edit_my_profile`, `set_title` ✔, `badge_info`, `badge_holders`, `user_badges`, `hall_of_fame`,
+`give_badge` ✔, `create_tournament` ✔.
 
 The candidates below group related commands into one action when they share arguments (one `start_game` with a
 `game` enum, not one action per game). The rank is the matching command's unless the row says otherwise, and **new**
@@ -54,19 +57,14 @@ means no command does it today, though the service may exist.
 | `move_info(move)` | `IDexManager` (moves.json) | Regular | **new** |
 | `type_matchup(pokemon or types)` | dex types and a type chart | Regular | **new**: weaknesses, resistances, immunities |
 | `usage_history(pokemon, format)` | usagehistory | Regular | |
-| `translate_pokemon_name(name, language)` | ptranslate | Regular | Useful in FR/ES/IT rooms |
 | `showdown_search(kind, query)` | **new**: broadcasts `!dexsearch`, `!movesearch`, `!learn`, `!weakness`, `!randbats` | Regular | The model writes Showdown's search syntax ("fire types faster than 100 in OU"). Allowlist the commands and let the model fill only the arguments. The bot needs voice in the room |
 
 #### Players, ladder, replays (lookups)
 
 | Action | Built on | Rank | Notes |
 |---|---|---|---|
-| `ladder_rating(user, format)` | rank | Regular | |
-| `ladder_top(format)` | ladder | Regular | |
 | `elo_history(user, format)` | ladderhistory, listelo | Regular | |
-| `user_details(user)` | `IUserDetailsManager` | Regular | **new**: online status, rooms, group (all public on Showdown) |
 | `current_battles(user)` | userdetails battle rooms | Regular | **new**: "what is X playing right now?", with spectate links |
-| `show_avatar(user)` | showavy | Regular | |
 | `user_replays(user, format)` | replay search API | Regular | **new** |
 | `replay_summary(url)` | `ReplaysHelper` | Regular | **new**: fetch the log and let the model sum up the key turns |
 | `track_ladder_battles(user, format)` / `track_elo(user)` | starttracking, trackeloprogression | Voiced | Effect |
@@ -76,12 +74,9 @@ means no command does it today, though the service may exist.
 | Action | Built on | Rank | Notes |
 |---|---|---|---|
 | `cancel_challenge()` | **new**: `/cancelchallenge` | Driver | |
-| `bot_battle_status()` | battlestatus | Whitelist, Regular as an action | Worth opening up read-only: "are you laddering? what's your rating?" |
-| `start_laddering(format, until)` / `stop_laddering()` | laddering, ladderinguntil | Whitelist | |
 | `set_battle_strategy(strategy)` | battlestrategy | Whitelist | The strategies as an `enum` |
 | `use_team(format, team)` | useteam | Whitelist | |
 | `set_save_replays(on)` / `set_battle_chat(on)` | savereplays, battlechat | Whitelist | |
-| `join_tournament()` / `leave_tournament()` | jointour, leavetour | Driver | |
 
 #### Tournaments
 
@@ -114,11 +109,9 @@ and would race with players clicking buttons.
 
 | Action | Built on | Rank | Notes |
 |---|---|---|---|
-| `show_profile(user)` | profile | Regular | |
-| `set_title(user, title)` / `set_avatar(user, url)` | title, avatar | Voiced/Driver ✔ | |
+| `set_avatar(user, url)` | avatar | Driver ✔ | |
 | `name_color(user)` / `set_name_color(user, color)` | namecolor, setcolor | Regular/Driver | |
-| `badge_info(badge)` / `badge_holders(badge)` / `user_badges(user)` / `hall_of_fame()` | Badges | Regular/Driver | |
-| `give_badge(user, badge)` / `take_badge(user, badge)` | givebadge, takebadge | Driver ✔ | |
+| `take_badge(user, badge)` | takebadge | Driver ✔ | |
 | `list_dolls()` / `give_doll(...)` / `take_doll(...)` | Dolls | Voiced/Driver ✔ | |
 | `balance(user)` / `richest()` | money, richest | Regular | |
 | `transfer(user, amount)` | transfer | Regular ✔ | Only from the sender's own money |
