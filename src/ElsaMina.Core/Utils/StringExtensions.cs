@@ -29,6 +29,42 @@ public static partial class StringExtensions
         return text.Replace("\n", string.Empty);
     }
 
+    /// <summary>
+    /// Makes text written by someone else (a language model, a user) safe to send as the bot's chat message.
+    /// Showdown runs each line of a message separately, and a line starting with / or ! as a command with the
+    /// bot's rank: line breaks and control characters become spaces, and the characters that could start a
+    /// command are removed from the start.
+    /// </summary>
+    public static string ToSafeChatMessage(this string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return string.Empty;
+        }
+
+        var lines = new string(text.Select(character => IsLineBreak(character) ? '\n' : character).ToArray())
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var message = string.Join(' ', lines);
+
+        var start = 0;
+        while (start < message.Length && CanStartCommand(message[start]))
+        {
+            start++;
+        }
+
+        return message[start..];
+    }
+
+    private static bool IsLineBreak(char character) =>
+        char.IsControl(character)
+        || char.GetUnicodeCategory(character) is UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
+
+    // Whitespace and invisible characters too, so that they cannot hide a / or ! from this check
+    private static bool CanStartCommand(char character) =>
+        character is '/' or '!'
+        || char.IsWhiteSpace(character)
+        || char.GetUnicodeCategory(character) == UnicodeCategory.Format;
+
     public static string RemoveWhitespacesBetweenTags(this string text)
     {
         return WHITESPACE_BETWEEN_TAGS_REGEX.Replace(text, "$1");

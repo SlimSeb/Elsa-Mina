@@ -2,6 +2,7 @@ using ElsaMina.Core.Contexts;
 using ElsaMina.Core.Services.BotActions;
 using ElsaMina.Core.Services.Commands;
 using ElsaMina.Core.Services.Rooms;
+using ElsaMina.Core.Utils;
 
 namespace ElsaMina.Commands.Ai.Chat;
 
@@ -31,6 +32,7 @@ public class ConfirmActionCommand : Command
             return;
         }
 
-        context.ReplyLocalizedMessage("confirm_action_done", result);
+        // The result can repeat what the model put in the action's arguments
+        context.ReplyLocalizedMessage("confirm_action_done", result.ToSafeChatMessage());
     }
 }

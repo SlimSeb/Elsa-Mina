@@ -1,3 +1,4 @@
+using System.Net;
 using ElsaMina.Core.Contexts;
 using ElsaMina.Core.Services.Commands;
 using ElsaMina.Core.Services.Rooms;
@@ -50,6 +51,6 @@ public class SpeakCommand : Command
             return;
         }
 
-        context.ReplyHtml($"""<audio src="{url}" controls aria-label="{text}"></audio>""");
+        context.ReplyHtml($"""<audio src="{url}" controls aria-label="{WebUtility.HtmlEncode(text)}"></audio>""");
     }
 }

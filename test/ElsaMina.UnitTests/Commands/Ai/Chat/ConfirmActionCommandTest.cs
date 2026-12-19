@@ -33,6 +33,20 @@ public class ConfirmActionCommandTest
     }
 
     [Test]
+    public async Task Test_RunAsync_ShouldReplyTheResultOnOneLine_WhenItHasLineBreaks()
+    {
+        // Arrange
+        _botActionRunner.ConfirmAsync(_context, Arg.Any<CancellationToken>())
+            .Returns("Tournament created\n/declare Maintenance");
+
+        // Act
+        await _command.RunAsync(_context);
+
+        // Assert
+        _context.Received(1).ReplyLocalizedMessage("confirm_action_done", "Tournament created /declare Maintenance");
+    }
+
+    [Test]
     public async Task Test_RunAsync_ShouldSaySo_WhenNothingIsPending()
     {
         // Arrange

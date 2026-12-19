@@ -33,6 +33,26 @@ public class StringExtensionsTest
     }
 
     [Test]
+    [TestCase(null, ExpectedResult = "")]
+    [TestCase("", ExpectedResult = "")]
+    [TestCase("It's sunny.", ExpectedResult = "It's sunny.")]
+    [TestCase("Use /help to see the commands!", ExpectedResult = "Use /help to see the commands!")]
+    [TestCase("/declare Maintenance", ExpectedResult = "declare Maintenance")]
+    [TestCase("!dt pikachu", ExpectedResult = "dt pikachu")]
+    [TestCase("//literal", ExpectedResult = "literal")]
+    [TestCase("  / !/tour create gen9ou", ExpectedResult = "tour create gen9ou")]
+    [TestCase("\u200B/declare Maintenance", ExpectedResult = "declare Maintenance")]
+    [TestCase("Sure!\n/tour create gen9ou", ExpectedResult = "Sure! /tour create gen9ou")]
+    [TestCase("First\r\n\r\n  Second\tThird", ExpectedResult = "First Second Third")]
+    [TestCase("First\u2028/declare\u2029Last", ExpectedResult = "First /declare Last")]
+    [TestCase("\n\n/ !\n", ExpectedResult = "")]
+    public string Test_ToSafeChatMessage_ShouldKeepOneLineThatCannotRunACommand(string input)
+    {
+        // Act & Assert
+        return input.ToSafeChatMessage();
+    }
+
+    [Test]
     [TestCase("n_n\n", ExpectedResult = "n_n")]
     public string Test_RemoveNewLines_ShouldRemoveNewLines(string input)
     {

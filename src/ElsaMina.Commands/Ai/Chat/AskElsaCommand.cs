@@ -1,3 +1,4 @@
+using System.Net;
 using ElsaMina.Commands.Ai.TextToSpeech;
 using ElsaMina.Core.Contexts;
 using ElsaMina.Core.Services.BotActions;
@@ -6,6 +7,7 @@ using ElsaMina.Core.Services.Config;
 using ElsaMina.Core.Services.LanguageModel;
 using ElsaMina.Core.Services.Resources;
 using ElsaMina.Core.Services.Rooms;
+using ElsaMina.Core.Utils;
 using ElsaMina.Logging;
 
 namespace ElsaMina.Commands.Ai.Chat;
@@ -65,8 +67,11 @@ public class AskElsaCommand : Command
             return;
         }
 
+        // Anyone who can write in the room can steer the model: sent as is, its answer could run commands as the bot
+        var message = response.ToSafeChatMessage();
+
         // The actions it ran already showed their result
-        if (string.IsNullOrWhiteSpace(response))
+        if (message.Length == 0)
         {
             return;
         }
@@ -82,10 +87,11 @@ public class AskElsaCommand : Command
                 return;
             }
 
-            context.ReplyHtml($"""<audio src="{url}" controls aria-label="{response}"></audio>""");
+            context.ReplyHtml(
+                $"""<audio src="{url}" controls aria-label="{WebUtility.HtmlEncode(message)}"></audio>""");
             return;
         }
 
-        context.Reply(response);
+        context.Reply(message);
     }
 }

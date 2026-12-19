@@ -102,4 +102,21 @@ public class SpeakCommandTest
         // Then
         _context.Received(1).ReplyHtml("""<audio src="https://ovh.net/s3/myaudio.mp3" controls aria-label="text value, stuff, doing stuff"></audio>""");
     }
+
+    [Test]
+    public async Task Test_RunAsync_ShouldEncodeTheText_WhenItContainsHtml()
+    {
+        // Given
+        _context.Target.Returns("\"><button>Hi</button>");
+        _textToSpeechProvider
+            .GetTextToSpeechAudioUrlAsync(Arg.Any<string>(), Arg.Any<VoiceType>(), Arg.Any<CancellationToken>())
+            .Returns("https://ovh.net/s3/myaudio.mp3");
+
+        // When
+        await _command.RunAsync(_context);
+
+        // Then
+        _context.Received(1).ReplyHtml(
+            """<audio src="https://ovh.net/s3/myaudio.mp3" controls aria-label="&quot;&gt;&lt;button&gt;Hi&lt;/button&gt;"></audio>""");
+    }
 }

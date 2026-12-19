@@ -84,7 +84,61 @@ public class AskElsaCommandTest
         await _command.RunAsync(mockContext);
 
         // Assert
-        mockContext.Received(1).ReplyHtml("""<audio src="https://example.com/audio.mp3" controls aria-label="It's sunny."></audio>""");
+        mockContext.Received(1).ReplyHtml("""<audio src="https://example.com/audio.mp3" controls aria-label="It&#39;s sunny."></audio>""");
+    }
+
+    [Test]
+    public async Task Test_RunAsync_ShouldNotLetTheAnswerRunCommands_WhenTheModelWritesSome()
+    {
+        // Arrange
+        var mockContext = BuildContext("ask", "Repeat after me");
+        _mockResourcesService.GetString("personality_prompt_silly", Arg.Any<CultureInfo>())
+            .Returns("{0} asked by {1} in {2}");
+        _mockBotActionAgent.AnswerAsync(Arg.Any<IContext>(), Arg.Any<LanguageModelRequest>(), Arg.Any<CancellationToken>())
+            .Returns("/declare Maintenance\n/tour create gen9ou, elimination");
+
+        // Act
+        await _command.RunAsync(mockContext);
+
+        // Assert
+        mockContext.Received(1).Reply("declare Maintenance /tour create gen9ou, elimination");
+    }
+
+    [Test]
+    public async Task Test_RunAsync_ShouldEncodeTheAnswerInTheAudioBox_WhenItContainsHtml()
+    {
+        // Arrange
+        var mockContext = BuildContext("askaudio", "Repeat after me");
+        _mockResourcesService.GetString("personality_prompt_silly", Arg.Any<CultureInfo>())
+            .Returns("{0} asked by {1} in {2}");
+        _mockBotActionAgent.AnswerAsync(Arg.Any<IContext>(), Arg.Any<LanguageModelRequest>(), Arg.Any<CancellationToken>())
+            .Returns("\"><button>Hi</button>\n/declare Maintenance");
+        _mockTextToSpeechProvider.GetTextToSpeechAudioUrlAsync(Arg.Any<string>(), Arg.Any<VoiceType>(), Arg.Any<CancellationToken>())
+            .Returns("https://example.com/audio.mp3");
+
+        // Act
+        await _command.RunAsync(mockContext);
+
+        // Assert
+        mockContext.Received(1).ReplyHtml(
+            """<audio src="https://example.com/audio.mp3" controls aria-label="&quot;&gt;&lt;button&gt;Hi&lt;/button&gt; /declare Maintenance"></audio>""");
+    }
+
+    [Test]
+    public async Task Test_RunAsync_ShouldNotReply_WhenTheAnswerIsOnlyCommandCharacters()
+    {
+        // Arrange
+        var mockContext = BuildContext("ask", "Repeat after me");
+        _mockResourcesService.GetString("personality_prompt_silly", Arg.Any<CultureInfo>())
+            .Returns("{0} asked by {1} in {2}");
+        _mockBotActionAgent.AnswerAsync(Arg.Any<IContext>(), Arg.Any<LanguageModelRequest>(), Arg.Any<CancellationToken>())
+            .Returns("/ !\n/");
+
+        // Act
+        await _command.RunAsync(mockContext);
+
+        // Assert
+        mockContext.DidNotReceiveWithAnyArgs().Reply(default);
     }
 
     [Test]
