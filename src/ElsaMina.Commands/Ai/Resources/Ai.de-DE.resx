@@ -93,4 +93,13 @@
     <data name="calc_ai_help" xml:space="preserve">
         <value>Berechnet Pokémon-Schaden aus einer Frage in natürlicher Sprache mithilfe von KI. Syntax: -calc-ai &lt;Frage&gt;</value>
     </data>
+    <data name="confirm_action_help" xml:space="preserve">
+        <value>Führt die Aktion aus, die die KI dir in diesem Raum vorbereitet hat, sobald du sie bestätigst (z. B. ein Turnier erstellen). Syntax: -confirm</value>
+    </data>
+    <data name="confirm_action_nothing_pending" xml:space="preserve">
+        <value>Du hast hier keine Aktion, die auf Bestätigung wartet (sie verfallen nach 2 Minuten).</value>
+    </data>
+    <data name="confirm_action_done" xml:space="preserve">
+        <value>Erledigt: {0}</value>
+    </data>
 </root>

@@ -2,6 +2,7 @@ using System.Globalization;
 using ElsaMina.Commands.Ai.Chat;
 using ElsaMina.Commands.Ai.TextToSpeech;
 using ElsaMina.Core.Contexts;
+using ElsaMina.Core.Services.BotActions;
 using ElsaMina.Core.Services.Config;
 using ElsaMina.Core.Services.LanguageModel;
 using ElsaMina.Core.Services.Resources;
@@ -15,7 +16,7 @@ public class AskElsaCommandTest
     private IConfiguration _mockConfiguration;
     private IResourcesService _mockResourcesService;
     private IPersonalityService _mockPersonalityService;
-    private ILanguageModelProvider _mockLanguageModelProvider;
+    private IBotActionAgent _mockBotActionAgent;
     private IAiTextToSpeechProvider _mockTextToSpeechProvider;
     private IConversationHistoryService _mockConversationHistory;
     private AskElsaCommand _command;
@@ -28,7 +29,7 @@ public class AskElsaCommandTest
         _mockResourcesService = Substitute.For<IResourcesService>();
         _mockPersonalityService = Substitute.For<IPersonalityService>();
         _mockPersonalityService.GetPersonality(Arg.Any<string>()).Returns(BotPersonality.Silly);
-        _mockLanguageModelProvider = Substitute.For<ILanguageModelProvider>();
+        _mockBotActionAgent = Substitute.For<IBotActionAgent>();
         _mockTextToSpeechProvider = Substitute.For<IAiTextToSpeechProvider>();
         _mockConversationHistory = Substitute.For<IConversationHistoryService>();
         _mockConversationHistory.BuildConversation(Arg.Any<IRoom>(), Arg.Any<IUser>(), Arg.Any<string>())
@@ -38,7 +39,7 @@ public class AskElsaCommandTest
             _mockConfiguration,
             _mockResourcesService,
             _mockPersonalityService,
-            _mockLanguageModelProvider,
+            _mockBotActionAgent,
             _mockTextToSpeechProvider,
             _mockConversationHistory
         );
@@ -57,7 +58,7 @@ public class AskElsaCommandTest
         var mockContext = BuildContext("ask", "What is the weather?");
         _mockResourcesService.GetString("personality_prompt_silly", Arg.Any<CultureInfo>())
             .Returns("{0} asked by {1} in {2}");
-        _mockLanguageModelProvider.AskLanguageModelAsync(Arg.Any<LanguageModelRequest>(), Arg.Any<CancellationToken>())
+        _mockBotActionAgent.AnswerAsync(Arg.Any<IContext>(), Arg.Any<LanguageModelRequest>(), Arg.Any<CancellationToken>())
             .Returns("It's sunny.");
 
         // Act
@@ -74,7 +75,7 @@ public class AskElsaCommandTest
         var mockContext = BuildContext("askaudio", "What is the weather?");
         _mockResourcesService.GetString("personality_prompt_silly", Arg.Any<CultureInfo>())
             .Returns("{0} asked by {1} in {2}");
-        _mockLanguageModelProvider.AskLanguageModelAsync(Arg.Any<LanguageModelRequest>(), Arg.Any<CancellationToken>())
+        _mockBotActionAgent.AnswerAsync(Arg.Any<IContext>(), Arg.Any<LanguageModelRequest>(), Arg.Any<CancellationToken>())
             .Returns("It's sunny.");
         _mockTextToSpeechProvider.GetTextToSpeechAudioUrlAsync(Arg.Any<string>(), Arg.Any<VoiceType>(), Arg.Any<CancellationToken>())
             .Returns("https://example.com/audio.mp3");
@@ -93,7 +94,7 @@ public class AskElsaCommandTest
         var mockContext = BuildContext("askaudio", "What is the weather?");
         _mockResourcesService.GetString("personality_prompt_silly", Arg.Any<CultureInfo>())
             .Returns("{0} asked by {1} in {2}");
-        _mockLanguageModelProvider.AskLanguageModelAsync(Arg.Any<LanguageModelRequest>(), Arg.Any<CancellationToken>())
+        _mockBotActionAgent.AnswerAsync(Arg.Any<IContext>(), Arg.Any<LanguageModelRequest>(), Arg.Any<CancellationToken>())
             .Returns("It's sunny.");
         _mockTextToSpeechProvider.GetTextToSpeechAudioUrlAsync(Arg.Any<string>(), Arg.Any<VoiceType>(), Arg.Any<CancellationToken>())
             .Returns((string)null);
@@ -103,6 +104,24 @@ public class AskElsaCommandTest
 
         // Assert
         mockContext.Received(1).ReplyLocalizedMessage("ask_error");
+    }
+
+    [Test]
+    public async Task Test_RunAsync_ShouldNotReply_WhenTheActionsRanAndTheModelHadNothingToAdd()
+    {
+        // Arrange
+        var mockContext = BuildContext("ask", "Start a wordle");
+        _mockResourcesService.GetString("personality_prompt_silly", Arg.Any<CultureInfo>())
+            .Returns("{0} asked by {1} in {2}");
+        _mockBotActionAgent.AnswerAsync(Arg.Any<IContext>(), Arg.Any<LanguageModelRequest>(), Arg.Any<CancellationToken>())
+            .Returns(string.Empty);
+
+        // Act
+        await _command.RunAsync(mockContext);
+
+        // Assert
+        mockContext.DidNotReceiveWithAnyArgs().Reply(default);
+        mockContext.DidNotReceiveWithAnyArgs().ReplyLocalizedMessage(default);
     }
 
     private static IContext BuildContext(string command, string target)

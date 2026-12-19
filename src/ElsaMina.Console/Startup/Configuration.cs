@@ -42,6 +42,7 @@ public class Configuration : ICommandsConfiguration, IDatabaseConfiguration, IS3
     public string MistralApiKey { get; set; }
     public string ChatGptApiKey { get; set; }
     public string GeminiApiKey { get; set; }
+    public string ZAiApiKey { get; set; }
     public string ElevenLabsApiKey { get; set; }
     public string KlipyApiKey { get; set; }
     public string UnsplashApiKey { get; set; }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 using Autofac;
 using ElsaMina.Cloud;
 using ElsaMina.Cloud.GoogleDrive;
@@ -7,6 +8,7 @@ using ElsaMina.Commands.Games.GuessingGame;
 using ElsaMina.Console.Startup;
 using ElsaMina.Core;
 using ElsaMina.Core.Handlers;
+using ElsaMina.Core.Services.BotActions;
 using ElsaMina.Core.Services.Commands;
 using ElsaMina.Core.Services.Dispatch;
 using ElsaMina.Core.Services.Lifecycle;
@@ -114,6 +116,28 @@ public class ContainerBootstrapperTest
     }
 
     [Test]
+    public void Test_Build_ShouldResolveEveryBotAction_WithAUniqueNameAndAnObjectSchema()
+    {
+        // Act
+        var actions = _container.Resolve<IEnumerable<IBotAction>>().ToList();
+        _container.Resolve<IBotActionAgent>();
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(actions, Is.Not.Empty);
+            Assert.That(actions.Select(action => action.Name), Is.Unique.And.All.Match("^[a-z]+(_[a-z]+)*$"));
+            foreach (var action in actions)
+            {
+                // Gemini refuses an object schema without properties
+                var schema = JsonNode.Parse(action.ParametersJsonSchema);
+                Assert.That(schema["type"].GetValue<string>(), Is.EqualTo("object"), action.Name);
+                Assert.That(schema["properties"].AsObject(), Is.Not.Empty, action.Name);
+            }
+        }
+    }
+
+    [Test]
     public void Test_Build_ShouldResolveEveryLifecycleParticipant()
     {
         // Act
@@ -141,6 +165,9 @@ public class ContainerBootstrapperTest
     [TestCase("parameter_value_event_announces_games")]
     [TestCase("parameter_name_auto_join_tournaments")]
     [TestCase("jointour_joining")]
+    [TestCase("confirm_action_help")]
+    [TestCase("confirm_action_nothing_pending")]
+    [TestCase("confirm_action_done")]
     public void Test_Build_ShouldFindRoomParameterStrings_InEveryLocale(string key)
     {
         // Arrange

@@ -16,6 +16,8 @@ public class AiModule : Module
         builder.RegisterCommand<SetPersonalityCommand>();
         builder.RegisterCommand<CalcWithAiCommand>();
         builder.RegisterCommand<SpeakCommand>();
+        builder.RegisterCommand<ConfirmActionCommand>();
+        builder.RegisterBotAction<DamageCalcAction>();
 
         builder.RegisterType<ElevenLabsAiTextToSpeechProvider>().As<IAiTextToSpeechProvider>().SingleInstance();
         builder.RegisterType<ConversationHistoryService>().As<IConversationHistoryService>().SingleInstance();

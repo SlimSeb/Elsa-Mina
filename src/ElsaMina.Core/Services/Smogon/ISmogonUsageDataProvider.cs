@@ -12,4 +12,9 @@ public interface ISmogonUsageDataProvider
     /// </summary>
     Task<IReadOnlyList<SmogonUsageRankingEntryDto>> GetUsageRankingAsync(string month, string format,
         Level playerLevel, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The lowest rating of the players whose battles the statistics of a level count.
+    /// </summary>
+    int GetRatingCutoff(string format, Level playerLevel);
 }

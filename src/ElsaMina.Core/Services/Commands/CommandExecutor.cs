@@ -72,6 +72,17 @@ public class CommandExecutor : ICommandExecutor, IBotLifecycleParticipant
         }
     }
 
+    public bool CanExecute(string commandName, IContext context)
+    {
+        if (_featureSwitchService.IsMaydayActive && !context.IsSenderWhitelisted)
+        {
+            return false;
+        }
+
+        var command = _commandRegistry.Find(commandName);
+        return command != null && CanCommandBeRan(context, command);
+    }
+
     public Task WhenAllCommandsCompletedAsync(CancellationToken cancellationToken = default)
     {
         return Task.WhenAll(_runningCommands.Values.Select(running => running.Task)).WaitAsync(cancellationToken);

@@ -61,6 +61,8 @@ public class BattlesModule : Module
         builder.RegisterHandler<TeamValidationPopupHandler>();
         builder.RegisterHandler<TournamentHandler>();
 
+        builder.RegisterBotAction<ChallengeUserAction>();
+
         builder.RegisterCommand<SearchCommand>();
         builder.RegisterCommand<UseTeamCommand>();
         builder.RegisterCommand<LadderingCommand>();

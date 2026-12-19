@@ -2,6 +2,7 @@ using ElsaMina.Core.Services.Config;
 using ElsaMina.Core.Services.LanguageModel.Google;
 using ElsaMina.Core.Services.LanguageModel.Mistral;
 using ElsaMina.Core.Services.LanguageModel.OpenAi;
+using ElsaMina.Core.Services.LanguageModel.ZAi;
 using ElsaMina.Logging;
 
 namespace ElsaMina.Core.Services.LanguageModel;
@@ -13,6 +14,7 @@ public class LanguageModelResolver : ILanguageModelProvider
 {
     private readonly IConfiguration _configuration;
     private readonly Lazy<GeminiFlashProvider> _geminiProvider;
+    private readonly Lazy<GlmFlashProvider> _glmProvider;
     private readonly Lazy<MistralSmallProvider> _mistralProvider;
     private readonly Lazy<GptMiniProvider> _gptProvider;
     private List<ILanguageModelProvider> _cachedProviders;
@@ -20,11 +22,13 @@ public class LanguageModelResolver : ILanguageModelProvider
     // Lazy : un provider est construit que si sa clé d'API est configurée
     public LanguageModelResolver(IConfiguration configuration,
         Lazy<GeminiFlashProvider> geminiProvider,
+        Lazy<GlmFlashProvider> glmProvider,
         Lazy<MistralSmallProvider> mistralProvider,
         Lazy<GptMiniProvider> gptProvider)
     {
         _configuration = configuration;
         _geminiProvider = geminiProvider;
+        _glmProvider = glmProvider;
         _mistralProvider = mistralProvider;
         _gptProvider = gptProvider;
     }
@@ -55,9 +59,29 @@ public class LanguageModelResolver : ILanguageModelProvider
     }
 
     /// <summary>
+    /// Sends a request with tools and falls back to other providers if the call fails.
+    /// </summary>
+    public Task<LanguageModelResponse> AskWithToolsAsync(LanguageModelRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return ExecuteWithFallbackAsync(provider =>
+        {
+            Log.Information("Sending request with {Count} tools to language model provider {Request}",
+                request.Tools?.Count ?? 0, request);
+            return provider.AskWithToolsAsync(request, cancellationToken);
+        }, response => response is { IsEmpty: false });
+    }
+
+    /// <summary>
     /// Tries each resolved provider in order, returning the first non-empty response.
     /// </summary>
-    private async Task<string> ExecuteWithFallbackAsync(Func<ILanguageModelProvider, Task<string>> action)
+    private Task<string> ExecuteWithFallbackAsync(Func<ILanguageModelProvider, Task<string>> action)
+    {
+        return ExecuteWithFallbackAsync(action, response => !string.IsNullOrWhiteSpace(response));
+    }
+
+    private async Task<TResponse> ExecuteWithFallbackAsync<TResponse>(
+        Func<ILanguageModelProvider, Task<TResponse>> action, Func<TResponse, bool> isValid) where TResponse : class
     {
         var providers = _cachedProviders ??= GetProviders();
 
@@ -72,7 +96,7 @@ public class LanguageModelResolver : ILanguageModelProvider
             try
             {
                 var response = await action(provider);
-                if (!string.IsNullOrWhiteSpace(response))
+                if (isValid(response))
                 {
                     return response;
                 }
@@ -96,6 +120,11 @@ public class LanguageModelResolver : ILanguageModelProvider
         if (!string.IsNullOrWhiteSpace(_configuration.GeminiApiKey))
         {
             providers.Add(_geminiProvider.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(_configuration.ZAiApiKey))
+        {
+            providers.Add(_glmProvider.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(_configuration.MistralApiKey))

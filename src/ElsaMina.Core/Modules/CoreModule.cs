@@ -6,6 +6,7 @@ using ElsaMina.Core.Handlers;
 using ElsaMina.Core.Handlers.DefaultHandlers;
 using ElsaMina.Core.Handlers.DefaultHandlers.Rooms;
 using ElsaMina.Core.Services.BattleTracker;
+using ElsaMina.Core.Services.BotActions;
 using ElsaMina.Core.Services.Clock;
 using ElsaMina.Core.Services.Commands;
 using ElsaMina.Core.Services.Dex;
@@ -17,6 +18,7 @@ using ElsaMina.Core.Services.Images;
 using ElsaMina.Core.Services.LanguageModel;
 using ElsaMina.Core.Services.LanguageModel.Google;
 using ElsaMina.Core.Services.LanguageModel.Mistral;
+using ElsaMina.Core.Services.LanguageModel.ZAi;
 using ElsaMina.Core.Services.LanguageModel.OpenAi;
 using ElsaMina.Core.Services.Lifecycle;
 using ElsaMina.Core.Services.Login;
@@ -55,6 +57,7 @@ public class CoreModule : Module
         builder.RegisterType<ContextFactory>().As<IContextFactory>().SingleInstance();
         builder.RegisterType<CommandRegistry>().As<ICommandRegistry>().SingleInstance();
         builder.RegisterType<CommandExecutor>().As<ICommandExecutor>().As<IBotLifecycleParticipant>().SingleInstance();
+        builder.RegisterType<CommandInvoker>().As<ICommandInvoker>().SingleInstance();
         builder.RegisterType<RoomsManager>().As<IRoomsManager>().SingleInstance();
         builder.RegisterType<RoomFactory>().As<IRoomFactory>().SingleInstance();
         builder.RegisterType<FormatsManager>().As<IFormatsManager>().SingleInstance();
@@ -84,9 +87,12 @@ public class CoreModule : Module
         builder.RegisterType<DexManager>().As<IDexManager>().As<IBotLifecycleParticipant>().SingleInstance();
         builder.RegisterType<SmogonUsageDataProvider>().As<ISmogonUsageDataProvider>().SingleInstance();
         builder.RegisterType<GeminiFlashProvider>().AsSelf().SingleInstance();
+        builder.RegisterType<GlmFlashProvider>().AsSelf().SingleInstance();
         builder.RegisterType<MistralSmallProvider>().AsSelf().SingleInstance();
         builder.RegisterType<GptMiniProvider>().AsSelf().SingleInstance();
         builder.RegisterType<LanguageModelResolver>().As<ILanguageModelProvider>().SingleInstance();
+        builder.RegisterType<BotActionRunner>().As<IBotActionRunner>().SingleInstance();
+        builder.RegisterType<BotActionAgent>().As<IBotActionAgent>().SingleInstance();
 
         builder.RegisterType<Client>().As<IClient>().SingleInstance();
         builder.RegisterType<Bot>().As<IBot>().AsSelf().SingleInstance();

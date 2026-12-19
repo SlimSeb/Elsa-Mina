@@ -57,6 +57,91 @@ public class ChallengeServiceTest
     }
 
     [Test]
+    public async Task Test_ChallengeAsync_ShouldChallengeWithoutTeam_WhenTheFormatGeneratesTeams()
+    {
+        // Arrange
+        _formatsManager.HasGeneratedTeams("gen9randombattle").Returns(true);
+
+        // Act
+        var result = await _challengeService.ChallengeAsync("user", "gen9randombattle");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(ChallengeResult.Sent));
+            _teamSender.Received(1).SendWithTeam(null, "/challenge user, gen9randombattle");
+        }
+    }
+
+    [Test]
+    public async Task Test_ChallengeAsync_ShouldChallengeWithTheTeamChosenForTheFormat()
+    {
+        // Arrange
+        _battleTeamsService.GetTeam("gen9ou").Returns("packedteam");
+
+        // Act
+        var result = await _challengeService.ChallengeAsync("user", "gen9ou");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(ChallengeResult.Sent));
+            _teamSender.Received(1).SendWithTeam("packedteam", "/challenge user, gen9ou");
+        }
+    }
+
+    [Test]
+    public async Task Test_ChallengeAsync_ShouldChallengeWithASavedTeamTheServerValidates()
+    {
+        // Arrange
+        await SaveTeamsAsync(("pikachu", "gen9ou", PIKACHU_EXPORT));
+
+        // Act
+        var result = await _challengeService.ChallengeAsync("user", "gen9ou");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(ChallengeResult.Sent));
+            _teamSender.Received(1).SendWithTeam(Pack(PIKACHU_EXPORT), "/challenge user, gen9ou");
+        }
+    }
+
+    [Test]
+    public async Task Test_ChallengeAsync_ShouldNotChallenge_WhenThereIsNoTeamForTheFormat()
+    {
+        // Act
+        var result = await _challengeService.ChallengeAsync("user", "gen9ou");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(ChallengeResult.NoTeam));
+            _teamSender.DidNotReceiveWithAnyArgs().SendWithTeam(default, default);
+        }
+    }
+
+    [Test]
+    public async Task Test_ChallengeAsync_ShouldNotChallenge_WhenTheTeamsCouldNotBeChecked()
+    {
+        // Arrange
+        await SaveTeamsAsync(("pikachu", "gen9ou", PIKACHU_EXPORT));
+        _teamValidator.ValidateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns((bool?)null);
+
+        // Act
+        var result = await _challengeService.ChallengeAsync("user", "gen9ou");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(ChallengeResult.TeamsNotChecked));
+            _teamSender.DidNotReceive().SendWithTeam(Arg.Any<string>(), Arg.Is<string>(command =>
+                command.StartsWith("/challenge")));
+        }
+    }
+
+    [Test]
     public async Task Test_HandleChallengeAsync_ShouldAcceptWithTeamSavedWithoutGeneration_WhenFormatIsCurrentGeneration()
     {
         // Arrange

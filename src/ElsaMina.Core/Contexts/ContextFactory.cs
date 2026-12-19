@@ -43,6 +43,33 @@ public class ContextFactory : IContextFactory
             .Value;
     }
 
+    public IContext CreateCommandContext(IContext source, string command, string target)
+    {
+        var message = $"{_configuration.Trigger}{command} {target}".TrimEnd();
+        if (source.IsPrivateMessage)
+        {
+            return new PmContext(_contextDependencies, message, target, source.Sender, command)
+            {
+                RawMessage = source.RawMessage
+            };
+        }
+
+        var room = _roomsManager.GetRoom(source.RoomId);
+        if (room == null)
+        {
+            return null;
+        }
+
+        var timestamp = source is RoomContext roomContext
+            ? roomContext.Timestamp
+            : DateTimeOffset.UtcNow;
+        return new RoomContext(_contextDependencies, message, target, source.Sender, command, room,
+            timestamp.ToUnixTimeSeconds())
+        {
+            RawMessage = source.RawMessage
+        };
+    }
+
     private IContext BuildContext(string[] parts, string roomId)
     {
         switch (parts.Length)

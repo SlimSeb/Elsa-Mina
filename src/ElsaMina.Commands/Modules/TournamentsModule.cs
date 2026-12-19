@@ -23,6 +23,7 @@ public class TournamentsModule : Module
         builder.RegisterType<TournamentBettingRoomParameters>().As<IRoomParameterProvider>().SingleInstance();
 
         builder.RegisterCommand<TopTournamentPlayersCommand>();
+        builder.RegisterBotAction<CreateTournamentAction>();
         builder.RegisterCommand<TourHistoryCommand>();
         builder.RegisterCommand<RandomTournamentCommand>();
         builder.RegisterCommand<BetCommand>();

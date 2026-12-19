@@ -1,4 +1,5 @@
 using ElsaMina.Core.Services.Config;
+using ElsaMina.Core.Services.LanguageModel.ChatCompletions;
 using ElsaMina.Core.Services.Http;
 using ElsaMina.Core.Services.LanguageModel;
 using ElsaMina.Logging;
@@ -121,5 +122,25 @@ public abstract class GptLanguageModelProvider : ILanguageModelProvider
         var assistantMessage = response?.Data?.Items?
             .LastOrDefault(item => string.Equals(item.Role, ASSISTANT_ROLE, StringComparison.OrdinalIgnoreCase));
         return assistantMessage?.Content;
+    }
+
+    public virtual async Task<LanguageModelResponse> AskWithToolsAsync(LanguageModelRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var apiKey = _configuration.ChatGptApiKey;
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            Log.Error("Missing ChatGPT API key");
+            return null;
+        }
+
+        var headers = new Dictionary<string, string>
+        {
+            ["Authorization"] = $"Bearer {apiKey}"
+        };
+        var dto = ChatCompletionsToolsMapper.BuildRequest(Model, request);
+        var response = await _httpService.SendAsync<ChatCompletionsResponseDto>(
+            HttpRequest.Post(OPENAI_CONVERSATIONS_URL).WithJsonBody(dto).WithHeaders(headers), cancellationToken);
+        return ChatCompletionsToolsMapper.ReadResponse(response?.Data);
     }
 }

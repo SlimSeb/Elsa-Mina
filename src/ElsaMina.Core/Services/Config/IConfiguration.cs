@@ -25,5 +25,6 @@ public interface IConfiguration : ILoggingConfiguration
     string MistralApiKey { get; }
     string ChatGptApiKey { get; }
     string GeminiApiKey { get; }
+    string ZAiApiKey { get; }
     TimeSpan LoginRetryDelay { get; }
 }

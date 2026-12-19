@@ -168,6 +168,62 @@ public class CommandExecutorTest
     }
 
     [Test]
+    public void Test_CanExecute_ShouldReturnTrue_WhenTheCommandIsRegisteredAndAllowed()
+    {
+        // Arrange
+        var command = Substitute.For<ICommand>();
+        _commandRegistry.Find("timer").Returns(command);
+        _context.HasRankOrHigher(command.RequiredRank).Returns(true);
+
+        // Act
+        var canExecute = _commandExecutor.CanExecute("timer", _context);
+
+        // Assert
+        Assert.That(canExecute, Is.True);
+    }
+
+    [Test]
+    public void Test_CanExecute_ShouldReturnFalse_WhenTheCommandIsNotRegistered()
+    {
+        // Act
+        var canExecute = _commandExecutor.CanExecute("unknown", _context);
+
+        // Assert
+        Assert.That(canExecute, Is.False);
+    }
+
+    [Test]
+    public void Test_CanExecute_ShouldReturnFalse_WhenRankIsTooLow()
+    {
+        // Arrange
+        var command = Substitute.For<ICommand>();
+        _commandRegistry.Find("timer").Returns(command);
+        _context.HasRankOrHigher(command.RequiredRank).Returns(false);
+
+        // Act
+        var canExecute = _commandExecutor.CanExecute("timer", _context);
+
+        // Assert
+        Assert.That(canExecute, Is.False);
+    }
+
+    [Test]
+    public void Test_CanExecute_ShouldReturnFalse_WhenMaydayIsActiveAndSenderIsNotWhitelisted()
+    {
+        // Arrange
+        var command = Substitute.For<ICommand>();
+        _commandRegistry.Find("timer").Returns(command);
+        _context.HasRankOrHigher(command.RequiredRank).Returns(true);
+        _featureSwitchService.IsMaydayActive.Returns(true);
+
+        // Act
+        var canExecute = _commandExecutor.CanExecute("timer", _context);
+
+        // Assert
+        Assert.That(canExecute, Is.False);
+    }
+
+    [Test]
     public async Task Test_TryExecuteCommandAsync_ShouldNotRunCommand_WhenRankIsTooLow()
     {
         // Arrange

@@ -93,4 +93,13 @@
     <data name="calc_ai_help" xml:space="preserve">
         <value>Calcule les dégâts Pokémon à partir d'une question en langage naturel grâce à l'IA. Syntaxe : -calc-ai &lt;question&gt;</value>
     </data>
+    <data name="confirm_action_help" xml:space="preserve">
+        <value>Exécute l'action que l'IA t'a préparée dans cette room une fois que tu la confirmes (par exemple créer un tournoi). Syntaxe : -confirm</value>
+    </data>
+    <data name="confirm_action_nothing_pending" xml:space="preserve">
+        <value>Tu n'as aucune action en attente de confirmation ici (elles expirent au bout de 2 minutes).</value>
+    </data>
+    <data name="confirm_action_done" xml:space="preserve">
+        <value>C'est fait : {0}</value>
+    </data>
 </root>

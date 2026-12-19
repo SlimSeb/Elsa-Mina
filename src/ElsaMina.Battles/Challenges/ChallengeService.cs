@@ -20,7 +20,8 @@ namespace ElsaMina.Battles.Challenges;
 /// <item>else a team saved for the format (-add-team), picked at random among those the server validates (/vtm), teams
 /// saved under another name of the format ("ou" for "gen9ou", see <see cref="FormatAliases"/>) coming after the others.</item>
 /// </list>
-/// Without any, the challenge is rejected and the challenger told why.
+/// Without any, the challenge is rejected and the challenger told why. The bot challenges users with the same teams
+/// (<see cref="ChallengeAsync"/>).
 /// Showdown counts each validation and battle of an IP against a limit of 12 every 3 minutes (see
 /// <see cref="LadderingService"/>): a challenge validates <see cref="MAX_TEAMS_TRIED"/> teams at most, and the server's
 /// answers are remembered until the bot restarts. Challenges are answered one at a time: the server keeps one team per
@@ -87,42 +88,70 @@ public sealed class ChallengeService : IChallengeService, IDisposable
         }
     }
 
+    public async Task<ChallengeResult> ChallengeAsync(string user, string format,
+        CancellationToken cancellationToken = default)
+    {
+        await _oneAtATime.WaitAsync(cancellationToken);
+        try
+        {
+            var (isFound, packedTeam, allChecked) = await FindTeamAsync(format, cancellationToken);
+            if (!isFound)
+            {
+                return allChecked ? ChallengeResult.NoTeam : ChallengeResult.TeamsNotChecked;
+            }
+
+            // The server keeps the team set when the challenge is sent
+            _teamSender.SendWithTeam(packedTeam, $"/challenge {user}, {format}");
+            Log.Information("Challenged {User} in {Format}", user, format);
+            return ChallengeResult.Sent;
+        }
+        finally
+        {
+            _oneAtATime.Release();
+        }
+    }
+
     private async Task AnswerAsync(string challenger, string format, CancellationToken cancellationToken)
     {
-        var accept = $"/accept {challenger}";
-        if (_formatsManager.HasGeneratedTeams(format))
+        var (isFound, packedTeam, allChecked) = await FindTeamAsync(format, cancellationToken);
+        if (isFound)
         {
-            _teamSender.SendWithTeam(null, accept);
+            _teamSender.SendWithTeam(packedTeam, $"/accept {challenger}");
             Log.Information("Accepted {Challenger}'s challenge in {Format}", challenger, format);
             return;
         }
 
-        var formatId = format.Split(CUSTOM_RULES_SEPARATOR)[0].ToLowerAlphaNum();
-        var chosenTeam = _battleTeamsService.GetTeam(formatId);
-        if (!string.IsNullOrEmpty(chosenTeam))
-        {
-            _teamSender.SendWithTeam(chosenTeam, accept);
-            Log.Information("Accepted {Challenger}'s challenge in {Format} with the team chosen for it", challenger,
-                format);
-            return;
-        }
-
-        var (team, packedTeam, allChecked) = await FindValidTeamAsync(format, formatId, cancellationToken);
-        if (team != null)
-        {
-            _teamSender.SendWithTeam(packedTeam, accept);
-            Log.Information("Accepted {Challenger}'s challenge in {Format} with the team {Team}", challenger, format,
-                team.Name);
-            return;
-        }
-
-        var formatName = _formatsManager.GetCleanFormat(formatId);
+        var formatName = _formatsManager.GetCleanFormat(format.Split(CUSTOM_RULES_SEPARATOR)[0].ToLowerAlphaNum());
         _bot.Send($"|/reject {challenger}");
         _bot.Send(allChecked
             ? $"|/pm {challenger}, Sorry, I have no valid team for {formatName}."
             : $"|/pm {challenger}, Sorry, I could not check all my teams for {formatName}, please try again later.");
         Log.Information("Rejected {Challenger}'s challenge in {Format}: no valid team found (all checked: {AllChecked})",
             challenger, format, allChecked);
+    }
+
+    /// <summary>
+    /// The team to play <paramref name="format"/> with: none (found, null team) when the format generates teams,
+    /// else the team chosen for it with -useteam, else a saved team the server validates. When none is found,
+    /// whether every saved team was checked.
+    /// </summary>
+    private async Task<(bool IsFound, string PackedTeam, bool AllChecked)> FindTeamAsync(string format,
+        CancellationToken cancellationToken)
+    {
+        if (_formatsManager.HasGeneratedTeams(format))
+        {
+            return (true, null, true);
+        }
+
+        var formatId = format.Split(CUSTOM_RULES_SEPARATOR)[0].ToLowerAlphaNum();
+        var chosenTeam = _battleTeamsService.GetTeam(formatId);
+        if (!string.IsNullOrEmpty(chosenTeam))
+        {
+            return (true, chosenTeam, true);
+        }
+
+        var (team, packedTeam, allChecked) = await FindValidTeamAsync(format, formatId, cancellationToken);
+        return (team != null, packedTeam, allChecked);
     }
 
     /// <summary>

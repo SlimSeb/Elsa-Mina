@@ -1,4 +1,5 @@
 using Autofac;
+using ElsaMina.Commands.Misc.Help;
 using ElsaMina.Commands.Misc;
 using ElsaMina.Commands.Misc.BugReport;
 using ElsaMina.Commands.Misc.Crypto;
@@ -32,6 +33,9 @@ public class MiscModule : Module
         builder.RegisterType<KlipyRoomParameters>().As<IRoomParameterProvider>().SingleInstance();
 
         builder.RegisterCommand<FactsCommand>();
+        builder.RegisterBotAction<PokemonInfoAction>();
+        builder.RegisterBotAction<FindCommandAction>();
+        builder.RegisterBotAction<SetTimerAction>();
         builder.RegisterCommand<BitcoinCommand>();
         builder.RegisterCommand<DogecoinCommand>();
         builder.RegisterCommand<EthereumCommand>();

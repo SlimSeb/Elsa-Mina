@@ -92,7 +92,7 @@ public class SmogonUsageDataProvider : ISmogonUsageDataProvider
         return entries;
     }
 
-    private static int GetRatingCutoff(string format, Level playerLevel)
+    public int GetRatingCutoff(string format, Level playerLevel)
     {
         var isWideRatingFormat = WideRatingFormats.Contains(format);
         return playerLevel switch

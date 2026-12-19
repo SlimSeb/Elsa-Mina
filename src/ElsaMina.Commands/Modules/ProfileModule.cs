@@ -12,6 +12,7 @@ public class ProfileModule : Module
         base.Load(builder);
 
         builder.RegisterCommand<ProfileCommand>();
+        builder.RegisterBotAction<EditMyProfileAction>();
         builder.RegisterCommand<SetEmojiCommand>();
         builder.RegisterCommand<SetProfileColorCommand>();
         builder.RegisterCommand<SetProfileTextColorCommand>();

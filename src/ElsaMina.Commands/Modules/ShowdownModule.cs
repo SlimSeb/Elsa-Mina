@@ -21,6 +21,7 @@ public class ShowdownModule : Module
         builder.RegisterType<ReplaysRoomParameters>().As<IRoomParameterProvider>().SingleInstance();
 
         builder.RegisterCommand<RankingCommand>();
+        builder.RegisterBotAction<UsageStatsAction>();
         builder.RegisterCommand<SmogonStatsCommand>();
         builder.RegisterCommand<UsageHistoryCommand>();
         builder.RegisterCommand<LadderCommand>();

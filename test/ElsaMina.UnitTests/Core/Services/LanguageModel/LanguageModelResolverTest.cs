@@ -3,6 +3,7 @@ using ElsaMina.Core.Services.LanguageModel;
 using ElsaMina.Core.Services.LanguageModel.Google;
 using ElsaMina.Core.Services.LanguageModel.Mistral;
 using ElsaMina.Core.Services.LanguageModel.OpenAi;
+using ElsaMina.Core.Services.LanguageModel.ZAi;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -14,6 +15,7 @@ public class LanguageModelResolverTest
     private IConfiguration _configuration;
     private GptMiniProvider _gptProvider;
     private GeminiFlashProvider _geminiProvider;
+    private GlmFlashProvider _glmProvider;
     private MistralSmallProvider _mistralProvider;
     private LanguageModelResolver _resolver;
 
@@ -25,10 +27,11 @@ public class LanguageModelResolverTest
         _gptProvider = Substitute.ForPartsOf<GptMiniProvider>(null, _configuration);
         _geminiProvider = Substitute.ForPartsOf<GeminiFlashProvider>(_configuration, null);
         _mistralProvider = Substitute.ForPartsOf<MistralSmallProvider>(null, _configuration);
-
+        _glmProvider = Substitute.ForPartsOf<GlmFlashProvider>(null, _configuration);
 
         _resolver = new LanguageModelResolver(_configuration,
             new Lazy<GeminiFlashProvider>(() => _geminiProvider),
+            new Lazy<GlmFlashProvider>(() => _glmProvider),
             new Lazy<MistralSmallProvider>(() => _mistralProvider),
             new Lazy<GptMiniProvider>(() => _gptProvider));
     }
@@ -89,6 +92,56 @@ public class LanguageModelResolverTest
     }
 
     [Test]
+    public async Task Test_AskWithToolsAsync_ShouldTryZAiBeforeMistral_WhenGeminiFails()
+    {
+        // Arrange
+        _configuration.GeminiApiKey.Returns("gemini-key");
+        _configuration.ZAiApiKey.Returns("zai-key");
+        _configuration.MistralApiKey.Returns("mistral-key");
+        var request = new LanguageModelRequest();
+        var expected = new LanguageModelResponse { Text = "glm response" };
+        _geminiProvider.AskWithToolsAsync(request, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("Gemini failed"));
+        _glmProvider.AskWithToolsAsync(request, Arg.Any<CancellationToken>()).Returns(expected);
+
+        // Act
+        var response = await _resolver.AskWithToolsAsync(request);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response, Is.SameAs(expected));
+            await _mistralProvider.DidNotReceive().AskWithToolsAsync(Arg.Any<LanguageModelRequest>(),
+                Arg.Any<CancellationToken>());
+        }
+    }
+
+    [Test]
+    public async Task Test_AskLanguageModelAsync_ShouldFallbackToMistral_WhenGeminiAndZAiFail()
+    {
+        // Arrange
+        _configuration.GeminiApiKey.Returns("gemini-key");
+        _configuration.ZAiApiKey.Returns("zai-key");
+        _configuration.MistralApiKey.Returns("mistral-key");
+        _geminiProvider.AskLanguageModelAsync("hello", Arg.Any<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("Gemini failed"));
+        _glmProvider.AskLanguageModelAsync("hello", Arg.Any<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("429 overloaded"));
+        _mistralProvider.AskLanguageModelAsync("hello", Arg.Any<CancellationToken>())
+            .Returns("mistral response");
+
+        // Act
+        var result = await _resolver.AskLanguageModelAsync("hello");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo("mistral response"));
+            await _glmProvider.Received(1).AskLanguageModelAsync("hello", Arg.Any<CancellationToken>());
+        }
+    }
+
+    [Test]
     public async Task Test_AskLanguageModelAsync_ShouldFallbackToGpt_WhenGeminiAndMistralFail()
     {
         // Arrange
@@ -133,5 +186,39 @@ public class LanguageModelResolverTest
         // Assert
         Assert.That(result, Is.EqualTo("conversation response"));
         await _gptProvider.Received(1).AskLanguageModelAsync(request, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Test_AskWithToolsAsync_ShouldFallBackToTheNextProvider_WhenTheFirstAnswersNothing()
+    {
+        // Arrange
+        _configuration.GeminiApiKey.Returns("gemini-key");
+        _configuration.MistralApiKey.Returns("mistral-key");
+        var request = new LanguageModelRequest();
+        var expected = new LanguageModelResponse { ToolCalls = [new LanguageModelToolCall { Name = "start_game" }] };
+        _geminiProvider.AskWithToolsAsync(request, Arg.Any<CancellationToken>()).Returns(new LanguageModelResponse());
+        _mistralProvider.AskWithToolsAsync(request, Arg.Any<CancellationToken>()).Returns(expected);
+
+        // Act
+        var response = await _resolver.AskWithToolsAsync(request);
+
+        // Assert
+        Assert.That(response, Is.SameAs(expected));
+    }
+
+    [Test]
+    public async Task Test_AskWithToolsAsync_ShouldReturnNull_WhenEveryProviderFails()
+    {
+        // Arrange
+        _configuration.GeminiApiKey.Returns("gemini-key");
+        var request = new LanguageModelRequest();
+        _geminiProvider.AskWithToolsAsync(request, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new HttpRequestException("down"));
+
+        // Act
+        var response = await _resolver.AskWithToolsAsync(request);
+
+        // Assert
+        Assert.That(response, Is.Null);
     }
 }

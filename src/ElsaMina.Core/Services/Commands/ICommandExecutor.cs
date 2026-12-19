@@ -15,6 +15,12 @@ public interface ICommandExecutor
     /// </summary>
     Task TryExecuteCommandAsync(string commandName, IContext context, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Whether <paramref name="commandName"/> is a registered command that <paramref name="context"/>'s sender may run
+    /// there (rank, whitelist, feature switches, private messages, room restrictions).
+    /// </summary>
+    bool CanExecute(string commandName, IContext context);
+
     bool TryCancel(Guid executionId);
 
     /// <summary>

@@ -38,6 +38,8 @@ public class GamesModule : Module
         base.Load(builder);
 
         builder.RegisterCommand<GuessingGameCommand>();
+        builder.RegisterBotAction<ListGamesAction>();
+        builder.RegisterBotAction<StartGameAction>();
         builder.RegisterCommand<EndGuessingGameCommand>();
         builder.RegisterCommand<GuessingGameAnswerCommand>();
 

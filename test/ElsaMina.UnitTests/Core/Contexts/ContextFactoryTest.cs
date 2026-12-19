@@ -41,6 +41,71 @@ public class ContextFactoryTest
     }
 
     [Test]
+    public void Test_CreateCommandContext_ShouldBuildARoomContextForTheSameSenderAndRoom()
+    {
+        // Arrange
+        _configuration.Trigger.Returns("-");
+        var user = Substitute.For<IUser>();
+        var room = Substitute.For<IRoom>();
+        room.RoomId.Returns("lobby");
+        _roomsManager.GetRoom("lobby").Returns(room);
+        var source = new RoomContext(new ContextDependencies(_configuration, _resourcesService, _roomsManager,
+            _userDetailsManager, _bot), "-ask start a wordle", "start a wordle", user, "ask", room, 1700000000);
+
+        // Act
+        var result = _contextFactory.CreateCommandContext(source, "wordle", "fr");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.TypeOf<RoomContext>());
+            Assert.That(result.Command, Is.EqualTo("wordle"));
+            Assert.That(result.Target, Is.EqualTo("fr"));
+            Assert.That(result.Message, Is.EqualTo("-wordle fr"));
+            Assert.That(result.Sender, Is.SameAs(user));
+            Assert.That(result.RoomId, Is.EqualTo("lobby"));
+            Assert.That(((RoomContext)result).Timestamp, Is.EqualTo(source.Timestamp));
+        }
+    }
+
+    [Test]
+    public void Test_CreateCommandContext_ShouldBuildAPmContext_WhenTheSourceIsAPrivateMessage()
+    {
+        // Arrange
+        _configuration.Trigger.Returns("-");
+        _configuration.DefaultLocaleCode.Returns("en-US");
+        var user = Substitute.For<IUser>();
+        var source = new PmContext(new ContextDependencies(_configuration, _resourcesService, _roomsManager,
+            _userDetailsManager, _bot), "-ask play wordle", "play wordle", user, "ask");
+
+        // Act
+        var result = _contextFactory.CreateCommandContext(source, "wordle", string.Empty);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.TypeOf<PmContext>());
+            Assert.That(result.Message, Is.EqualTo("-wordle"));
+            Assert.That(result.Sender, Is.SameAs(user));
+        }
+    }
+
+    [Test]
+    public void Test_CreateCommandContext_ShouldReturnNull_WhenTheRoomIsGone()
+    {
+        // Arrange
+        var source = Substitute.For<IContext>();
+        source.RoomId.Returns("gone");
+        _roomsManager.GetRoom("gone").Returns((IRoom)null);
+
+        // Act
+        var result = _contextFactory.CreateCommandContext(source, "wordle", string.Empty);
+
+        // Assert
+        Assert.That(result, Is.Null);
+    }
+
+    [Test]
     public void Test_TryBuildContextFromReceivedMessage_ShouldReturnNull_WhenPartsLengthIsTooSmall()
     {
         // Arrange

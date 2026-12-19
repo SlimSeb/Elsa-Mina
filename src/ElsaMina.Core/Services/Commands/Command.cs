@@ -36,26 +36,6 @@ public abstract class Command : ICommand
         var commandAttribute = type.GetCommandAttribute();
         Name = commandAttribute?.Name ?? string.Empty;
         Aliases = commandAttribute?.Aliases ?? [];
-        Category = commandAttribute?.Category ?? DeriveCategoryFromNamespace(type.Namespace);
-    }
-
-    private static string DeriveCategoryFromNamespace(string namespaceName)
-    {
-        const string rootNamespace = "ElsaMina";
-        const string commandsProject = "Commands";
-        const string coreProject = "Core";
-
-        var segments = namespaceName?.Split('.') ?? [];
-        if (segments.Length < 2 || segments[0] != rootNamespace)
-        {
-            return string.Empty;
-        }
-
-        if (segments[1] == commandsProject)
-        {
-            return segments.Length > 2 ? segments[2] : string.Empty;
-        }
-
-        return segments[1] == coreProject ? string.Empty : segments[1];
+        Category = commandAttribute?.Category ?? CommandCategories.FromNamespace(type.Namespace);
     }
 }

@@ -10,5 +10,5 @@ public class GeminiFlashProvider : GeminiLanguageModelProvider
     {
     }
 
-    protected override string Model => "gemini-3.6-flash";
+    protected override string Model => "gemini-3.1-flash-lite";
 }

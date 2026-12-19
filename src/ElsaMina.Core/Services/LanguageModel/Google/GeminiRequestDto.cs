@@ -9,4 +9,8 @@ public class GeminiRequestDto
 
     [JsonPropertyName("contents")]
     public List<Content> Contents { get; set; }
+
+    [JsonPropertyName("tools")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<GeminiToolDto> Tools { get; set; }
 }

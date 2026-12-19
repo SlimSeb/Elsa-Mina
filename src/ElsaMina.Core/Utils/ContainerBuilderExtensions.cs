@@ -1,5 +1,6 @@
 using Autofac;
 using ElsaMina.Core.Handlers;
+using ElsaMina.Core.Services.BotActions;
 using ElsaMina.Core.Services.Commands;
 using ElsaMina.Logging;
 
@@ -33,5 +34,13 @@ public static class ContainerBuilderExtensions
     public static void RegisterHandler<THandler>(this ContainerBuilder builder) where THandler : IHandler
     {
         builder.RegisterType<THandler>().As<IHandler>().SingleInstance();
+    }
+
+    /// <summary>
+    /// Offers <typeparamref name="TBotAction"/> to the language model in -ask.
+    /// </summary>
+    public static void RegisterBotAction<TBotAction>(this ContainerBuilder builder) where TBotAction : IBotAction
+    {
+        builder.RegisterType<TBotAction>().As<IBotAction>().SingleInstance();
     }
 }

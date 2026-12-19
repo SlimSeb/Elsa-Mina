@@ -24,6 +24,8 @@
   "ArcadeWebhookUrl": "",
   "MistralApiKey": "",
   "ChatGptApiKey": "",
+  "GeminiApiKey": "",
+  "ZAiApiKey": "",
   "ElevenLabsApiKey": "",
   "KlipyApiKey": "",
   "UnsplashApiKey": "",

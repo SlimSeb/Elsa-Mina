@@ -131,4 +131,21 @@ public class SmogonUsageDataProviderTest
         _httpService.SendForStringAsync(Arg.Any<HttpRequest>(), Arg.Any<CancellationToken>())
             .Returns(response);
     }
+
+    [TestCase("gen9ou", Level.VeryHigh, 1825)]
+    [TestCase("gen9ou", Level.High, 1695)]
+    [TestCase("gen9doublesou", Level.VeryHigh, 1825)]
+    [TestCase("gen4ou", Level.VeryHigh, 1760)]
+    [TestCase("gen4ou", Level.High, 1630)]
+    [TestCase("gen4ou", Level.Mid, 1500)]
+    [TestCase("gen4ou", Level.Low, 0)]
+    public void Test_GetRatingCutoff_ShouldGiveTheCutoffOfTheLevel_ForTheFormat(string format, Level level,
+        int expectedCutoff)
+    {
+        // Act
+        var cutoff = _provider.GetRatingCutoff(format, level);
+
+        // Assert
+        Assert.That(cutoff, Is.EqualTo(expectedCutoff));
+    }
 }

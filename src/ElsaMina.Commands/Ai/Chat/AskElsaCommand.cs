@@ -1,5 +1,6 @@
 using ElsaMina.Commands.Ai.TextToSpeech;
 using ElsaMina.Core.Contexts;
+using ElsaMina.Core.Services.BotActions;
 using ElsaMina.Core.Services.Commands;
 using ElsaMina.Core.Services.Config;
 using ElsaMina.Core.Services.LanguageModel;
@@ -17,20 +18,20 @@ public class AskElsaCommand : Command
     private readonly IConfiguration _configuration;
     private readonly IResourcesService _resourcesService;
     private readonly IPersonalityService _personalityService;
-    private readonly ILanguageModelProvider _languageModelProvider;
+    private readonly IBotActionAgent _botActionAgent;
     private readonly IAiTextToSpeechProvider _textToSpeechProvider;
 
     public AskElsaCommand(IConfiguration configuration,
         IResourcesService resourcesService,
         IPersonalityService personalityService,
-        ILanguageModelProvider languageModelProvider,
+        IBotActionAgent botActionAgent,
         IAiTextToSpeechProvider textToSpeechProvider,
         IConversationHistoryService conversationHistory)
     {
         _configuration = configuration;
         _resourcesService = resourcesService;
         _personalityService = personalityService;
-        _languageModelProvider = languageModelProvider;
+        _botActionAgent = botActionAgent;
         _textToSpeechProvider = textToSpeechProvider;
         _conversationHistory = conversationHistory;
     }
@@ -56,10 +57,17 @@ public class AskElsaCommand : Command
             InputConversation = conversation
         };
 
-        var response = await _languageModelProvider.AskLanguageModelAsync(request, cancellationToken);
+        // The model can call the actions the sender may use (look up data, start a game...) before answering
+        var response = await _botActionAgent.AnswerAsync(context, request, cancellationToken);
         if (response == null)
         {
             context.ReplyLocalizedMessage("ask_error");
+            return;
+        }
+
+        // The actions it ran already showed their result
+        if (string.IsNullOrWhiteSpace(response))
+        {
             return;
         }
 
