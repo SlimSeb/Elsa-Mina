@@ -27,5 +27,10 @@ public class BadgesModule : Module
         builder.RegisterCommand<BadgeHoldersCommand>();
         builder.RegisterCommand<BadgeListCommand>();
         builder.RegisterCommand<HallOfFameCommand>();
+        builder.RegisterBotAction<BadgeInfoAction>();
+        builder.RegisterBotAction<BadgeHoldersAction>();
+        builder.RegisterBotAction<UserBadgesAction>();
+        builder.RegisterBotAction<HallOfFameAction>();
+        builder.RegisterBotAction<GiveBadgeAction>();
     }
 }

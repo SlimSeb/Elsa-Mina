@@ -131,7 +131,7 @@ public abstract class GeminiLanguageModelProvider : ILanguageModelProvider
                     {
                         Name = tool.Name,
                         Description = tool.Description,
-                        Parameters = JsonNode.Parse(tool.ParametersJsonSchema)
+                        Parameters = ReadParameters(tool.ParametersJsonSchema)
                     }).ToList()
                 }
             ];
@@ -164,6 +164,16 @@ public abstract class GeminiLanguageModelProvider : ILanguageModelProvider
     /// The conversation as Gemini contents: tool calls go in the model's turn, their results in a user turn (one for
     /// the results of the same turn).
     /// </summary>
+    /// <summary>
+    /// The schema of an action's arguments, left out when it takes none: Gemini has refused an object schema
+    /// without properties.
+    /// </summary>
+    private static JsonNode ReadParameters(string parametersJsonSchema)
+    {
+        var schema = JsonNode.Parse(parametersJsonSchema);
+        return schema?["properties"] is JsonObject { Count: > 0 } ? schema : null;
+    }
+
     private static List<Content> BuildContents(IEnumerable<LanguageModelMessage> conversation)
     {
         var contents = new List<Content>();

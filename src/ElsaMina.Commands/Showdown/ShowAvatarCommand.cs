@@ -9,7 +9,7 @@ namespace ElsaMina.Commands.Showdown;
 [NamedCommand("showavy")]
 public class ShowAvatarCommand : Command
 {
-    private const string AVATAR_URL_TEMPLATE = "https://play.pokemonshowdown.com/sprites/trainers/{0}.png";
+    internal const string AVATAR_URL_TEMPLATE = "https://play.pokemonshowdown.com/sprites/trainers/{0}.png";
 
     private readonly IHttpService _httpService;
 

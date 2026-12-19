@@ -22,6 +22,10 @@ public class ShowdownModule : Module
 
         builder.RegisterCommand<RankingCommand>();
         builder.RegisterBotAction<UsageStatsAction>();
+        builder.RegisterBotAction<LadderRatingAction>();
+        builder.RegisterBotAction<LadderTopAction>();
+        builder.RegisterBotAction<UserDetailsAction>();
+        builder.RegisterBotAction<ShowAvatarAction>();
         builder.RegisterCommand<SmogonStatsCommand>();
         builder.RegisterCommand<UsageHistoryCommand>();
         builder.RegisterCommand<LadderCommand>();

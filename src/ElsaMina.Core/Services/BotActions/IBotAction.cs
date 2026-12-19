@@ -30,6 +30,11 @@ public interface IBotAction
     Rank RequiredRank { get; }
 
     /// <summary>
+    /// When true, only whitelisted users may use the action, whatever their rank.
+    /// </summary>
+    bool IsWhitelistOnly => false;
+
+    /// <summary>
     /// When true, the action only runs once the sender confirms it with -confirm.
     /// </summary>
     bool RequiresConfirmation { get; }

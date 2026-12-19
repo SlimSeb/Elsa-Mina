@@ -97,6 +97,36 @@ public class BotActionRunnerTest
     }
 
     [Test]
+    public void Test_GetToolsFor_ShouldLeaveOutWhitelistOnlyActions_WhenTheSenderIsNotWhitelisted()
+    {
+        // Arrange
+        _senderRank = Rank.Admin;
+        var runner = BuildRunner(new FakeBotAction { Name = "regular_action" },
+            new FakeBotAction { Name = "whitelist_action", IsWhitelistOnly = true });
+
+        // Act
+        var tools = runner.GetToolsFor(_context);
+
+        // Assert
+        Assert.That(tools.Select(tool => tool.Name), Is.EquivalentTo(REGULAR_ACTION));
+    }
+
+    [Test]
+    public async Task Test_RunAsync_ShouldRunAWhitelistOnlyAction_WhenTheSenderIsWhitelisted()
+    {
+        // Arrange
+        _context.IsSenderWhitelisted.Returns(true);
+        var action = new FakeBotAction { IsWhitelistOnly = true };
+        var runner = BuildRunner(action);
+
+        // Act
+        var result = await runner.RunAsync(_context, ToolCall("fake_action", """{ "value": "on" }"""));
+
+        // Assert
+        Assert.That(result, Is.EqualTo("done"));
+    }
+
+    [Test]
     public async Task Test_RunAsync_ShouldRunTheActionWithItsArguments_AndReturnItsResult()
     {
         // Arrange

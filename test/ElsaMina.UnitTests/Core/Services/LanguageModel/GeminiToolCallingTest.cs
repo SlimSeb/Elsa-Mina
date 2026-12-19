@@ -71,6 +71,29 @@ public class GeminiToolCallingTest
     }
 
     [Test]
+    public async Task Test_AskWithToolsAsync_ShouldDeclareAToolWithoutParameters_WhenItTakesNoArguments()
+    {
+        // Arrange
+        var request = new LanguageModelRequest
+        {
+            InputConversation = [new LanguageModelMessage { Role = MessageRole.User, Content = "Stop laddering" }],
+            Tools = [new LanguageModelTool("stop_laddering", "Stops laddering",
+                """{ "type": "object", "properties": {} }""")]
+        };
+
+        // Act
+        await _provider.AskWithToolsAsync(request);
+
+        // Assert
+        var declaration = JsonNode.Parse(_sentBody)["tools"][0]["functionDeclarations"][0].AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(declaration["name"].GetValue<string>(), Is.EqualTo("stop_laddering"));
+            Assert.That(declaration.ContainsKey("parameters"), Is.False);
+        }
+    }
+
+    [Test]
     public async Task Test_AskWithToolsAsync_ShouldSendTheCallsWithTheirSignatures_AndTheirResultsInOneTurn()
     {
         // Arrange

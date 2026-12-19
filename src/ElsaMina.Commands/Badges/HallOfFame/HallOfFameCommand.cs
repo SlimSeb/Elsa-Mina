@@ -44,47 +44,10 @@ public class HallOfFameCommand : Command
             return;
         }
 
-        var playerRecords = new Dictionary<string, PlayerRecord>();
-        foreach (var trophy in trophies)
-        {
-            foreach (var badgeHolding in trophy.BadgeHolders)
-            {
-                if (!playerRecords.TryGetValue(badgeHolding.UserId, out var record))
-                {
-                    record = new PlayerRecord
-                    {
-                        UserId = badgeHolding.UserId,
-                        UserName = badgeHolding.RoomUser?.User?.UserName ?? badgeHolding.UserId,
-                        Badges = [],
-                        Total = 0,
-                        Solo = 0,
-                        Team = 0
-                    };
-                }
-
-                record.Badges.Add(trophy);
-                record.Total += 1;
-                if (!trophy.IsTeamTournament)
-                {
-                    record.Solo += 1;
-                }
-                else
-                {
-                    record.Team += 1;
-                }
-
-                playerRecords[badgeHolding.UserId] = record;
-            }
-        }
-
         var template = await _templatesManager.GetTemplateAsync("Badges/HallOfFame/HallOfFame", new HallOfFameViewModel
         {
             Culture = context.Culture,
-            SortedPlayerRecords = playerRecords.Values
-                .OrderByDescending(record => record.Total)
-                .ThenByDescending(record => record.Solo)
-                .ThenByDescending(record => record.Team)
-                .ToArray()
+            SortedPlayerRecords = HallOfFameRanking.Rank(trophies)
         });
         context.ReplyHtml(template.RemoveNewlines().RemoveWhitespacesBetweenTags().CollapseAttributeWhitespace(),
             rankAware: true);

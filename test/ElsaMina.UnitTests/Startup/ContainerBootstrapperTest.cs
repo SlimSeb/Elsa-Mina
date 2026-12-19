@@ -129,10 +129,10 @@ public class ContainerBootstrapperTest
             Assert.That(actions.Select(action => action.Name), Is.Unique.And.All.Match("^[a-z]+(_[a-z]+)*$"));
             foreach (var action in actions)
             {
-                // Gemini refuses an object schema without properties
+                // Empty for an action without arguments, which Gemini then gets without a schema
                 var schema = JsonNode.Parse(action.ParametersJsonSchema);
                 Assert.That(schema["type"].GetValue<string>(), Is.EqualTo("object"), action.Name);
-                Assert.That(schema["properties"].AsObject(), Is.Not.Empty, action.Name);
+                Assert.That(schema["properties"], Is.InstanceOf<JsonObject>(), action.Name);
             }
         }
     }

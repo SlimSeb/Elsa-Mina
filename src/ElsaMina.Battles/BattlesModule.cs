@@ -62,6 +62,11 @@ public class BattlesModule : Module
         builder.RegisterHandler<TournamentHandler>();
 
         builder.RegisterBotAction<ChallengeUserAction>();
+        builder.RegisterBotAction<BotBattleStatusAction>();
+        builder.RegisterBotAction<StartLadderingAction>();
+        builder.RegisterBotAction<StopLadderingAction>();
+        builder.RegisterBotAction<JoinTournamentAction>();
+        builder.RegisterBotAction<LeaveTournamentAction>();
 
         builder.RegisterCommand<SearchCommand>();
         builder.RegisterCommand<UseTeamCommand>();
@@ -72,6 +77,7 @@ public class BattlesModule : Module
         builder.RegisterCommand<SaveReplaysCommand>();
         builder.RegisterCommand<BattleChatCommand>();
         builder.RegisterCommand<BattleStatusCommand>();
+        builder.RegisterType<BattleStatusReporter>().As<IBattleStatusReporter>().SingleInstance();
         builder.RegisterCommand<JoinTournamentCommand>();
         builder.RegisterCommand<LeaveTournamentCommand>();
     }

@@ -10,7 +10,7 @@ namespace ElsaMina.Commands.Users.RoomUserData;
 
 public class RoomUserDataService : IRoomUserDataService, IBotLifecycleParticipant
 {
-    private const int TITLE_MAX_LENGTH = 450;
+    internal const int TITLE_MAX_LENGTH = 450;
     private const int JOIN_PHRASE_MAX_LENGTH = 300;
 
     private readonly IBotDbContextFactory _dbContextFactory;

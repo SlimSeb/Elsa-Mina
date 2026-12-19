@@ -12,7 +12,7 @@ namespace ElsaMina.Commands.Showdown.Ladder;
 [NamedCommand("ladder", "ladderwithbots")]
 public class LadderCommand : Command
 {
-    private const string LADDER_RESOURCE_URL = "https://pokemonshowdown.com/ladder/{0}.json";
+    internal const string LADDER_RESOURCE_URL = "https://pokemonshowdown.com/ladder/{0}.json";
     private const string INCLUDE_BOTS_QUERY_PARAM = "includebots";
     private const int MAX_PLAYERS_WITHOUT_PREFIX = 150;
 

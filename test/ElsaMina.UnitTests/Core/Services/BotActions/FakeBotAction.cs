@@ -15,6 +15,7 @@ public class FakeBotAction : IBotAction
     public string ParametersJsonSchema => """{ "type": "object", "properties": { "value": { "type": "string" } } }""";
     public Rank RequiredRank { get; init; } = Rank.Regular;
     public bool RequiresConfirmation { get; init; }
+    public bool IsWhitelistOnly { get; init; }
     public string Result { get; init; } = "done";
     public Exception ExceptionToThrow { get; init; }
     public List<string> ReceivedValues { get; } = [];

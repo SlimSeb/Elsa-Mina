@@ -45,8 +45,8 @@ public class BattleStatusCommandTest
         clockService.CurrentUtcDateTimeOffset.Returns(NOW);
         _context.When(context => context.Reply(Arg.Any<string>())).Do(callInfo => _reply = callInfo.Arg<string>());
 
-        _command = new BattleStatusCommand(_ladderingService, _battleService, battleDecisionManager,
-            _battleResultsService, _ladderRatingService, _replaySavingService, clockService);
+        _command = new BattleStatusCommand(new BattleStatusReporter(_ladderingService, _battleService,
+            battleDecisionManager, _battleResultsService, _ladderRatingService, _replaySavingService, clockService));
     }
 
     [Test]

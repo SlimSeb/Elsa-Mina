@@ -34,6 +34,7 @@ public class MiscModule : Module
 
         builder.RegisterCommand<FactsCommand>();
         builder.RegisterBotAction<PokemonInfoAction>();
+        builder.RegisterBotAction<TranslatePokemonNameAction>();
         builder.RegisterBotAction<FindCommandAction>();
         builder.RegisterBotAction<SetTimerAction>();
         builder.RegisterCommand<BitcoinCommand>();

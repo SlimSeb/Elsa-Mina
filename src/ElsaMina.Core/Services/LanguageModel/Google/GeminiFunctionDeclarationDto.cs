@@ -12,5 +12,6 @@ public class GeminiFunctionDeclarationDto
     public string Description { get; set; }
 
     [JsonPropertyName("parameters")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public JsonNode Parameters { get; set; }
 }

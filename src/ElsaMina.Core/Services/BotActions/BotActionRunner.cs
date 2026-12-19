@@ -86,7 +86,7 @@ public class BotActionRunner : IBotActionRunner
 
     private bool IsAllowed(IBotAction action, IContext context)
     {
-        if (!context.HasRankOrHigher(action.RequiredRank))
+        if (!context.HasRankOrHigher(action.RequiredRank) || (action.IsWhitelistOnly && !context.IsSenderWhitelisted))
         {
             return false;
         }
