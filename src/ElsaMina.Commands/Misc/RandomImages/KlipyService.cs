@@ -115,7 +115,7 @@ public class KlipyService : IKlipyService
         try
         {
             var response = await _httpService.SendAsync<KlipySearchResponse>(
-                HttpRequest.Get(url).WithQueryParameters(queryParams), cancellationToken);
+                HttpRequest.Get(url).WithSecretPath().WithQueryParameters(queryParams), cancellationToken);
             return response.Data?.Data?.Items;
         }
         catch (Exception exception)

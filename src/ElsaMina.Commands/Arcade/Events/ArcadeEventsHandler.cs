@@ -123,7 +123,7 @@ public partial class ArcadeEventsHandler : Handler
             };
 
             var response = await _httpService.SendAsync<object>(
-                HttpRequest.Post(webhookUrl).WithJsonBody(body), cancellationToken);
+                HttpRequest.Post(webhookUrl).WithSecretPath().WithJsonBody(body), cancellationToken);
 
             if (response.StatusCode == HttpStatusCode.NoContent)
             {

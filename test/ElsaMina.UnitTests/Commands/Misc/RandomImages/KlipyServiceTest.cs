@@ -166,7 +166,7 @@ public class KlipyServiceTest
 
         await _httpService.Received(1).SendAsync<KlipySearchResponse>(
             Arg.Is<HttpRequest>(request =>
-                request.Uri == "https://api.klipy.com/api/v1/test-key/gifs/search"
+                request.HasSecretPath && request.Uri == "https://api.klipy.com/api/v1/test-key/gifs/search"
                 && request.QueryParameters["q"] == "cats"),
             Arg.Any<CancellationToken>());
     }

@@ -23,6 +23,11 @@ public sealed class HttpRequest
     /// </remarks>
     public bool SkipFirstResponseCharacter { get; private set; }
 
+    /// <summary>
+    /// Vrai quand le chemin de l'URL contient un secret (clé d'API, webhook) : les erreurs n'en montrent que l'hôte
+    /// </summary>
+    public bool HasSecretPath { get; private set; }
+
     public static HttpRequest Get(string uri) => new(HttpMethod.Get, uri);
 
     public static HttpRequest Post(string uri) => new(HttpMethod.Post, uri);
@@ -86,6 +91,12 @@ public sealed class HttpRequest
     public HttpRequest WithBody(IHttpRequestBody body)
     {
         Body = body;
+        return this;
+    }
+
+    public HttpRequest WithSecretPath()
+    {
+        HasSecretPath = true;
         return this;
     }
 

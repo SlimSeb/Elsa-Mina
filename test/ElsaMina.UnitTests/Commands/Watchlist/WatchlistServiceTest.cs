@@ -189,7 +189,7 @@ public class WatchlistServiceTest
 
         await _httpService.Received(1).SendAsync<object>(
             Arg.Is<HttpRequest>(request => request.Method == HttpMethod.Post
-                                           && request.Uri == "https://discord.example/webhook"
+                                           && request.HasSecretPath && request.Uri == "https://discord.example/webhook"
                                            && request.Body != null),
             Arg.Any<CancellationToken>());
     }

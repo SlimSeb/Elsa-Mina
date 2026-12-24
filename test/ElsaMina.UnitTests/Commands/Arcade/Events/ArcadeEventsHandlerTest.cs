@@ -116,7 +116,7 @@ public class ArcadeEventsHandlerTests
 
         await _httpService.Received(1).SendAsync<object>(
             Arg.Is<HttpRequest>(request =>
-                request.Uri == "http://webhook.url" &&
+                request.HasSecretPath && request.Uri == "http://webhook.url" &&
                 ReadWebhookBody(request).Username == "Elsa Mina" &&
                 ReadWebhookBody(request).AvatarUrl == "https://play.pokemonshowdown.com/sprites/trainers/lusamine.png" &&
                 ReadWebhookBody(request).Content == string.Empty &&

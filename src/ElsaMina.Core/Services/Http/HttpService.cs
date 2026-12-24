@@ -101,8 +101,13 @@ public class HttpService : IHttpService
         {
             var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
             throw new HttpException(response.StatusCode, errorContent, requestMessage.Method.Method,
-                requestMessage.RequestUri, IsBotChallenge(response));
+                GetLoggableUri(request, requestMessage.RequestUri), IsBotChallenge(response));
         }
+    }
+
+    private static Uri GetLoggableUri(HttpRequest request, Uri uri)
+    {
+        return request.HasSecretPath ? new Uri(uri.GetLeftPart(UriPartial.Authority)) : uri;
     }
 
     /// <summary>

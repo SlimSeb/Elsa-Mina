@@ -133,7 +133,7 @@ public partial class WatchlistService : IWatchlistService
         try
         {
             await _httpService.SendAsync<object>(
-                HttpRequest.Post(webhookUrl).WithJsonBody(payload), cancellationToken);
+                HttpRequest.Post(webhookUrl).WithSecretPath().WithJsonBody(payload), cancellationToken);
         }
         catch (Exception ex)
         {

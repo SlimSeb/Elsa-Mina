@@ -113,6 +113,25 @@ public class HttpServiceTest
     }
 
     [Test]
+    public void Test_SendAsync_ShouldKeepThePathOutOfTheError_WhenItHoldsASecret()
+    {
+        // Arrange
+        _responseStatus = HttpStatusCode.NotFound;
+        var request = HttpRequest.Get(_baseUrl + "webhooks/secret").WithSecretPath();
+
+        // Act
+        var exception = Assert.ThrowsAsync<HttpException>(() =>
+            _service.SendAsync<HttpServiceTestPayload>(request));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exception.ToString(), Does.Not.Contain("secret"));
+            Assert.That(exception.Message, Does.Contain("127.0.0.1"));
+        }
+    }
+
+    [Test]
     public void Test_SendAsync_ShouldRecordTheFailure_WhenTheServerDoesNotAnswer()
     {
         // Arrange
