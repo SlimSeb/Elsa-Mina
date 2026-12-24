@@ -29,7 +29,8 @@ public class LadderTopAction : IBotAction
 
     public string Description =>
         "Get the top players of a Showdown ladder (rank, Elo, GXE, record), or only the players whose name starts " +
-        "with a prefix, such as a team tag.";
+        "with a prefix, such as a team tag. Only for questions about a ladder, never to find out which user a " +
+        "message is about.";
 
     public string ParametersJsonSchema => """
         {

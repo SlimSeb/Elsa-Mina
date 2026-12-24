@@ -96,6 +96,27 @@ public class BotActionAgentTest
     }
 
     [Test]
+    public async Task Test_AnswerAsync_ShouldTellTheModelToResolveReferencesFromTheEarlierMessages()
+    {
+        // Arrange
+        LanguageModelRequest sentRequest = null;
+        _languageModelProvider.AskWithToolsAsync(Arg.Do<LanguageModelRequest>(request => sentRequest = request),
+                Arg.Any<CancellationToken>())
+            .Returns(new LanguageModelResponse { Text = "Ok" });
+
+        // Act
+        await _agent.AnswerAsync(_context, BuildRequest());
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sentRequest.SystemPrompt,
+                Does.Contain("Use them to work out who or what the last message refers to"));
+            Assert.That(sentRequest.SystemPrompt, Does.Contain("ask which one they mean rather than guessing"));
+        }
+    }
+
+    [Test]
     public async Task Test_AnswerAsync_ShouldRunTheToolsAndSendTheirResultsBack_BeforeAnswering()
     {
         // Arrange
