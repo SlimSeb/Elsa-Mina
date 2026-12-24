@@ -54,7 +54,8 @@ public class BattleStatusReporter : IBattleStatusReporter
 
         var lines = new List<string>
         {
-            Line("Strategy", _battleDecisionManager.ActiveStrategy.GetName()),
+            Line("Strategy", _battleDecisionManager.ActiveStrategy.GetName() +
+                             DescribeSearchProblem(_battleDecisionManager.SearchStatus)),
             Line("Laddering", DescribeLaddering(laddering, now)),
             Line("Playing", DescribeBattlesInProgress())
         };
@@ -71,6 +72,13 @@ public class BattleStatusReporter : IBattleStatusReporter
 
     private static string Line(string label, string value) =>
         $"{(string.IsNullOrEmpty(label) ? "" : label + ":").PadRight(LABEL_WIDTH)} {value}";
+
+    private static string DescribeSearchProblem(BattleSearchStatus status) => status switch
+    {
+        BattleSearchStatus.DeepSearchOff => " (WARNING: the deep search is off, playing the one-turn search)",
+        BattleSearchStatus.Off => " (WARNING: the search is off, playing the model alone)",
+        _ => ""
+    };
 
     private static string DescribeLaddering(LadderingStatus status, DateTimeOffset now)
     {

@@ -10,6 +10,7 @@ using ElsaMina.Battles.Strategies.GladionSearch;
 using ElsaMina.Battles.Strategies.GladionObservationV2;
 using ElsaMina.Battles.Strategies.Prediction;
 using ElsaMina.Battles.Strategies.Search;
+using ElsaMina.Battles.Telemetry;
 using ElsaMina.Battles.Tournaments;
 using ElsaMina.Battles.Tracking;
 using ElsaMina.Core.Services.Rooms.Parameters;
@@ -38,6 +39,7 @@ public class BattlesModule : Module
         // Gladion models: one line each (see tools/gladion/README.md)
         RegisterGladion<GladionEncoderV2>(builder, BattleDecisionStrategy.GladionV1_22M);
         RegisterGladion<GladionEncoderV2>(builder, BattleDecisionStrategy.GladionV1_1_22M);
+        builder.RegisterType<BattleTelemetryService>().As<IBattleTelemetryService>().SingleInstance();
         builder.RegisterType<BattleDecisionManager>().As<IBattleDecisionService>().As<IBattleDecisionManager>().SingleInstance();
         builder.RegisterType<BattleService>().As<IBattleService>().SingleInstance();
         builder.RegisterType<BattleTeamsService>().As<IBattleTeamsService>().SingleInstance();
@@ -120,6 +122,7 @@ public class BattlesModule : Module
                 context.Resolve<CalcBasedBattleDecisionService>(),
                 context.Resolve<GladionActionGuard>(),
                 context.Resolve<GladionTurnSearch>(),
+                context.Resolve<IBattleTelemetryService>(),
                 options))
             .AsSelf()
             .SingleInstance();

@@ -4,6 +4,7 @@ using ElsaMina.Battles.Strategies.Gladion;
 using ElsaMina.Battles.Strategies.GladionSearch;
 using ElsaMina.Battles.Strategies.Prediction;
 using ElsaMina.Battles.Strategies.Search;
+using ElsaMina.Battles.Telemetry;
 using ElsaMina.Battles.Tracking;
 using ElsaMina.Core.Services.Probabilities;
 using NSubstitute;
@@ -63,6 +64,7 @@ public class BattleDecisionManagerTest
 
     private GladionBattleDecisionService Service(BattleDecisionStrategy strategy, string model) =>
         new(Substitute.For<IGladionModel>(), Substitute.For<IGladionEncoder>(), _calcService, _guard, _search,
+            Substitute.For<IBattleTelemetryService>(),
             new GladionModelOptions(strategy, $"Models/{model}", strategy.IsSearch(), strategy.IsDeepSearch()));
 
     [Test]

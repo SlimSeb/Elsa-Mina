@@ -1,4 +1,5 @@
 using ElsaMina.Battles.Strategies;
+using ElsaMina.Battles.Telemetry;
 using ElsaMina.Core.Services.Clock;
 using ElsaMina.Core.Services.Config;
 using ElsaMina.Core.Utils;
@@ -10,16 +11,18 @@ public class BattleResultsService : IBattleResultsService
     private readonly IBattleDecisionManager _battleDecisionManager;
     private readonly IClockService _clockService;
     private readonly IConfiguration _configuration;
+    private readonly IBattleTelemetryService _telemetryService;
     private readonly Lock _lock = new();
     private readonly Dictionary<(string Format, BattleDecisionStrategy Strategy), BattleRecord> _records = [];
     private BattleResult _lastResult;
 
     public BattleResultsService(IBattleDecisionManager battleDecisionManager, IClockService clockService,
-        IConfiguration configuration)
+        IConfiguration configuration, IBattleTelemetryService telemetryService)
     {
         _battleDecisionManager = battleDecisionManager;
         _clockService = clockService;
         _configuration = configuration;
+        _telemetryService = telemetryService;
     }
 
     public BattleResult LastResult
@@ -67,6 +70,8 @@ public class BattleResultsService : IBattleResultsService
             _records[key] = record.Add(outcome);
             _lastResult = result;
         }
+
+        _telemetryService.RecordBattleEnded(result.Format, strategy, outcome);
     }
 
     public IReadOnlyList<BattleRecord> GetRecords()

@@ -29,6 +29,11 @@ public class BattleDecisionManager : IBattleDecisionManager, IBattleDecisionServ
 
     public BattleDecisionStrategy ActiveStrategy { get; set; }
 
+    public BattleSearchStatus SearchStatus =>
+        _gladionServices.TryGetValue(ActiveStrategy, out var service)
+            ? service.SearchStatus
+            : BattleSearchStatus.NotUsed;
+
     /// <summary>
     /// The damage calc, every Gladion model, and their search variants when Showdown's simulator is configured.
     /// </summary>

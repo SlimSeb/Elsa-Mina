@@ -1,6 +1,7 @@
 using ElsaMina.Battles;
 using ElsaMina.Battles.Results;
 using ElsaMina.Battles.Strategies;
+using ElsaMina.Battles.Telemetry;
 using ElsaMina.Core.Services.Clock;
 using ElsaMina.Core.Services.Config;
 using NSubstitute;
@@ -12,6 +13,7 @@ public class BattleResultsServiceTest
     private static readonly DateTimeOffset NOW = new(2026, 10, 24, 12, 0, 0, TimeSpan.Zero);
 
     private IBattleDecisionManager _battleDecisionManager;
+    private IBattleTelemetryService _telemetryService;
     private BattleResultsService _service;
 
     [SetUp]
@@ -23,7 +25,8 @@ public class BattleResultsServiceTest
         clockService.CurrentUtcDateTimeOffset.Returns(NOW);
         var configuration = Substitute.For<IConfiguration>();
         configuration.Name.Returns("Elsa-Mina");
-        _service = new BattleResultsService(_battleDecisionManager, clockService, configuration);
+        _telemetryService = Substitute.For<IBattleTelemetryService>();
+        _service = new BattleResultsService(_battleDecisionManager, clockService, configuration, _telemetryService);
     }
 
     [TestCase("Elsa-Mina", BattleOutcome.Won)]
@@ -103,6 +106,17 @@ public class BattleResultsServiceTest
 
         // Assert
         Assert.That(_service.GetRecords().Single().Strategy, Is.EqualTo(BattleDecisionStrategy.GladionV1_22M_Search));
+    }
+
+    [Test]
+    public void Test_OnBattleEnded_ShouldRecordTheResult()
+    {
+        // Act
+        Play("battle-gen9randombattle-1", BattleOutcome.Won);
+
+        // Assert
+        _telemetryService.Received(1).RecordBattleEnded("gen9randombattle",
+            BattleDecisionStrategy.GladionV1_22M_Search, BattleOutcome.Won);
     }
 
     [Test]

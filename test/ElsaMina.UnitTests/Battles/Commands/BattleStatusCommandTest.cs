@@ -22,6 +22,7 @@ public class BattleStatusCommandTest
     private ILadderRatingService _ladderRatingService;
     private IReplaySavingService _replaySavingService;
     private IContext _context;
+    private IBattleDecisionManager _battleDecisionManager;
     private BattleStatusCommand _command;
     private string _reply;
 
@@ -30,7 +31,7 @@ public class BattleStatusCommandTest
     {
         _ladderingService = Substitute.For<ILadderingService>();
         _battleService = Substitute.For<IBattleService>();
-        var battleDecisionManager = Substitute.For<IBattleDecisionManager>();
+        _battleDecisionManager = Substitute.For<IBattleDecisionManager>();
         _battleResultsService = Substitute.For<IBattleResultsService>();
         _ladderRatingService = Substitute.For<ILadderRatingService>();
         _replaySavingService = Substitute.For<IReplaySavingService>();
@@ -39,14 +40,14 @@ public class BattleStatusCommandTest
 
         _ladderingService.Status.Returns(OFF);
         _battleService.GetBattlesInProgress().Returns([]);
-        battleDecisionManager.ActiveStrategy.Returns(BattleDecisionStrategy.GladionV1_22M_Search);
+        _battleDecisionManager.ActiveStrategy.Returns(BattleDecisionStrategy.GladionV1_22M_Search);
         _battleResultsService.GetRecords().Returns([]);
         _replaySavingService.Status.Returns(new ReplaySavingStatus(false, "/bot/replays", 0, 0, 0, null));
         clockService.CurrentUtcDateTimeOffset.Returns(NOW);
         _context.When(context => context.Reply(Arg.Any<string>())).Do(callInfo => _reply = callInfo.Arg<string>());
 
         _command = new BattleStatusCommand(new BattleStatusReporter(_ladderingService, _battleService,
-            battleDecisionManager, _battleResultsService, _ladderRatingService, _replaySavingService, clockService));
+            _battleDecisionManager, _battleResultsService, _ladderRatingService, _replaySavingService, clockService));
     }
 
     [Test]
@@ -67,6 +68,33 @@ public class BattleStatusCommandTest
         }
 
         await _ladderRatingService.DidNotReceiveWithAnyArgs().GetRatingsAsync();
+    }
+
+    [TestCase(BattleSearchStatus.DeepSearchOff, "the deep search is off, playing the one-turn search")]
+    [TestCase(BattleSearchStatus.Off, "the search is off, playing the model alone")]
+    public async Task Test_RunAsync_ShouldWarn_WhenTheSearchIsOff(BattleSearchStatus status, string warning)
+    {
+        // Arrange
+        _battleDecisionManager.SearchStatus.Returns(status);
+
+        // Act
+        await _command.RunAsync(_context);
+
+        // Assert
+        Assert.That(_reply, Does.Contain($"gladionv1-22m+search (WARNING: {warning})"));
+    }
+
+    [Test]
+    public async Task Test_RunAsync_ShouldNotWarn_WhenTheSearchWorks()
+    {
+        // Arrange
+        _battleDecisionManager.SearchStatus.Returns(BattleSearchStatus.Working);
+
+        // Act
+        await _command.RunAsync(_context);
+
+        // Assert
+        Assert.That(_reply, Does.Not.Contain("WARNING"));
     }
 
     [Test]

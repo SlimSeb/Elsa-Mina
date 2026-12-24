@@ -6,6 +6,7 @@ using ElsaMina.Battles.Strategies.Search;
 using ElsaMina.Core.Services.Probabilities;
 using System.Text.Json.Nodes;
 using ElsaMina.Battles.Strategies.GladionSearch;
+using ElsaMina.Battles.Telemetry;
 using ElsaMina.UnitTests.Battles.Strategies.GladionSearch;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -32,6 +33,7 @@ public class GladionBattleDecisionServiceTest
     private GladionBattleDecisionService _service;
     private GladionBattleDecisionService _searchService;
     private IMctsEngine _engine;
+    private IBattleTelemetryService _telemetryService;
     private GladionBattleDecisionService _deepSearchService;
 
     [SetUp]
@@ -45,14 +47,17 @@ public class GladionBattleDecisionServiceTest
         var fallback = new CalcBasedBattleDecisionService(_randomService, Substitute.For<IOpponentMovesPredictor>(),
             Substitute.For<IBattleSearchAlgorithm>());
         _simulator = Substitute.For<IShowdownSimulator>();
+        _telemetryService = Substitute.For<IBattleTelemetryService>();
         var guard = new GladionActionGuard(TestBattleDex.Instance);
         var search = new GladionTurnSearch(_simulator, new BattleMessageParser(TestBattleDex.Instance));
-        _service = new GladionBattleDecisionService(_model, _encoder, fallback, guard, search, OPTIONS);
-        _searchService = new GladionBattleDecisionService(_model, _encoder, fallback, guard, search,
+        _service = new GladionBattleDecisionService(_model, _encoder, fallback, guard, search, _telemetryService,
+            OPTIONS);
+        _searchService = new GladionBattleDecisionService(_model, _encoder, fallback, guard, search, _telemetryService,
             OPTIONS with { Strategy = BattleDecisionStrategy.GladionV1_22M_Search, Search = true });
         _engine = Substitute.For<IMctsEngine>();
         var deepSearch = new GladionTurnSearch(_simulator, new BattleMessageParser(TestBattleDex.Instance), _engine);
         _deepSearchService = new GladionBattleDecisionService(_model, _encoder, fallback, guard, deepSearch,
+            _telemetryService,
             OPTIONS with
             {
                 Strategy = BattleDecisionStrategy.GladionV1_22M_DeepSearch, Search = true, DeepSearch = true
@@ -314,6 +319,120 @@ public class GladionBattleDecisionServiceTest
             Assert.That(_deepSearchService.CanSearch, Is.False);
             await _engine.DidNotReceive()
                 .SearchAsync(Arg.Any<JsonObject>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
+        }
+    }
+
+    private void AssertRecorded(BattleDecisionStrategy strategy, BattleDecisionSource source) =>
+        _telemetryService.Received(1).RecordDecision(strategy, source, Arg.Any<TimeSpan>());
+
+    [Test]
+    public async Task Test_GetDecisionAsync_ShouldRecordTheModel_WhenTheStrategyDoesNotSearch()
+    {
+        // Arrange
+        ModelChooses(6);
+
+        // Act
+        await _service.GetDecisionAsync(CreateSinglesContext());
+
+        // Assert
+        AssertRecorded(BattleDecisionStrategy.GladionV1_22M, BattleDecisionSource.Model);
+    }
+
+    [Test]
+    public async Task Test_GetDecisionAsync_ShouldRecordTheOneTurnSearch_WhenItChose()
+    {
+        // Arrange
+        ModelPrefersMoveZero();
+        SimulatorPrefersMoveOne();
+
+        // Act
+        await _searchService.GetDecisionAsync(new SearchTestBattle().Context);
+
+        // Assert
+        AssertRecorded(BattleDecisionStrategy.GladionV1_22M_Search, BattleDecisionSource.OneTurnSearch);
+    }
+
+    [Test]
+    public async Task Test_GetDecisionAsync_ShouldRecordAFallback_WhenADeepSearchVariantsEngineIsOff()
+    {
+        // Arrange
+        ModelPrefersMoveZero();
+        SimulatorPrefersMoveOne();
+        _engine.IsAvailable.Returns(false);
+
+        // Act
+        await _deepSearchService.GetDecisionAsync(new SearchTestBattle().Context);
+
+        // Assert
+        AssertRecorded(BattleDecisionStrategy.GladionV1_22M_DeepSearch, BattleDecisionSource.DeepSearchFallback);
+    }
+
+    [Test]
+    public async Task Test_GetDecisionAsync_ShouldRecordTheDeepSearch_WhenTheEngineChose()
+    {
+        // Arrange
+        ModelPrefersMoveZero();
+        SimulatorPrefersMoveOne();
+        var simulated = await _simulator.SimulateAsync(new JsonObject());
+        _simulator.SimulateAsync(Arg.Any<JsonObject>(), Arg.Any<CancellationToken>())
+            .Returns(simulated with { States = [new JsonObject()] });
+        _engine.IsAvailable.Returns(true);
+        var rows = Enumerable.Repeat(new MctsOptionResult(null, 100, 0.5), 3).ToList();
+        _engine.SearchAsync(Arg.Any<JsonObject>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
+            .Returns(new MctsReply([new MctsStateResult(300, 500, rows, [], null)], null));
+
+        // Act
+        await _deepSearchService.GetDecisionAsync(new SearchTestBattle().Context);
+
+        // Assert
+        AssertRecorded(BattleDecisionStrategy.GladionV1_22M_DeepSearch, BattleDecisionSource.DeepSearch);
+    }
+
+    [Test]
+    public async Task Test_GetDecisionAsync_ShouldRecordThatTheSearchIsUnavailable_WhenTheSimulatorIsOff()
+    {
+        // Arrange
+        ModelPrefersMoveZero();
+        _simulator.IsAvailable.Returns(false);
+
+        // Act
+        await _searchService.GetDecisionAsync(new SearchTestBattle().Context);
+
+        // Assert
+        AssertRecorded(BattleDecisionStrategy.GladionV1_22M_Search, BattleDecisionSource.SearchUnavailable);
+    }
+
+    [Test]
+    public async Task Test_GetDecisionAsync_ShouldRecordTheFailure_WhenTheSearchFails()
+    {
+        // Arrange
+        ModelPrefersMoveZero();
+        _simulator.IsAvailable.Returns(true);
+        _simulator.SimulateAsync(Arg.Any<JsonObject>(), Arg.Any<CancellationToken>())
+            .Throws(new InvalidOperationException("simulator crashed"));
+
+        // Act
+        await _searchService.GetDecisionAsync(new SearchTestBattle().Context);
+
+        // Assert
+        AssertRecorded(BattleDecisionStrategy.GladionV1_22M_Search, BattleDecisionSource.SearchFailed);
+    }
+
+    [TestCase(true, true, BattleSearchStatus.Working)]
+    [TestCase(true, false, BattleSearchStatus.DeepSearchOff)]
+    [TestCase(false, true, BattleSearchStatus.Off)]
+    public void Test_SearchStatus_ShouldTellWhichToolIsOff_WhenTheStrategySearchesDeep(bool simulator, bool engine,
+        BattleSearchStatus expected)
+    {
+        // Arrange
+        _simulator.IsAvailable.Returns(simulator);
+        _engine.IsAvailable.Returns(engine);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_deepSearchService.SearchStatus, Is.EqualTo(expected));
+            Assert.That(_service.SearchStatus, Is.EqualTo(BattleSearchStatus.NotUsed));
         }
     }
 

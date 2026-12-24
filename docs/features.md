@@ -134,4 +134,4 @@ Every game can be listed with `-games`, and room staff can mute them during even
 
 ## Instrumentation & Observability
 - **Structured logging**: Serilog with daily rolling file output and optional Grafana Loki sink
-- **Metrics**: OpenTelemetry counters and histograms for messages received/sent, commands executed, errors, command duration, HTTP requests, and WebSocket reconnections
+- **Metrics**: OpenTelemetry counters and histograms for messages received/sent, commands executed, errors, command duration, HTTP requests, WebSocket reconnections, and battles (results, decision time, what each decision came from, and whether the search tools are on)

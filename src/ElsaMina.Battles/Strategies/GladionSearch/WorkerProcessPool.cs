@@ -87,8 +87,8 @@ public sealed class WorkerProcessPool : IDisposable
             if (Interlocked.Increment(ref _failuresInARow) >= MAX_FAILURES_IN_A_ROW && !_failed)
             {
                 _failed = true;
-                Log.Warning("The {Name} failed {Count} times in a row; {WithoutIt}", _name, MAX_FAILURES_IN_A_ROW,
-                    _withoutIt);
+                Log.Error("The {Name} failed {Count} times in a row and is off until the bot restarts; {WithoutIt}",
+                    _name, MAX_FAILURES_IN_A_ROW, _withoutIt);
             }
 
             throw;
@@ -122,8 +122,8 @@ public sealed class WorkerProcessPool : IDisposable
         {
             // The program is missing or broken: the pool stays off until the bot restarts
             _failed = true;
-            Log.Warning(exception, "Could not start the {Name} ({Executable}); {WithoutIt}", _name, _executable,
-                _withoutIt);
+            Log.Error(exception, "Could not start the {Name} ({Executable}), off until the bot restarts; {WithoutIt}",
+                _name, _executable, _withoutIt);
             throw;
         }
     }
