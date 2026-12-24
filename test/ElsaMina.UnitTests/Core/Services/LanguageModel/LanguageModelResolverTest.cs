@@ -4,6 +4,7 @@ using ElsaMina.Core.Services.LanguageModel.Google;
 using ElsaMina.Core.Services.LanguageModel.Mistral;
 using ElsaMina.Core.Services.LanguageModel.OpenAi;
 using ElsaMina.Core.Services.LanguageModel.ZAi;
+using ElsaMina.Core.Services.Telemetry;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -17,6 +18,7 @@ public class LanguageModelResolverTest
     private GeminiFlashProvider _geminiProvider;
     private GlmFlashProvider _glmProvider;
     private MistralSmallProvider _mistralProvider;
+    private ITelemetryService _telemetryService;
     private LanguageModelResolver _resolver;
 
     [SetUp]
@@ -29,11 +31,36 @@ public class LanguageModelResolverTest
         _mistralProvider = Substitute.ForPartsOf<MistralSmallProvider>(null, _configuration);
         _glmProvider = Substitute.ForPartsOf<GlmFlashProvider>(null, _configuration);
 
+        _telemetryService = Substitute.For<ITelemetryService>();
         _resolver = new LanguageModelResolver(_configuration,
             new Lazy<GeminiFlashProvider>(() => _geminiProvider),
             new Lazy<GlmFlashProvider>(() => _glmProvider),
             new Lazy<MistralSmallProvider>(() => _mistralProvider),
-            new Lazy<GptMiniProvider>(() => _gptProvider));
+            new Lazy<GptMiniProvider>(() => _gptProvider), _telemetryService);
+    }
+
+    [Test]
+    public async Task Test_AskLanguageModelAsync_ShouldRecordEachProvidersOutcome_WhenItFallsBack()
+    {
+        // Arrange
+        _configuration.GeminiApiKey.Returns("gemini-key");
+        _configuration.MistralApiKey.Returns("mistral-key");
+        _configuration.ChatGptApiKey.Returns("gpt-key");
+        _geminiProvider.AskLanguageModelAsync("hello", Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("down"));
+        _mistralProvider.AskLanguageModelAsync("hello", Arg.Any<CancellationToken>()).Returns("");
+        _gptProvider.AskLanguageModelAsync("hello", Arg.Any<CancellationToken>()).Returns("hi");
+
+        // Act
+        await _resolver.AskLanguageModelAsync("hello");
+
+        // Assert
+        Received.InOrder(() =>
+        {
+            _telemetryService.RecordLanguageModelRequest(Arg.Any<string>(), "failed", Arg.Any<double>());
+            _telemetryService.RecordLanguageModelRequest(Arg.Any<string>(), "empty", Arg.Any<double>());
+            _telemetryService.RecordLanguageModelRequest(Arg.Any<string>(), "ok", Arg.Any<double>());
+        });
     }
 
     [Test]

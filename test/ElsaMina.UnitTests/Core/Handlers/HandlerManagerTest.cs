@@ -19,6 +19,27 @@ public class HandlerManagerTests
     }
 
     [Test]
+    public async Task Test_HandleMessageAsync_ShouldRecordTheErrorAndDuration_WhenAHandlerThrows()
+    {
+        // Arrange
+        var handler = Substitute.For<IHandler>();
+        handler.Identifier.Returns("Broken");
+        handler.IsEnabled.Returns(true);
+        handler.HandledMessageTypes.Returns((IReadOnlySet<string>)null);
+        handler.HandleReceivedMessageAsync(Arg.Any<string[]>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("broken")));
+        _registeredHandlers.Add(handler);
+        _handlerManager.Initialize();
+
+        // Act
+        await _handlerManager.HandleMessageAsync(["", "c:"], "room");
+
+        // Assert
+        _telemetryService.Received(1).RecordHandlerError("Broken");
+        _telemetryService.Received(1).RecordHandlerDuration(Arg.Any<double>(), "Broken");
+    }
+
+    [Test]
     public void Test_Initialize_ShouldPopulateHandlers_WhenHandlersAreResolved()
     {
         // Arrange

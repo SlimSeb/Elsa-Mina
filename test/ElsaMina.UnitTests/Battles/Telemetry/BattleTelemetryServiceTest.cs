@@ -3,6 +3,7 @@ using ElsaMina.Battles.Results;
 using ElsaMina.Battles.Strategies;
 using ElsaMina.Battles.Strategies.GladionSearch;
 using ElsaMina.Battles.Telemetry;
+using ElsaMina.Core.Services.Telemetry;
 using NSubstitute;
 
 namespace ElsaMina.UnitTests.Battles.Telemetry;
@@ -15,6 +16,9 @@ public class BattleTelemetryServiceTest
         "battles.decisions 1 gladionv1.1-22m+deep DeepSearch",
         "battles.decision.duration_ms 2000 gladionv1.1-22m+deep"
     ];
+
+    private static readonly string[] RATING =
+        ["battles.ladder.elo 2100 gen9randombattle", "battles.ladder.gxe 80 gen9randombattle"];
 
     private static readonly string[] BATTLE_ENDED = ["battles.ended 1 gen9randombattle gladionv1-22m Won"];
 
@@ -47,7 +51,7 @@ public class BattleTelemetryServiceTest
         _listener.SetMeasurementEventCallback<int>((instrument, value, tags, _) => Add(instrument, value, tags));
         _listener.SetMeasurementEventCallback<double>((instrument, value, tags, _) => Add(instrument, value, tags));
         _listener.Start();
-        _service = new BattleTelemetryService(_simulator, _engine);
+        _service = new BattleTelemetryService(_simulator, _engine, Substitute.For<ITelemetryService>());
     }
 
     [TearDown]
@@ -79,6 +83,16 @@ public class BattleTelemetryServiceTest
 
         // Assert
         Assert.That(_measurements, Is.EqualTo(BATTLE_ENDED));
+    }
+
+    [Test]
+    public void Test_RecordLadderRating_ShouldExportEloAndGxe()
+    {
+        // Act
+        _service.RecordLadderRating("gen9randombattle", 2100, 80);
+
+        // Assert
+        Assert.That(_measurements, Is.EqualTo(RATING));
     }
 
     [Test]

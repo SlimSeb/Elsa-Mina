@@ -25,7 +25,7 @@ public sealed class TelemetryHttpHandler : DelegatingHandler
         using var activity = _telemetryService.StartActivity($"{method} {host}");
         activity?.SetTag("http.request.method", method);
         activity?.SetTag("server.address", host);
-        activity?.SetTag("url.full", request.RequestUri?.ToString());
+        // Not the URL: some APIs take their key in it (query string, webhook path)
 
         var stopwatch = Stopwatch.StartNew();
         try
@@ -48,6 +48,7 @@ public sealed class TelemetryHttpHandler : DelegatingHandler
         {
             activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
             activity?.AddException(exception);
+            _telemetryService.RecordHttpRequestFailure(method, host, exception.GetType().Name);
             throw;
         }
     }

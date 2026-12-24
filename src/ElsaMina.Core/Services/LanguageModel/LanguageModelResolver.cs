@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using ElsaMina.Core.Services.Config;
 using ElsaMina.Core.Services.LanguageModel.Google;
 using ElsaMina.Core.Services.LanguageModel.Mistral;
 using ElsaMina.Core.Services.LanguageModel.OpenAi;
 using ElsaMina.Core.Services.LanguageModel.ZAi;
+using ElsaMina.Core.Services.Telemetry;
 using ElsaMina.Logging;
 
 namespace ElsaMina.Core.Services.LanguageModel;
@@ -17,6 +19,7 @@ public class LanguageModelResolver : ILanguageModelProvider
     private readonly Lazy<GlmFlashProvider> _glmProvider;
     private readonly Lazy<MistralSmallProvider> _mistralProvider;
     private readonly Lazy<GptMiniProvider> _gptProvider;
+    private readonly ITelemetryService _telemetryService;
     private List<ILanguageModelProvider> _cachedProviders;
 
     // Lazy : un provider est construit que si sa clé d'API est configurée
@@ -24,13 +27,15 @@ public class LanguageModelResolver : ILanguageModelProvider
         Lazy<GeminiFlashProvider> geminiProvider,
         Lazy<GlmFlashProvider> glmProvider,
         Lazy<MistralSmallProvider> mistralProvider,
-        Lazy<GptMiniProvider> gptProvider)
+        Lazy<GptMiniProvider> gptProvider,
+        ITelemetryService telemetryService)
     {
         _configuration = configuration;
         _geminiProvider = geminiProvider;
         _glmProvider = glmProvider;
         _mistralProvider = mistralProvider;
         _gptProvider = gptProvider;
+        _telemetryService = telemetryService;
     }
 
     /// <summary>
@@ -93,19 +98,31 @@ public class LanguageModelResolver : ILanguageModelProvider
 
         foreach (var provider in providers)
         {
+            var providerName = provider.GetType().Name;
+            using var activity = _telemetryService.StartActivity("language_model.ask");
+            activity?.SetTag("provider", providerName);
+            var stopwatch = Stopwatch.StartNew();
             try
             {
                 var response = await action(provider);
-                if (isValid(response))
+                var isUsable = isValid(response);
+                _telemetryService.RecordLanguageModelRequest(providerName, isUsable ? "ok" : "empty",
+                    stopwatch.Elapsed.TotalMilliseconds);
+                if (isUsable)
                 {
                     return response;
                 }
 
-                Log.Warning("Language model provider {0} returned an empty response.", provider.GetType().Name);
+                Log.Warning("Language model provider {0} returned an empty response.", providerName);
+                activity?.SetStatus(ActivityStatusCode.Error, "empty response");
             }
             catch (Exception ex)
             {
-                Log.Error(ex, "Language model provider {0} failed.", provider.GetType().Name);
+                Log.Error(ex, "Language model provider {0} failed.", providerName);
+                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                activity?.AddException(ex);
+                _telemetryService.RecordLanguageModelRequest(providerName, "failed",
+                    stopwatch.Elapsed.TotalMilliseconds);
             }
         }
 

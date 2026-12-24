@@ -15,6 +15,9 @@ public sealed class TelemetryBootstrapper : IDisposable
     private const int COMMAND_METRICS_CARDINALITY_LIMIT = 1000;
     private const int DEFAULT_CARDINALITY_LIMIT = 200;
 
+    // Npgsql's own traces (one span per SQL command, without its parameters) and metrics (connection pool, commands)
+    private const string NPGSQL = "Npgsql";
+
     private static readonly Instrumentation[] ENABLED_INSTRUMENTATIONS =
     [
         Instrumentation.NetRuntime,
@@ -51,12 +54,14 @@ public sealed class TelemetryBootstrapper : IDisposable
         };
 
         var tracerProvider = Sdk.CreateTracerProviderBuilder()
-            .AddSource(TelemetryService.ACTIVITY_SOURCE_NAME)
+            .AddSource(TelemetryService.ACTIVITY_SOURCE_NAME, NPGSQL)
+            // Before the exporter that UseGrafana adds
+            .AddProcessor(new UrlRedactionProcessor())
             .UseGrafana(settings => ConfigureGrafana(settings, exporter))
             .Build();
 
         var meterProvider = Sdk.CreateMeterProviderBuilder()
-            .AddMeter(TelemetryService.METER_NAME)
+            .AddMeter(TelemetryService.METER_NAME, NPGSQL)
             .AddView(GetMetricStreamConfiguration)
             .UseGrafana(settings => ConfigureGrafana(settings, exporter))
             .Build();

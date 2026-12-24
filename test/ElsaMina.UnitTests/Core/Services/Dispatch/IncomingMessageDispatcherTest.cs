@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using ElsaMina.Core;
 using ElsaMina.Core.Services.Dispatch;
 using ElsaMina.Core.Services.Scheduling;
+using ElsaMina.Core.Services.Telemetry;
 using NSubstitute;
 
 namespace ElsaMina.UnitTests.Core.Services.Dispatch;
@@ -14,13 +15,26 @@ public class IncomingMessageDispatcherTest
     private static readonly TimeSpan TIMEOUT = TimeSpan.FromSeconds(5);
 
     private IBot _bot;
+    private ITelemetryService _telemetryService;
     private IncomingMessageDispatcher _dispatcher;
 
     [SetUp]
     public void SetUp()
     {
         _bot = Substitute.For<IBot>();
-        _dispatcher = new IncomingMessageDispatcher(_bot, new KeyedTaskQueue());
+        _telemetryService = Substitute.For<ITelemetryService>();
+        _dispatcher = new IncomingMessageDispatcher(_bot, new KeyedTaskQueue(), _telemetryService);
+    }
+
+    [Test]
+    public async Task Test_DispatchAsync_ShouldRecordEachFramesWait()
+    {
+        // Act
+        await _dispatcher.DispatchAsync(">room\n|c:|1|%A|ok");
+        await _dispatcher.WhenIdleAsync().WaitAsync(TIMEOUT);
+
+        // Assert
+        _telemetryService.Received(1).RecordIncomingWait(Arg.Any<double>());
     }
 
     [Test]

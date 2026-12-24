@@ -29,6 +29,7 @@ public class CommandExecutor : ICommandExecutor, IBotLifecycleParticipant
         _dynamicCommandProviders = dynamicCommandProviders;
         _telemetryService = telemetryService;
         _featureSwitchService = featureSwitchService;
+        _telemetryService.ObserveGauge("commands.running", "Commands running right now", () => _runningCommands.Count);
     }
 
     #region Public API

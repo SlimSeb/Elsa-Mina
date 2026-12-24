@@ -1,6 +1,7 @@
 using ElsaMina.Battles;
 using ElsaMina.Core.Services.Config;
 using ElsaMina.Core.Services.UserData;
+using ElsaMina.Battles.Telemetry;
 using NSubstitute;
 using NSubstitute.ReturnsExtensions;
 
@@ -9,6 +10,7 @@ namespace ElsaMina.UnitTests.Battles;
 public class LadderRatingServiceTest
 {
     private IUserDataService _userDataService;
+    private IBattleTelemetryService _telemetryService;
     private LadderRatingService _service;
 
     [SetUp]
@@ -17,7 +19,8 @@ public class LadderRatingServiceTest
         _userDataService = Substitute.For<IUserDataService>();
         var configuration = Substitute.For<IConfiguration>();
         configuration.Name.Returns("Elsa-Mina");
-        _service = new LadderRatingService(_userDataService, configuration);
+        _telemetryService = Substitute.For<IBattleTelemetryService>();
+        _service = new LadderRatingService(_userDataService, configuration, _telemetryService);
     }
 
     [Test]

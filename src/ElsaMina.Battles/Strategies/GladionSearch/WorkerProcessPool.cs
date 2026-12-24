@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
+using ElsaMina.Core.Services.Telemetry;
 using ElsaMina.Logging;
 
 namespace ElsaMina.Battles.Strategies.GladionSearch;
@@ -15,6 +16,9 @@ namespace ElsaMina.Battles.Strategies.GladionSearch;
 public sealed class WorkerProcessPool : IDisposable
 {
     private const int MAX_FAILURES_IN_A_ROW = 5;
+
+    // Static: the battle assistant builds the pools without the bot's services
+    private static readonly ActivitySource ACTIVITY_SOURCE = new(TelemetryService.ACTIVITY_SOURCE_NAME);
 
     private readonly string _name;
     private readonly string _withoutIt;
@@ -58,6 +62,22 @@ public sealed class WorkerProcessPool : IDisposable
     /// </summary>
     public async Task<TReply> RequestAsync<TReply>(JsonObject request, TimeSpan timeout, Func<TReply, string> errorOf,
         CancellationToken cancellationToken = default) where TReply : class
+    {
+        using var activity = ACTIVITY_SOURCE.StartActivity("battle.search.request");
+        activity?.SetTag("worker", _name);
+        try
+        {
+            return await SendAsync(request, timeout, errorOf, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+            throw;
+        }
+    }
+
+    private async Task<TReply> SendAsync<TReply>(JsonObject request, TimeSpan timeout, Func<TReply, string> errorOf,
+        CancellationToken cancellationToken) where TReply : class
     {
         StartWorkers();
         var process = await _idle.Reader.ReadAsync(cancellationToken);

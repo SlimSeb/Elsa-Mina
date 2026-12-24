@@ -20,6 +20,13 @@ public class TelemetryService : ITelemetryService
     private readonly Counter<long> _webSocketReconnections;
     private readonly Counter<long> _httpRequestsTotal;
     private readonly Histogram<double> _httpRequestDuration;
+    private readonly Counter<long> _httpRequestFailures;
+    private readonly Histogram<double> _handlerDuration;
+    private readonly Counter<long> _handlerErrors;
+    private readonly Histogram<double> _incomingWait;
+    private readonly Counter<long> _languageModelRequests;
+    private readonly Histogram<double> _languageModelDuration;
+    private readonly Counter<long> _botActions;
 
     public TelemetryService()
     {
@@ -39,6 +46,20 @@ public class TelemetryService : ITelemetryService
             description: "Total outbound HTTP requests");
         _httpRequestDuration = _meter.CreateHistogram<double>("http.client.request.duration_ms", unit: "ms",
             description: "Outbound HTTP request duration in milliseconds");
+        _httpRequestFailures = _meter.CreateCounter<long>("http.client.failures",
+            description: "Total outbound HTTP requests that got no response (timeout, connection error)");
+        _handlerDuration = _meter.CreateHistogram<double>("handlers.duration_ms", unit: "ms",
+            description: "Message handler duration in milliseconds");
+        _handlerErrors = _meter.CreateCounter<long>("handlers.errors",
+            description: "Total message handler errors");
+        _incomingWait = _meter.CreateHistogram<double>("messages.incoming.wait_ms", unit: "ms",
+            description: "How long received frames wait for their room's earlier ones, in milliseconds");
+        _languageModelRequests = _meter.CreateCounter<long>("language_model.requests",
+            description: "Total language model requests, by provider and outcome");
+        _languageModelDuration = _meter.CreateHistogram<double>("language_model.duration_ms", unit: "ms",
+            description: "Language model request duration in milliseconds");
+        _botActions = _meter.CreateCounter<long>("bot_actions.executed",
+            description: "Total actions called by the language model, by outcome");
     }
 
     public Activity StartActivity(string name) => _activitySource.StartActivity(name);
@@ -75,4 +96,34 @@ public class TelemetryService : ITelemetryService
         _httpRequestDuration.Record(milliseconds,
             new KeyValuePair<string, object>("method", method),
             new KeyValuePair<string, object>("host", host));
+
+    public void RecordHttpRequestFailure(string method, string host, string error) =>
+        _httpRequestFailures.Add(1,
+            new KeyValuePair<string, object>("method", method),
+            new KeyValuePair<string, object>("host", host),
+            new KeyValuePair<string, object>("error", error));
+
+    public void RecordHandlerDuration(double milliseconds, string handler) =>
+        _handlerDuration.Record(milliseconds, new KeyValuePair<string, object>("handler", handler));
+
+    public void RecordHandlerError(string handler) =>
+        _handlerErrors.Add(1, new KeyValuePair<string, object>("handler", handler));
+
+    public void RecordIncomingWait(double milliseconds) => _incomingWait.Record(milliseconds);
+
+    public void RecordLanguageModelRequest(string provider, string outcome, double milliseconds)
+    {
+        _languageModelRequests.Add(1,
+            new KeyValuePair<string, object>("provider", provider),
+            new KeyValuePair<string, object>("outcome", outcome));
+        _languageModelDuration.Record(milliseconds, new KeyValuePair<string, object>("provider", provider));
+    }
+
+    public void RecordBotAction(string action, string outcome) =>
+        _botActions.Add(1,
+            new KeyValuePair<string, object>("action", action),
+            new KeyValuePair<string, object>("outcome", outcome));
+
+    public void ObserveGauge(string name, string description, Func<int> getValue) =>
+        _meter.CreateObservableGauge(name, getValue, description: description);
 }

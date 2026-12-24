@@ -5,6 +5,7 @@ using ElsaMina.Core.Services.Config;
 using ElsaMina.Core.Services.FeatureSwitches;
 using ElsaMina.Core.Services.LanguageModel;
 using ElsaMina.Core.Services.Rooms;
+using ElsaMina.Core.Services.Telemetry;
 using NSubstitute;
 
 namespace ElsaMina.UnitTests.Core.Services.BotActions;
@@ -20,6 +21,7 @@ public class BotActionRunnerTest
     private IFeatureSwitchService _featureSwitchService;
     private IClockService _clockService;
     private IConfiguration _configuration;
+    private ITelemetryService _telemetryService;
     private IContext _context;
     private Rank _senderRank;
     private DateTime _now;
@@ -34,6 +36,7 @@ public class BotActionRunnerTest
         _clockService.CurrentUtcDateTime.Returns(_ => _now);
         _configuration = Substitute.For<IConfiguration>();
         _configuration.Trigger.Returns("-");
+        _telemetryService = Substitute.For<ITelemetryService>();
         _senderRank = Rank.Regular;
         _context = BuildContext("user", "room");
     }
@@ -313,9 +316,24 @@ public class BotActionRunnerTest
         }
     }
 
+    [TestCase("fake", "{}", "ok")]
+    [TestCase("fake", "[]", "invalid_arguments")]
+    [TestCase("made_up", "{}", "denied")]
+    public async Task Test_RunAsync_ShouldRecordTheOutcome(string name, string arguments, string outcome)
+    {
+        // Arrange
+        var runner = BuildRunner(new FakeBotAction { Name = "fake" });
+
+        // Act
+        await runner.RunAsync(_context, ToolCall(name, arguments));
+
+        // Assert: a name the model made up is not a series of its own
+        _telemetryService.Received(1).RecordBotAction(name == "fake" ? name : "unknown", outcome);
+    }
+
     private BotActionRunner BuildRunner(params IBotAction[] actions)
     {
-        return new BotActionRunner(actions, _featureSwitchService, _clockService, _configuration);
+        return new BotActionRunner(actions, _featureSwitchService, _clockService, _configuration, _telemetryService);
     }
 
     private IContext BuildContext(string userId, string roomId)

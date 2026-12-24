@@ -113,6 +113,18 @@ public class HttpServiceTest
     }
 
     [Test]
+    public void Test_SendAsync_ShouldRecordTheFailure_WhenTheServerDoesNotAnswer()
+    {
+        // Arrange
+        _listener.Close();
+
+        // Act & Assert
+        Assert.That(() => _service.SendAsync<HttpServiceTestPayload>(HttpRequest.Get(_baseUrl)),
+            Throws.InstanceOf<Exception>());
+        _telemetryService.Received().RecordHttpRequestFailure("GET", "127.0.0.1", nameof(HttpRequestException));
+    }
+
+    [Test]
     public async Task Test_SendAsync_ShouldReturnDefault_WhenResponseIsEmpty()
     {
         // Act

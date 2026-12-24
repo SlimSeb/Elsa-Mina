@@ -89,8 +89,15 @@ public class GladionBattleDecisionService : IBattleDecisionService
             return null;
         }
 
+        using var activity = _telemetryService.StartDecision(Strategy, context);
         var stopwatch = Stopwatch.StartNew();
         var (decision, source) = await DecideAsync(context, cancellationToken);
+        activity?.SetTag("source", source.ToString());
+        if (source is BattleDecisionSource.SearchFailed or BattleDecisionSource.SearchUnavailable)
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, "played without its search");
+        }
+
         if (decision != null)
         {
             _telemetryService.RecordDecision(Strategy, source, stopwatch.Elapsed);

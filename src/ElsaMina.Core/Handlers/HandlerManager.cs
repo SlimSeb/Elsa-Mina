@@ -69,6 +69,7 @@ public class HandlerManager : IHandlerManager
     {
         using var activity = _telemetryService.StartActivity($"handler.{handler.Identifier}");
         activity?.SetTag("room", roomId);
+        var stopwatch = Stopwatch.StartNew();
         try
         {
             await handler.HandleReceivedMessageAsync(parts, roomId, cancellationToken);
@@ -77,8 +78,13 @@ public class HandlerManager : IHandlerManager
         {
             activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
             activity?.AddException(exception);
+            _telemetryService.RecordHandlerError(handler.Identifier);
             // Log ici et nulle part ailleurs : un handler qui plante doit pas cacher les résultats des autres, ni être loggé 2 fois
             Log.Error(exception, "Error while handling message in handler {Handler}", handler.Identifier);
+        }
+        finally
+        {
+            _telemetryService.RecordHandlerDuration(stopwatch.Elapsed.TotalMilliseconds, handler.Identifier);
         }
     }
 }

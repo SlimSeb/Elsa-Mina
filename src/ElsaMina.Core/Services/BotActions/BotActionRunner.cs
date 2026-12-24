@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Text.Json;
 using ElsaMina.Core.Contexts;
 using ElsaMina.Core.Services.Clock;
@@ -6,6 +7,7 @@ using ElsaMina.Core.Services.Commands;
 using ElsaMina.Core.Services.Config;
 using ElsaMina.Core.Services.FeatureSwitches;
 using ElsaMina.Core.Services.LanguageModel;
+using ElsaMina.Core.Services.Telemetry;
 using ElsaMina.Logging;
 
 namespace ElsaMina.Core.Services.BotActions;
@@ -18,16 +20,18 @@ public class BotActionRunner : IBotActionRunner
     private readonly IFeatureSwitchService _featureSwitchService;
     private readonly IClockService _clockService;
     private readonly IConfiguration _configuration;
+    private readonly ITelemetryService _telemetryService;
     private readonly ConcurrentDictionary<(string RoomId, string UserId), PendingBotAction> _pendingActions = new();
 
     // Autofac passes every action that a module registered
     public BotActionRunner(IEnumerable<IBotAction> actions, IFeatureSwitchService featureSwitchService,
-        IClockService clockService, IConfiguration configuration)
+        IClockService clockService, IConfiguration configuration, ITelemetryService telemetryService)
     {
         _actionsByName = actions.ToDictionary(action => action.Name);
         _featureSwitchService = featureSwitchService;
         _clockService = clockService;
         _configuration = configuration;
+        _telemetryService = telemetryService;
     }
 
     public IReadOnlyList<LanguageModelTool> GetToolsFor(IContext context)
@@ -46,11 +50,14 @@ public class BotActionRunner : IBotActionRunner
         {
             Log.Warning("{User} cannot use the action {Action} the model called", context.Sender.UserId,
                 toolCall.Name);
+            // The model can make names up: they would each be a new series
+            _telemetryService.RecordBotAction(action?.Name ?? "unknown", "denied");
             return $"The action {toolCall.Name} does not exist or this user may not use it.";
         }
 
         if (!IsJsonObject(toolCall.ArgumentsJson))
         {
+            _telemetryService.RecordBotAction(action.Name, "invalid_arguments");
             return $"The arguments of {action.Name} must be a JSON object matching its schema.";
         }
 
@@ -59,6 +66,7 @@ public class BotActionRunner : IBotActionRunner
             return await ExecuteAsync(action, context, toolCall.ArgumentsJson, cancellationToken);
         }
 
+        _telemetryService.RecordBotAction(action.Name, "awaiting_confirmation");
         _pendingActions[(context.RoomId, context.Sender.UserId)] = new PendingBotAction(action.Name,
             toolCall.ArgumentsJson, _clockService.CurrentUtcDateTime + CONFIRMATION_DELAY);
         Log.Information("Action {Action} waits for {User}'s confirmation in {Room}: {Arguments}", action.Name,
@@ -97,18 +105,26 @@ public class BotActionRunner : IBotActionRunner
                || context.IsSenderWhitelisted;
     }
 
-    private static async Task<string> ExecuteAsync(IBotAction action, IContext context, string argumentsJson,
+    private async Task<string> ExecuteAsync(IBotAction action, IContext context, string argumentsJson,
         CancellationToken cancellationToken)
     {
         Log.Information("Running action {Action} for {User} in {Room}: {Arguments}", action.Name,
             context.Sender.UserId, context.RoomId, argumentsJson);
+        using var activity = _telemetryService.StartActivity("bot_action.execute");
+        activity?.SetTag("action", action.Name);
+        activity?.SetTag("room", context.RoomId);
         using var arguments = JsonDocument.Parse(argumentsJson);
         try
         {
-            return await action.ExecuteAsync(context, arguments.RootElement, cancellationToken);
+            var result = await action.ExecuteAsync(context, arguments.RootElement, cancellationToken);
+            _telemetryService.RecordBotAction(action.Name, "ok");
+            return result;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+            activity?.AddException(exception);
+            _telemetryService.RecordBotAction(action.Name, "failed");
             Log.Error(exception, "Action {Action} failed with arguments {Arguments}", action.Name, argumentsJson);
             return $"The action {action.Name} failed.";
         }

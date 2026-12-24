@@ -30,6 +30,7 @@ public class OutgoingMessageQueue : IOutgoingMessageQueue
         _clockService = clockService;
         _systemService = systemService;
         _telemetryService = telemetryService;
+        _telemetryService.ObserveGauge("messages.outgoing.pending", "Messages waiting to be sent", () => PendingCount);
     }
 
     public int PendingCount
