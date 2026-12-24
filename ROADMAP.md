@@ -1,9 +1,47 @@
 # Roadmap
 
+## Next steps
+
+Picked in Dec 2026, the most useful first in each list.
+
+### Reliability
+
+- **Grafana alert** on `battles.search.available` equal to 0: a search tool that turns itself off stays off until the
+  bot restarts.
+- **Scheduled database backups**: run `scripts/DataMigrationScripts/backup-db.sh` every night, upload the dump to S3,
+  and test a restore.
+- **Missing translations**: Spanish and Italian lack 18 `Polls` keys and 2 `Games` keys, so the bot shows the key names.
+  Add a unit test that compares the keys of the 6 locales.
+- **Language model token metrics**: tokens used per provider, and limits per user for `-ask`.
+- **Ladder rating metric after each battle**: `battles.ladder.elo` only moves when the bot looks its rating up.
+
+### Gladion
+
+- **Clean ladder sample** with the deep search on, reporting the games against high-volume program accounts apart.
+- **v1.2 memory ablation**: the code and its bar are on `feat/gladion-v1.2-memory`; it needs a rented GPU.
+- **Less memory on the server**: load only the model being played, and try the int8 export in games.
+- **Opponent heads in the search**: they predict the opponent's choice but are dropped at export.
+- **Expert iteration**: train the model on the search's own choices.
+- **pkmn.bot arena**: resume `feat/pkmn-bot-arena`, once Lusamine reconnects after a dropped connection.
+
+### Features
+
+- **`analyze_replay(url)`**, then **`rate_team`** and **`build_team`** (see [Bigger ideas](#bigger-ideas)).
+- **Quick wins**: the `type_matchup` and `move_info` actions, and the peak Elo, moving average and multi-user ladder
+  graphs.
+- **Topic step for `-ask`**: it has 29 actions, past the 20 or so where models pick less accurately. Add it, with a
+  small set of test questions and the action each should call, before adding many more.
+- **Weekly room recap**: activity, tournaments, games and Elo gains in one post.
+- **Gladion prediction game**: users bet bucks on its live battles.
+- **TCG battle engine**: the deck builder is on `feat/tcg-port`, to bring up to date with `main` first.
+
+### Cleanup
+
+- Review and remove the old agent worktrees, stashes and stale branches.
+- Update `tools/gladion/docs/results.md`: the deep search is the default now.
+
 ## Planned
 
-- **Gladion-guided search**: a deeper battle search guided by the Gladion model, using its policy to pick which
-  options to explore and its value to score the positions reached, beyond today's one-turn search.
 - **Command hot reload**: reload commands without restarting the bot, if it turns out to be possible.
 - **Chemin glacé**
 - Firebase Config
