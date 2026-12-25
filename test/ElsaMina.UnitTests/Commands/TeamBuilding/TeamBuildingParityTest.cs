@@ -49,7 +49,9 @@ public class TeamBuildingParityTest
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(team.Slots.Select(Describe), Is.EqualTo(expected.Slots.Select(slot => Describe(slot.ToSlot()))));
+            // In any order: blank Pokémon are tied, and the processor's rounding decides which one is filled first
+            Assert.That(team.Slots.Select(Describe),
+                Is.EquivalentTo(expected.Slots.Select(slot => Describe(slot.ToSlot()))));
             Assert.That(team.LogLikelihood, Is.EqualTo(expected.LogLikelihood).Within(0.01));
         }
     }
