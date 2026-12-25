@@ -24,12 +24,18 @@
         <PackageReference Include="Serilog.Sinks.File" />
         <PackageReference Include="Lusamine.GTranslate" />
         <PackageReference Include="ScottPlot" />
+        <PackageReference Include="Microsoft.ML.OnnxRuntime" />
     </ItemGroup>
 
     <ItemGroup>
         <!-- The Razor SDK already adds the JSON files as Content, remove them so this include does not duplicate them -->
         <Content Remove="Data\**" />
         <Content Include="Data\**">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+        <!-- Team builder: the networks and data tools/teambuilder/export_bot.py writes -->
+        <Content Remove="Models\**" />
+        <Content Include="Models\**">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
     </ItemGroup>

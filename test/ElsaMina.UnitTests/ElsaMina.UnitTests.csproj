@@ -42,6 +42,9 @@
 
     <ItemGroup>
       <!-- Battles recorded by tools/gladion/make_fixtures.py for each Gladion version's parity test -->
+      <None Update="Commands\TeamBuilding\Fixtures\*.json">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
       <None Update="Battles\Strategies\Gladion*\Fixtures\*.json.gz">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>

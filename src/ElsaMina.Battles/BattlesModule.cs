@@ -14,6 +14,7 @@ using ElsaMina.Battles.Telemetry;
 using ElsaMina.Battles.Tournaments;
 using ElsaMina.Battles.Tracking;
 using ElsaMina.Core.Services.Rooms.Parameters;
+using ElsaMina.Core.Services.Teams;
 using ElsaMina.Core.Utils;
 
 namespace ElsaMina.Battles;
@@ -44,7 +45,7 @@ public class BattlesModule : Module
         builder.RegisterType<BattleService>().As<IBattleService>().SingleInstance();
         builder.RegisterType<BattleTeamsService>().As<IBattleTeamsService>().SingleInstance();
         builder.RegisterType<BattleTeamSender>().As<IBattleTeamSender>().SingleInstance();
-        builder.RegisterType<TeamValidator>().As<ITeamValidator>().SingleInstance();
+        builder.RegisterType<TeamValidator>().As<ITeamValidator>().As<ITeamLegalityChecker>().SingleInstance();
         builder.RegisterType<ChallengeService>().As<IChallengeService>().SingleInstance();
         builder.RegisterType<LadderingService>().As<ILadderingService>().SingleInstance();
         builder.RegisterType<LadderBotsService>().As<ILadderBotsService>().SingleInstance();

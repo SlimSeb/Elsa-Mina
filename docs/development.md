@@ -11,6 +11,7 @@
 | `ElsaMina.Cloud` | S3 uploads, Google Drive and Google Sheets |
 | `ElsaMina.Logging` | Logging abstraction over Serilog |
 | `tools/gladion` | Python training code for the battle models (see [its README](../tools/gladion/README.md)) |
+| `tools/teambuilder` | Python training code for the models that build gen9ou teams and estimate their win chance (see [its README](../tools/teambuilder/README.md)) |
 | `tools/showdown-assistant` | Firefox extension and local server that show the Gladion strategies' advice in your own battles (see [its README](../tools/showdown-assistant/README.md)) |
 
 Dependencies between projects are checked by a unit test: Core knows no feature or infrastructure project, and

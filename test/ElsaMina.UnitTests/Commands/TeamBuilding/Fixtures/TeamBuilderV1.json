@@ -1,0 +1,1823 @@
+{
+ "month": "2026-11",
+ "cases": [
+  {
+   "partial": [],
+   "slots": [
+    {
+     "species": "Iron Valiant",
+     "item": "choicespecs",
+     "ability": null,
+     "tera": "fairy",
+     "moves": [
+      "moonblast",
+      "shadowball",
+      "thunderbolt",
+      "trick"
+     ]
+    },
+    {
+     "species": "Gholdengo",
+     "item": "rockyhelmet",
+     "ability": null,
+     "tera": "fairy",
+     "moves": [
+      "makeitrain",
+      "nastyplot",
+      "recover",
+      "shadowball"
+     ]
+    },
+    {
+     "species": "Samurott-Hisui",
+     "item": "assaultvest",
+     "ability": null,
+     "tera": "poison",
+     "moves": [
+      "ceaselessedge",
+      "knockoff",
+      "razorshell",
+      "suckerpunch"
+     ]
+    },
+    {
+     "species": "Dragonite",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "normal",
+     "moves": [
+      "dragondance",
+      "earthquake",
+      "extremespeed",
+      "roost"
+     ]
+    },
+    {
+     "species": "Great Tusk",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "headlongrush",
+      "icespinner",
+      "rapidspin",
+      "stealthrock"
+     ]
+    },
+    {
+     "species": "Slowking-Galar",
+     "item": "assaultvest",
+     "ability": null,
+     "tera": "water",
+     "moves": [
+      "flamethrower",
+      "icebeam",
+      "psyshock",
+      "sludgebomb"
+     ]
+    }
+   ],
+   "log_likelihood": -45.68248809160212,
+   "tokens": [
+    190,
+    439,
+    0,
+    651,
+    913,
+    1001,
+    1072,
+    1088,
+    136,
+    508,
+    0,
+    651,
+    896,
+    923,
+    969,
+    1001,
+    318,
+    425,
+    0,
+    660,
+    717,
+    874,
+    968,
+    1048,
+    91,
+    463,
+    0,
+    659,
+    757,
+    771,
+    785,
+    984,
+    151,
+    463,
+    0,
+    663,
+    835,
+    860,
+    967,
+    1033,
+    343,
+    425,
+    0,
+    665,
+    803,
+    855,
+    960,
+    1015
+   ],
+   "spreads": [
+    {
+     "nature": "Timid",
+     "evs": [
+      0,
+      0,
+      0,
+      252,
+      4,
+      252
+     ]
+    },
+    {
+     "nature": "Timid",
+     "evs": [
+      0,
+      0,
+      0,
+      252,
+      4,
+      252
+     ]
+    },
+    {
+     "nature": "Adamant",
+     "evs": [
+      248,
+      84,
+      0,
+      0,
+      124,
+      52
+     ]
+    },
+    {
+     "nature": "Adamant",
+     "evs": [
+      0,
+      252,
+      4,
+      0,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Jolly",
+     "evs": [
+      0,
+      252,
+      4,
+      0,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Modest",
+     "evs": [
+      252,
+      0,
+      8,
+      152,
+      96,
+      0
+     ]
+    }
+   ],
+   "win_probability": 0.5270370244979858
+  },
+  {
+   "partial": [
+    {
+     "species": "Gholdengo",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    }
+   ],
+   "slots": [
+    {
+     "species": "Gholdengo",
+     "item": "airballoon",
+     "ability": null,
+     "tera": "fairy",
+     "moves": [
+      "makeitrain",
+      "nastyplot",
+      "recover",
+      "shadowball"
+     ]
+    },
+    {
+     "species": "Dragonite",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "normal",
+     "moves": [
+      "dragondance",
+      "earthquake",
+      "extremespeed",
+      "roost"
+     ]
+    },
+    {
+     "species": "Samurott-Hisui",
+     "item": "assaultvest",
+     "ability": null,
+     "tera": "poison",
+     "moves": [
+      "ceaselessedge",
+      "knockoff",
+      "razorshell",
+      "suckerpunch"
+     ]
+    },
+    {
+     "species": "Great Tusk",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "headlongrush",
+      "icespinner",
+      "rapidspin",
+      "stealthrock"
+     ]
+    },
+    {
+     "species": "Iron Valiant",
+     "item": "choicespecs",
+     "ability": null,
+     "tera": "fairy",
+     "moves": [
+      "moonblast",
+      "shadowball",
+      "thunderbolt",
+      "trick"
+     ]
+    },
+    {
+     "species": "Slowking-Galar",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "water",
+     "moves": [
+      "chillyreception",
+      "futuresight",
+      "sludgebomb",
+      "thunderwave"
+     ]
+    }
+   ],
+   "log_likelihood": -43.67717693770158,
+   "tokens": [
+    136,
+    424,
+    0,
+    651,
+    896,
+    923,
+    969,
+    1001,
+    91,
+    463,
+    0,
+    659,
+    757,
+    771,
+    785,
+    984,
+    318,
+    425,
+    0,
+    660,
+    717,
+    874,
+    968,
+    1048,
+    151,
+    463,
+    0,
+    663,
+    835,
+    860,
+    967,
+    1033,
+    190,
+    439,
+    0,
+    651,
+    913,
+    1001,
+    1072,
+    1088,
+    343,
+    463,
+    0,
+    665,
+    722,
+    818,
+    1015,
+    1078
+   ],
+   "spreads": [
+    {
+     "nature": "Timid",
+     "evs": [
+      0,
+      0,
+      0,
+      252,
+      4,
+      252
+     ]
+    },
+    {
+     "nature": "Adamant",
+     "evs": [
+      0,
+      252,
+      4,
+      0,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Adamant",
+     "evs": [
+      248,
+      84,
+      0,
+      0,
+      124,
+      52
+     ]
+    },
+    {
+     "nature": "Jolly",
+     "evs": [
+      0,
+      252,
+      4,
+      0,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Timid",
+     "evs": [
+      0,
+      0,
+      0,
+      252,
+      4,
+      252
+     ]
+    },
+    {
+     "nature": "Sassy",
+     "evs": [
+      252,
+      0,
+      4,
+      0,
+      252,
+      0
+     ]
+    }
+   ],
+   "win_probability": 0.5213415026664734
+  },
+  {
+   "partial": [
+    {
+     "species": "Gholdengo",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    },
+    {
+     "species": "Great Tusk",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    }
+   ],
+   "slots": [
+    {
+     "species": "Gholdengo",
+     "item": "rockyhelmet",
+     "ability": null,
+     "tera": "fairy",
+     "moves": [
+      "makeitrain",
+      "nastyplot",
+      "recover",
+      "shadowball"
+     ]
+    },
+    {
+     "species": "Great Tusk",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "headlongrush",
+      "icespinner",
+      "rapidspin",
+      "stealthrock"
+     ]
+    },
+    {
+     "species": "Dragonite",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "normal",
+     "moves": [
+      "dragondance",
+      "earthquake",
+      "extremespeed",
+      "roost"
+     ]
+    },
+    {
+     "species": "Iron Valiant",
+     "item": "choicespecs",
+     "ability": null,
+     "tera": "fairy",
+     "moves": [
+      "moonblast",
+      "shadowball",
+      "thunderbolt",
+      "trick"
+     ]
+    },
+    {
+     "species": "Slowking-Galar",
+     "item": "assaultvest",
+     "ability": null,
+     "tera": "water",
+     "moves": [
+      "flamethrower",
+      "icebeam",
+      "psyshock",
+      "sludgebomb"
+     ]
+    },
+    {
+     "species": "Samurott-Hisui",
+     "item": "assaultvest",
+     "ability": null,
+     "tera": "poison",
+     "moves": [
+      "ceaselessedge",
+      "knockoff",
+      "razorshell",
+      "suckerpunch"
+     ]
+    }
+   ],
+   "log_likelihood": -40.16895636800625,
+   "tokens": [
+    136,
+    508,
+    0,
+    651,
+    896,
+    923,
+    969,
+    1001,
+    151,
+    463,
+    0,
+    663,
+    835,
+    860,
+    967,
+    1033,
+    91,
+    463,
+    0,
+    659,
+    757,
+    771,
+    785,
+    984,
+    190,
+    439,
+    0,
+    651,
+    913,
+    1001,
+    1072,
+    1088,
+    343,
+    425,
+    0,
+    665,
+    803,
+    855,
+    960,
+    1015,
+    318,
+    425,
+    0,
+    660,
+    717,
+    874,
+    968,
+    1048
+   ],
+   "spreads": [
+    {
+     "nature": "Timid",
+     "evs": [
+      0,
+      0,
+      0,
+      252,
+      4,
+      252
+     ]
+    },
+    {
+     "nature": "Jolly",
+     "evs": [
+      0,
+      252,
+      4,
+      0,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Adamant",
+     "evs": [
+      0,
+      252,
+      4,
+      0,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Timid",
+     "evs": [
+      0,
+      0,
+      0,
+      252,
+      4,
+      252
+     ]
+    },
+    {
+     "nature": "Modest",
+     "evs": [
+      252,
+      0,
+      8,
+      152,
+      96,
+      0
+     ]
+    },
+    {
+     "nature": "Adamant",
+     "evs": [
+      248,
+      84,
+      0,
+      0,
+      124,
+      52
+     ]
+    }
+   ],
+   "win_probability": 0.5270370244979858
+  },
+  {
+   "partial": [
+    {
+     "species": "Pelipper",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    },
+    {
+     "species": "Barraskewda",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    }
+   ],
+   "slots": [
+    {
+     "species": "Pelipper",
+     "item": "damprock",
+     "ability": null,
+     "tera": "ground",
+     "moves": [
+      "hurricane",
+      "roost",
+      "uturn",
+      "weatherball"
+     ]
+    },
+    {
+     "species": "Barraskewda",
+     "item": "choiceband",
+     "ability": null,
+     "tera": "water",
+     "moves": [
+      "aquajet",
+      "closecombat",
+      "flipturn",
+      "liquidation"
+     ]
+    },
+    {
+     "species": "Tornadus-Therian",
+     "item": "lifeorb",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "hurricane",
+      "nastyplot",
+      "taunt",
+      "weatherball"
+     ]
+    },
+    {
+     "species": "Iron Treads",
+     "item": "leftovers",
+     "ability": null,
+     "tera": "ghost",
+     "moves": [
+      "earthquake",
+      "knockoff",
+      "rapidspin",
+      "stealthrock"
+     ]
+    },
+    {
+     "species": "Hatterene",
+     "item": "ejectbutton",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "dazzlinggleam",
+      "healingwish",
+      "nuzzle",
+      "psychicnoise"
+     ]
+    },
+    {
+     "species": "Raging Bolt",
+     "item": "choicespecs",
+     "ability": null,
+     "tera": "fairy",
+     "moves": [
+      "dracometeor",
+      "thunder",
+      "thunderclap",
+      "weatherball"
+     ]
+    }
+   ],
+   "log_likelihood": -36.16642920285329,
+   "tokens": [
+    272,
+    445,
+    0,
+    657,
+    848,
+    984,
+    1094,
+    1104,
+    28,
+    437,
+    0,
+    665,
+    678,
+    728,
+    807,
+    885,
+    373,
+    476,
+    0,
+    663,
+    848,
+    923,
+    1065,
+    1104,
+    189,
+    473,
+    0,
+    655,
+    771,
+    874,
+    967,
+    1033,
+    157,
+    449,
+    0,
+    663,
+    740,
+    838,
+    929,
+    956,
+    292,
+    439,
+    0,
+    651,
+    754,
+    1071,
+    1074,
+    1104
+   ],
+   "spreads": [
+    {
+     "nature": "Relaxed",
+     "evs": [
+      248,
+      0,
+      252,
+      0,
+      8,
+      0
+     ]
+    },
+    {
+     "nature": "Adamant",
+     "evs": [
+      0,
+      252,
+      4,
+      0,
+      0,
+      252
+     ]
+    },
+    null,
+    {
+     "nature": "Jolly",
+     "evs": [
+      0,
+      252,
+      0,
+      0,
+      4,
+      252
+     ]
+    },
+    {
+     "nature": "Quiet",
+     "evs": [
+      252,
+      0,
+      4,
+      252,
+      0,
+      0
+     ]
+    },
+    {
+     "nature": "Modest",
+     "evs": [
+      0,
+      0,
+      4,
+      252,
+      0,
+      252
+     ]
+    }
+   ],
+   "win_probability": 0.4950450658798218
+  },
+  {
+   "partial": [
+    {
+     "species": "Ogerpon-Wellspring",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    }
+   ],
+   "slots": [
+    {
+     "species": "Ogerpon-Wellspring",
+     "item": "wellspringmask",
+     "ability": null,
+     "tera": "water",
+     "moves": [
+      "ivycudgel",
+      "playrough",
+      "swordsdance",
+      "trailblaze"
+     ]
+    },
+    {
+     "species": "Raging Bolt",
+     "item": "boosterenergy",
+     "ability": null,
+     "tera": "bug",
+     "moves": [
+      "calmmind",
+      "dragonpulse",
+      "thunderbolt",
+      "thunderclap"
+     ]
+    },
+    {
+     "species": "Zamazenta",
+     "item": "lightclay",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "closecombat",
+      "lightscreen",
+      "reflect",
+      "roar"
+     ]
+    },
+    {
+     "species": "Glimmora",
+     "item": "redcard",
+     "ability": null,
+     "tera": "ghost",
+     "moves": [
+      "earthpower",
+      "mortalspin",
+      "spikes",
+      "stealthrock"
+     ]
+    },
+    {
+     "species": "Cresselia",
+     "item": "leftovers",
+     "ability": null,
+     "tera": "fairy",
+     "moves": [
+      "calmmind",
+      "lunarblessing",
+      "moonblast",
+      "storedpower"
+     ]
+    },
+    {
+     "species": "Kingambit",
+     "item": "leftovers",
+     "ability": null,
+     "tera": "ghost",
+     "moves": [
+      "ironhead",
+      "kowtowcleave",
+      "suckerpunch",
+      "swordsdance"
+     ]
+    }
+   ],
+   "log_likelihood": -35.90929939030368,
+   "tokens": [
+    260,
+    534,
+    0,
+    665,
+    871,
+    942,
+    1058,
+    1085,
+    292,
+    434,
+    0,
+    647,
+    716,
+    760,
+    1072,
+    1074,
+    414,
+    478,
+    0,
+    663,
+    728,
+    884,
+    971,
+    978,
+    139,
+    505,
+    0,
+    655,
+    770,
+    916,
+    1027,
+    1033,
+    73,
+    473,
+    0,
+    651,
+    716,
+    888,
+    913,
+    1042,
+    195,
+    473,
+    0,
+    655,
+    870,
+    875,
+    1048,
+    1058
+   ],
+   "spreads": [
+    {
+     "nature": "Jolly",
+     "evs": [
+      0,
+      252,
+      0,
+      0,
+      4,
+      252
+     ]
+    },
+    {
+     "nature": "Modest",
+     "evs": [
+      0,
+      0,
+      4,
+      252,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Jolly",
+     "evs": [
+      252,
+      0,
+      4,
+      0,
+      0,
+      252
+     ]
+    },
+    null,
+    {
+     "nature": "Modest",
+     "evs": [
+      80,
+      0,
+      0,
+      252,
+      0,
+      176
+     ]
+    },
+    {
+     "nature": "Adamant",
+     "evs": [
+      0,
+      252,
+      4,
+      0,
+      0,
+      252
+     ]
+    }
+   ],
+   "win_probability": 0.5229288339614868
+  },
+  {
+   "partial": [
+    {
+     "species": "Ditto",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    }
+   ],
+   "slots": [
+    {
+     "species": "Ditto",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "ghost",
+     "moves": [
+      "transform"
+     ]
+    },
+    {
+     "species": "Gliscor",
+     "item": "toxicorb",
+     "ability": null,
+     "tera": "dark",
+     "moves": [
+      "knockoff",
+      "protect",
+      "substitute",
+      "toxic"
+     ]
+    },
+    {
+     "species": "Clodsire",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "amnesia",
+      "earthquake",
+      "poisonjab",
+      "recover"
+     ]
+    },
+    {
+     "species": "Dondozo",
+     "item": "leftovers",
+     "ability": null,
+     "tera": "dark",
+     "moves": [
+      "curse",
+      "rest",
+      "sleeptalk",
+      "waterfall"
+     ]
+    },
+    {
+     "species": "Toxapex",
+     "item": "leftovers",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "banefulbunker",
+      "infestation",
+      "poisonjab",
+      "recover"
+     ]
+    },
+    {
+     "species": "Corviknight",
+     "item": "leftovers",
+     "ability": null,
+     "tera": "dragon",
+     "moves": [
+      "bravebird",
+      "defog",
+      "protect",
+      "roost"
+     ]
+    }
+   ],
+   "log_likelihood": -34.7081021686619,
+   "tokens": [
+    85,
+    463,
+    0,
+    655,
+    1086,
+    0,
+    0,
+    0,
+    140,
+    529,
+    0,
+    648,
+    874,
+    952,
+    1047,
+    1083,
+    62,
+    463,
+    0,
+    663,
+    675,
+    771,
+    944,
+    969,
+    87,
+    473,
+    0,
+    648,
+    738,
+    973,
+    1014,
+    1099,
+    376,
+    473,
+    0,
+    663,
+    689,
+    867,
+    944,
+    969,
+    69,
+    473,
+    0,
+    649,
+    705,
+    742,
+    952,
+    984
+   ],
+   "spreads": [
+    null,
+    {
+     "nature": "Careful",
+     "evs": [
+      244,
+      0,
+      36,
+      0,
+      228,
+      0
+     ]
+    },
+    {
+     "nature": "Careful",
+     "evs": [
+      248,
+      0,
+      8,
+      0,
+      252,
+      0
+     ]
+    },
+    {
+     "nature": "Impish",
+     "evs": [
+      252,
+      0,
+      252,
+      0,
+      4,
+      0
+     ]
+    },
+    null,
+    {
+     "nature": "Careful",
+     "evs": [
+      252,
+      0,
+      4,
+      0,
+      252,
+      0
+     ]
+    }
+   ],
+   "win_probability": 0.5625251531600952
+  },
+  {
+   "partial": [
+    {
+     "species": "Venusaur",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    }
+   ],
+   "slots": [
+    {
+     "species": "Venusaur",
+     "item": "lifeorb",
+     "ability": null,
+     "tera": "fire",
+     "moves": [
+      "gigadrain",
+      "growth",
+      "sludgebomb",
+      "weatherball"
+     ]
+    },
+    {
+     "species": "Walking Wake",
+     "item": "choicespecs",
+     "ability": null,
+     "tera": "water",
+     "moves": [
+      "dracometeor",
+      "dragonpulse",
+      "flamethrower",
+      "hydrosteam"
+     ]
+    },
+    {
+     "species": "Great Tusk",
+     "item": "assaultvest",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "closecombat",
+      "headlongrush",
+      "icespinner",
+      "rapidspin"
+     ]
+    },
+    {
+     "species": "Hatterene",
+     "item": "ejectbutton",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "dazzlinggleam",
+      "healingwish",
+      "nuzzle",
+      "psychicnoise"
+     ]
+    },
+    {
+     "species": "Ceruledge",
+     "item": "focussash",
+     "ability": null,
+     "tera": "ghost",
+     "moves": [
+      "bitterblade",
+      "poltergeist",
+      "shadowsneak",
+      "swordsdance"
+     ]
+    },
+    {
+     "species": "Ninetales",
+     "item": "heatrock",
+     "ability": null,
+     "tera": "ghost",
+     "moves": [
+      "encore",
+      "healingwish",
+      "weatherball",
+      "willowisp"
+     ]
+    }
+   ],
+   "log_likelihood": -36.61421563318006,
+   "tokens": [
+    392,
+    476,
+    0,
+    653,
+    820,
+    829,
+    1015,
+    1104,
+    403,
+    439,
+    0,
+    665,
+    754,
+    760,
+    803,
+    851,
+    151,
+    425,
+    0,
+    663,
+    728,
+    835,
+    860,
+    967,
+    157,
+    449,
+    0,
+    663,
+    740,
+    838,
+    929,
+    956,
+    50,
+    459,
+    0,
+    655,
+    695,
+    946,
+    1003,
+    1058,
+    255,
+    462,
+    0,
+    655,
+    776,
+    838,
+    1104,
+    1109
+   ],
+   "spreads": [
+    {
+     "nature": "Timid",
+     "evs": [
+      0,
+      0,
+      4,
+      252,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Timid",
+     "evs": [
+      12,
+      0,
+      0,
+      244,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Jolly",
+     "evs": [
+      0,
+      252,
+      4,
+      0,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Quiet",
+     "evs": [
+      252,
+      0,
+      4,
+      252,
+      0,
+      0
+     ]
+    },
+    {
+     "nature": "Adamant",
+     "evs": [
+      0,
+      252,
+      0,
+      0,
+      4,
+      252
+     ]
+    },
+    {
+     "nature": "Timid",
+     "evs": [
+      252,
+      0,
+      4,
+      0,
+      0,
+      252
+     ]
+    }
+   ],
+   "win_probability": 0.5215710997581482
+  },
+  {
+   "partial": [
+    {
+     "species": "Kingambit",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    },
+    {
+     "species": "Dragapult",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    },
+    {
+     "species": "Zamazenta",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    },
+    {
+     "species": "Gliscor",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    },
+    {
+     "species": "Slowking-Galar",
+     "item": null,
+     "ability": null,
+     "tera": null,
+     "moves": []
+    }
+   ],
+   "slots": [
+    {
+     "species": "Kingambit",
+     "item": "leftovers",
+     "ability": null,
+     "tera": "ghost",
+     "moves": [
+      "ironhead",
+      "kowtowcleave",
+      "suckerpunch",
+      "swordsdance"
+     ]
+    },
+    {
+     "species": "Dragapult",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "fairy",
+     "moves": [
+      "dracometeor",
+      "hex",
+      "uturn",
+      "willowisp"
+     ]
+    },
+    {
+     "species": "Zamazenta",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "closecombat",
+      "crunch",
+      "heavyslam",
+      "stoneedge"
+     ]
+    },
+    {
+     "species": "Gliscor",
+     "item": "toxicorb",
+     "ability": null,
+     "tera": "water",
+     "moves": [
+      "earthquake",
+      "protect",
+      "stealthrock",
+      "toxic"
+     ]
+    },
+    {
+     "species": "Slowking-Galar",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "water",
+     "moves": [
+      "chillyreception",
+      "futuresight",
+      "sludgebomb",
+      "thunderwave"
+     ]
+    },
+    {
+     "species": "Ogerpon-Wellspring",
+     "item": "wellspringmask",
+     "ability": null,
+     "tera": "water",
+     "moves": [
+      "hornleech",
+      "ivycudgel",
+      "playrough",
+      "swordsdance"
+     ]
+    }
+   ],
+   "log_likelihood": -32.87451152460919,
+   "tokens": [
+    195,
+    473,
+    0,
+    655,
+    870,
+    875,
+    1048,
+    1058,
+    90,
+    463,
+    0,
+    651,
+    754,
+    842,
+    1094,
+    1109,
+    414,
+    463,
+    0,
+    663,
+    728,
+    737,
+    841,
+    1041,
+    140,
+    529,
+    0,
+    665,
+    771,
+    952,
+    1033,
+    1083,
+    343,
+    463,
+    0,
+    665,
+    722,
+    818,
+    1015,
+    1078,
+    260,
+    534,
+    0,
+    665,
+    846,
+    871,
+    942,
+    1058
+   ],
+   "spreads": [
+    {
+     "nature": "Adamant",
+     "evs": [
+      0,
+      252,
+      4,
+      0,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Naive",
+     "evs": [
+      0,
+      4,
+      0,
+      252,
+      0,
+      252
+     ]
+    },
+    {
+     "nature": "Jolly",
+     "evs": [
+      0,
+      252,
+      0,
+      0,
+      4,
+      252
+     ]
+    },
+    {
+     "nature": "Careful",
+     "evs": [
+      244,
+      0,
+      36,
+      0,
+      228,
+      0
+     ]
+    },
+    {
+     "nature": "Sassy",
+     "evs": [
+      252,
+      0,
+      4,
+      0,
+      252,
+      0
+     ]
+    },
+    {
+     "nature": "Jolly",
+     "evs": [
+      0,
+      252,
+      0,
+      0,
+      4,
+      252
+     ]
+    }
+   ],
+   "win_probability": 0.4616714417934418
+  },
+  {
+   "partial": [
+    {
+     "species": "Gholdengo",
+     "item": "choicescarf",
+     "ability": "goodasgold",
+     "tera": "steel",
+     "moves": [
+      "trick"
+     ]
+    }
+   ],
+   "slots": [
+    {
+     "species": "Gholdengo",
+     "item": "choicescarf",
+     "ability": "goodasgold",
+     "tera": "steel",
+     "moves": [
+      "focusblast",
+      "makeitrain",
+      "shadowball",
+      "trick"
+     ]
+    },
+    {
+     "species": "Zamazenta",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "steel",
+     "moves": [
+      "closecombat",
+      "crunch",
+      "heavyslam",
+      "icefang"
+     ]
+    },
+    {
+     "species": "Clefable",
+     "item": "leftovers",
+     "ability": null,
+     "tera": "water",
+     "moves": [
+      "calmmind",
+      "knockoff",
+      "moonblast",
+      "moonlight"
+     ]
+    },
+    {
+     "species": "Dragonite",
+     "item": "heavydutyboots",
+     "ability": null,
+     "tera": "normal",
+     "moves": [
+      "dragontail",
+      "earthquake",
+      "extremespeed",
+      "roost"
+     ]
+    },
+    {
+     "species": "Ting-Lu",
+     "item": "leftovers",
+     "ability": null,
+     "tera": "ghost",
+     "moves": [
+      "earthquake",
+      "ruination",
+      "stealthrock",
+      "whirlwind"
+     ]
+    },
+    {
+     "species": "Gliscor",
+     "item": "toxicorb",
+     "ability": null,
+     "tera": "normal",
+     "moves": [
+      "facade",
+      "knockoff",
+      "protect",
+      "swordsdance"
+     ]
+    }
+   ],
+   "log_likelihood": -35.96010630010105,
+   "tokens": [
+    136,
+    438,
+    0,
+    663,
+    811,
+    896,
+    1001,
+    1088,
+    414,
+    463,
+    0,
+    663,
+    728,
+    737,
+    841,
+    856,
+    61,
+    473,
+    0,
+    665,
+    716,
+    874,
+    913,
+    914,
+    91,
+    463,
+    0,
+    659,
+    762,
+    771,
+    785,
+    984,
+    368,
+    473,
+    0,
+    655,
+    771,
+    985,
+    1033,
+    1106,
+    140,
+    529,
+    0,
+    659,
+    786,
+    874,
+    952,
+    1058
+   ],
+   "spreads": [
+    {
+     "nature": "Timid",
+     "evs": [
+      0,
+      0,
+      0,
+      252,
+      4,
+      252
+     ]
+    },
+    {
+     "nature": "Jolly",
+     "evs": [
+      0,
+      252,
+      0,
+      0,
+      4,
+      252
+     ]
+    },
+    null,
+    {
+     "nature": "Adamant",
+     "evs": [
+      252,
+      240,
+      0,
+      0,
+      0,
+      16
+     ]
+    },
+    null,
+    {
+     "nature": "Careful",
+     "evs": [
+      244,
+      0,
+      36,
+      0,
+      228,
+      0
+     ]
+    }
+   ],
+   "win_probability": 0.4922600984573364
+  }
+ ]
+}

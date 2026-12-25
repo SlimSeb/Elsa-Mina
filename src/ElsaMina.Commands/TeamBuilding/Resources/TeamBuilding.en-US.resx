@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<root>
+    <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+        <xsd:element name="root" msdata:IsDataSet="true">
+
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>1.3</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral,
+            PublicKeyToken=b77a5c561934e089
+        </value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral,
+            PublicKeyToken=b77a5c561934e089
+        </value>
+    </resheader>
+
+    <data name="teambuilding_build_help" xml:space="preserve">
+        <value>Builds a Gen 9 OU team around a core: -buildteam gholdengo, great tusk. A link to an unfinished team works too.</value>
+    </data>
+    <data name="teambuilding_win_chance_help" xml:space="preserve">
+        <value>Estimates how a Gen 9 OU team does: -winchance [link or six Pokémon]. Against another team: -winchance [team] vs [team].</value>
+    </data>
+    <data name="teambuilding_estimate" xml:space="preserve">
+        <value>Win chance against teams people play, at equal ratings: {0} (better than {1} of them). Teams alone decide little.</value>
+    </data>
+    <data name="teambuilding_head_to_head" xml:space="preserve">
+        <value>The first team's win chance, at equal ratings: {0}. Teams alone decide little.</value>
+    </data>
+    <data name="teambuilding_not_validated" xml:space="preserve">
+        <value>The server did not confirm that this team is legal: check it before playing.</value>
+    </data>
+    <data name="teambuilding_no_legal_team" xml:space="preserve">
+        <value>No legal team found around this core, try again.</value>
+    </data>
+    <data name="teambuilding_too_many_pokemon" xml:space="preserve">
+        <value>A team has six Pokémon at most.</value>
+    </data>
+    <data name="teambuilding_incomplete_team" xml:space="preserve">
+        <value>Give a full team of six Pokémon.</value>
+    </data>
+    <data name="teambuilding_unreadable_link" xml:space="preserve">
+        <value>This team link could not be read.</value>
+    </data>
+    <data name="teambuilding_unknown_pokemon" xml:space="preserve">
+        <value>Unknown Pokémon: {0}.</value>
+    </data>
+    <data name="teambuilding_banned_pokemon" xml:space="preserve">
+        <value>{0} is not allowed in {1}.</value>
+    </data>
+    <data name="teambuilding_illegal_set" xml:space="preserve">
+        <value>{0} cannot have {1}.</value>
+    </data>
+    <data name="teambuilding_same_pokemon_twice" xml:space="preserve">
+        <value>The same Pokémon is there twice.</value>
+    </data>
+</root>

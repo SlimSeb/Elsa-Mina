@@ -1,0 +1,6 @@
+# Downloads, extracted teams and the Showdown path: only the code is versioned.
+data/
+__pycache__/
+.pytest_cache/
+runs/
+export/

@@ -69,6 +69,7 @@ public partial class CommandModule : Module
         builder.RegisterModule<ShowdownModule>();
         builder.RegisterModule<AlertsModule>();
         builder.RegisterModule<TeamsModule>();
+        builder.RegisterModule<TeamBuildingModule>();
         builder.RegisterModule<TournamentsModule>();
         builder.RegisterModule<UsersModule>();
     }
