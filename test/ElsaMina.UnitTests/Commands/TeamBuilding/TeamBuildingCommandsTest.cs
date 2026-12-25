@@ -1,6 +1,7 @@
 using System.Globalization;
 using ElsaMina.Commands.TeamBuilding;
 using ElsaMina.Core.Contexts;
+using ElsaMina.Core.Services.Rooms;
 using ElsaMina.Core.Services.Teams;
 using ElsaMina.Core.Services.Templates;
 using NSubstitute;
@@ -36,6 +37,16 @@ public class TeamBuildingCommandsTest
         _winChanceCommand = new WinChanceCommand(_teamReader, _winPredictor);
     }
 
+    [Test]
+    public void Test_RequiredRank_ShouldBeRegular()
+    {
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(_buildTeamCommand.RequiredRank, Is.EqualTo(Rank.Regular));
+            Assert.That(_winChanceCommand.RequiredRank, Is.EqualTo(Rank.Regular));
+        }
+    }
+
     [TestCase(true, 0)]
     [TestCase(false, 1)]
     public async Task Test_BuildTeam_ShouldShowTheTeamAndItsChance(bool isValidated, int warnings)
@@ -48,9 +59,9 @@ public class TeamBuildingCommandsTest
         await _buildTeamCommand.RunAsync(_context);
 
         // Assert
-        _context.ReceivedWithAnyArgs(1).ReplyHtml(default);
-        _context.Received(1).ReplyLocalizedMessage("teambuilding_estimate", Arg.Any<object[]>());
-        _context.Received(warnings).ReplyLocalizedMessage("teambuilding_not_validated", Arg.Any<object[]>());
+        _context.Received(1).ReplyHtml("<b>team</b>", rankAware: true);
+        _context.Received(1).ReplyRankAwareLocalizedMessage("teambuilding_estimate", Arg.Any<object[]>());
+        _context.Received(warnings).ReplyRankAwareLocalizedMessage("teambuilding_not_validated", Arg.Any<object[]>());
     }
 
     [Test]
@@ -64,7 +75,7 @@ public class TeamBuildingCommandsTest
         await _buildTeamCommand.RunAsync(_context);
 
         // Assert
-        _context.Received(1).ReplyLocalizedMessage("teambuilding_banned_pokemon", "roaringmoon", "gen9ou");
+        _context.Received(1).ReplyRankAwareLocalizedMessage("teambuilding_banned_pokemon", "roaringmoon", "gen9ou");
         _context.DidNotReceiveWithAnyArgs().ReplyHtml(default);
     }
 
@@ -85,6 +96,20 @@ public class TeamBuildingCommandsTest
     }
 
     [Test]
+    public async Task Test_WinChance_ShouldReplyWithRankAwareHelp_WhenThereIsNoTeam()
+    {
+        // Arrange
+        _context.Target.Returns(string.Empty);
+        _context.GetString("teambuilding_win_chance_help").Returns("help");
+
+        // Act
+        await _winChanceCommand.RunAsync(_context);
+
+        // Assert
+        _context.Received(1).Reply("help", rankAware: true);
+    }
+
+    [Test]
     public async Task Test_WinChance_ShouldAskForSixPokemon_WhenTheTeamIsIncomplete()
     {
         // Arrange
@@ -95,7 +120,7 @@ public class TeamBuildingCommandsTest
         await _winChanceCommand.RunAsync(_context);
 
         // Assert
-        _context.Received(1).ReplyLocalizedMessage("teambuilding_incomplete_team", Arg.Any<object[]>());
+        _context.Received(1).ReplyRankAwareLocalizedMessage("teambuilding_incomplete_team", Arg.Any<object[]>());
         _winPredictor.DidNotReceiveWithAnyArgs().Estimate(default);
     }
 }

@@ -25,7 +25,7 @@ public class BuildTeamCommand : Command
         _templatesManager = templatesManager;
     }
 
-    public override Rank RequiredRank => Rank.Voiced;
+    public override Rank RequiredRank => Rank.Regular;
     public override bool IsAllowedInPrivateMessage => true;
     public override string HelpMessageKey => "teambuilding_build_help";
 
@@ -39,7 +39,7 @@ public class BuildTeamCommand : Command
         }
         catch (TeamBuilderException exception)
         {
-            context.ReplyLocalizedMessage(exception.MessageKey, exception.Arguments);
+            context.ReplyRankAwareLocalizedMessage(exception.MessageKey, exception.Arguments);
             return;
         }
 
@@ -49,12 +49,13 @@ public class BuildTeamCommand : Command
             Sender = context.Sender.Name,
             Team = team.Sets
         });
-        context.ReplyHtml(template.RemoveNewlines());
-        context.ReplyLocalizedMessage("teambuilding_estimate", team.Estimate.WinChance.ToString("P1", context.Culture),
+        context.ReplyHtml(template.RemoveNewlines(), rankAware: true);
+        context.ReplyRankAwareLocalizedMessage("teambuilding_estimate",
+            team.Estimate.WinChance.ToString("P1", context.Culture),
             team.Estimate.BetterThan.ToString("P0", context.Culture));
         if (!team.IsValidated)
         {
-            context.ReplyLocalizedMessage("teambuilding_not_validated");
+            context.ReplyRankAwareLocalizedMessage("teambuilding_not_validated");
         }
     }
 }
