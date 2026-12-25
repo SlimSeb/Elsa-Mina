@@ -31,6 +31,7 @@
             }
         </summary>
 
+        @* Paragraphs, so that selecting and copying the sets keeps a blank line between them *@
         <table role="presentation" style="border-collapse:collapse;margin-top:4px;">
             @for (var i = 0; i < teamMembersCount; i += 2)
             {
@@ -41,21 +42,22 @@
                     {
                         set1.Name = null;
                         <td style="padding:4px 16px 4px 4px;vertical-align:top;border-top:1px solid #2e2e4e;">
-                            <span style="white-space:pre-line;color:#e0e0e0;">@ShowdownTeamsUtils.GetSetExport(set1).Trim()</span>
+                            <p style="white-space:pre-line;color:#e0e0e0;margin:0;">@ShowdownTeamsUtils.GetSetExport(set1).Trim()</p>
                         </td>
                     }
                     @if (set2 != null)
                     {
                         set2.Name = null;
                         <td style="padding:4px 4px 4px 4px;vertical-align:top;border-top:1px solid #2e2e4e;">
-                            <span style="white-space:pre-line;color:#e0e0e0;">@ShowdownTeamsUtils.GetSetExport(set2).Trim()</span>
+                            <p style="white-space:pre-line;color:#e0e0e0;margin:0;">@ShowdownTeamsUtils.GetSetExport(set2).Trim()</p>
                         </td>
                     }
                 </tr>
             }
         </table>
 
-        <button name="copyText" value="@ShowdownTeamsUtils.GetTeamExport(Model.Team)" class="button" style="margin-top:6px;">
+        @* Showdown copies the value through a one-line input, which drops newlines: use the packed format, it imports it too *@
+        <button name="copyText" value="@ShowdownTeamsUtils.PackTeam(Model.Team)" class="button" style="margin-top:6px;">
             @GetString("team_preview_copy")
         </button>
     </details>

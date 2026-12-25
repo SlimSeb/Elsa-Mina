@@ -310,6 +310,39 @@ public class ShowdownTeamsUtilsTest
     }
 
     [Test]
+    public void Test_GetSetExport_ShouldKeepTeraType_WhenExportIsReadBack()
+    {
+        // Arrange
+        var pokemonSet = new PokemonSet
+        {
+            Species = "Great Tusk",
+            Ability = "Protosynthesis",
+            TeraType = "Water",
+            Moves = new List<string> { "Rapid Spin" }
+        };
+
+        // Act
+        var result = ShowdownTeamsUtils.GetSetExport(pokemonSet);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Does.Contain("Ability: Protosynthesis \nTera Type: Water \n- Rapid Spin"));
+            Assert.That(ShowdownTeamsUtils.DeserializeTeamExport(result).Single().TeraType, Is.EqualTo("Water"));
+        }
+    }
+
+    [Test]
+    public void Test_GetSetExport_ShouldNotShowTeraType_WhenSetHasNone()
+    {
+        // Act
+        var result = ShowdownTeamsUtils.GetSetExport(new PokemonSet { Species = "Pikachu" });
+
+        // Assert
+        Assert.That(result, Does.Not.Contain("Tera Type"));
+    }
+
+    [Test]
     public void Test_UnpackTeam_ShouldReturnEmptyTeam_WhenBufferIsNullOrEmpty()
     {
         using (Assert.EnterMultipleScope())

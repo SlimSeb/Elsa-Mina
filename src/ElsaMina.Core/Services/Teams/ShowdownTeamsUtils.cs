@@ -435,6 +435,11 @@ public static partial class ShowdownTeamsUtils
         {
             builder.Append("Gigantamax: Yes ").Append(NEW_LINE_CHARACTER);
         }
+
+        if (!string.IsNullOrEmpty(set.TeraType))
+        {
+            builder.Append($"Tera Type: {set.TeraType} ").Append(NEW_LINE_CHARACTER);
+        }
     }
 
     private static void AppendExportedEffortValues(StringBuilder builder, PokemonSet set)
