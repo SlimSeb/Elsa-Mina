@@ -29,6 +29,7 @@ $P -m pytest tests
 | `predictors.py`, `evaluate.py` | every predictor on the same hidden fields |
 | `generate.py`, `report.py` | teams from the model, and what they look like next to real ones |
 | `export_onnx.py` | the network and its spec for ONNX Runtime |
+| `docs/make_diagram.py` | the diagram below, to run again when the bot's networks change |
 
 ## Baseline
 
@@ -41,6 +42,11 @@ validates every team, and the refused ones are drawn again.
 Usage is last month's and bans are today's: a Pokemon banned since is dropped, one just unbanned is missing.
 
 ## Model
+
+Both networks are small transformer encoders (BERT's kind, not GPT's). The first is a masked model that fills in teams, the
+second a classifier that compares two of them:
+
+![The team builder's two networks](docs/teambuilder-architecture.svg)
 
 A team is 48 tokens: 6 Pokemon x (species, item, ability, Tera, 4 moves). A field is a value, UNKNOWN (never
 revealed, never asked) or MASK (to fill in). The month and a rating bucket condition the whole team. The

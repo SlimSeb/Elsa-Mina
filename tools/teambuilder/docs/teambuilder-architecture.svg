@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="862" viewBox="0 0 1120 862">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><linearGradient id="value" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ff8182"/><stop offset="0.5" stop-color="#d1d9e0"/><stop offset="1" stop-color="#4ac26b"/></linearGradient></defs>
+<rect width="1120" height="862" rx="14" fill="#ffffff"/>
+<text x="30" y="48" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#1f2328" text-anchor="start">The team builder's two networks</text>
+<text x="30" y="74" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">Small transformer encoders for gen9ou teams, run by the bot with ONNX Runtime on the CPU</text>
+<text x="30" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start">Team completion, for -buildteam</text>
+<text x="1090" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">teambuilder.onnx · 2.96M parameters</text>
+<rect x="30" y="128" width="250" height="262" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="46" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">A partial team</text>
+<text x="58.25" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#59636e" text-anchor="middle">Sp</text>
+<rect x="46.0" y="186" width="24.5" height="17" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="46.0" y="206" width="24.5" height="17" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="46.0" y="226" width="24.5" height="17" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="46.0" y="246" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="46.0" y="266" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="46.0" y="286" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="85.75" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#59636e" text-anchor="middle">It</text>
+<rect x="73.5" y="186" width="24.5" height="17" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="73.5" y="206" width="24.5" height="17" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="73.5" y="226" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="73.5" y="246" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="73.5" y="266" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="73.5" y="286" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="113.25" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#59636e" text-anchor="middle">Ab</text>
+<rect x="101.0" y="186" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="101.0" y="206" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="101.0" y="226" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="101.0" y="246" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="101.0" y="266" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="101.0" y="286" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="140.75" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#59636e" text-anchor="middle">Te</text>
+<rect x="128.5" y="186" width="24.5" height="17" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="128.5" y="206" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="128.5" y="226" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="128.5" y="246" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="128.5" y="266" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="128.5" y="286" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="168.25" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#59636e" text-anchor="middle">M</text>
+<rect x="156.0" y="186" width="24.5" height="17" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="156.0" y="206" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="156.0" y="226" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="156.0" y="246" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="156.0" y="266" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="156.0" y="286" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="195.75" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#59636e" text-anchor="middle">M</text>
+<rect x="183.5" y="186" width="24.5" height="17" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="183.5" y="206" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="183.5" y="226" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="183.5" y="246" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="183.5" y="266" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="183.5" y="286" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="223.25" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#59636e" text-anchor="middle">M</text>
+<rect x="211.0" y="186" width="24.5" height="17" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="211.0" y="206" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="211.0" y="226" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="211.0" y="246" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="211.0" y="266" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="211.0" y="286" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<text x="250.75" y="180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#59636e" text-anchor="middle">M</text>
+<rect x="238.5" y="186" width="24.5" height="17" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="238.5" y="206" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="238.5" y="226" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="238.5" y="246" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="238.5" y="266" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="238.5" y="286" width="24.5" height="17" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
+<rect x="46" y="315" width="12" height="12" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.2"/>
+<text x="64" y="325" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">known</text>
+<rect x="116" y="315" width="12" height="12" rx="3" fill="#fff8c5" stroke="#d4a72c" stroke-width="1.2"/>
+<text x="134" y="325" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">MASK, to fill in</text>
+<text x="46" y="351" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">48 tokens: 6 Pokémon × species, item,</text>
+<text x="46" y="367" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">ability, Tera type and 4 moves</text>
+<rect x="330" y="128" width="200" height="262" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="346" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Embedding</text>
+<text x="346" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Each token becomes a</text>
+<text x="346" y="200" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">vector of 192 numbers,</text>
+<text x="346" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">the sum of its:</text>
+<text x="346" y="246" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">value (1,120 in all)</text>
+<text x="346" y="266" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">field</text>
+<text x="346" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">Pokémon's species</text>
+<text x="346" y="306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">month and rating</text>
+<text x="346" y="344" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">No positions: the order of</text>
+<text x="346" y="360" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Pokémon and moves</text>
+<text x="346" y="376" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">does not matter</text>
+<rect x="580" y="128" width="210" height="262" rx="8" fill="#fbefff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="596" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Transformer encoder</text>
+<text x="596" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Every token reads all the</text>
+<text x="596" y="200" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">others, both ways</text>
+<rect x="596" y="218" width="178" height="15" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="685.0" y="229" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#1f2328" text-anchor="middle">layer 1</text>
+<rect x="596" y="238" width="178" height="15" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="685.0" y="249" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#1f2328" text-anchor="middle">layer 2</text>
+<rect x="596" y="258" width="178" height="15" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="685.0" y="269" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#1f2328" text-anchor="middle">layer 3</text>
+<rect x="596" y="278" width="178" height="15" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="685.0" y="289" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#1f2328" text-anchor="middle">layer 4</text>
+<rect x="596" y="298" width="178" height="15" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="685.0" y="309" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#1f2328" text-anchor="middle">layer 5</text>
+<rect x="596" y="318" width="178" height="15" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="685.0" y="329" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#1f2328" text-anchor="middle">layer 6</text>
+<text x="596" y="357" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">6 heads, with a learned bias</text>
+<text x="596" y="373" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">within each Pokémon</text>
+<rect x="840" y="128" width="250" height="262" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="856" y="154" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Fill in one field</text>
+<text x="856" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">A score for each possible value,</text>
+<text x="856" y="200" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">then outside the network:</text>
+<text x="856" y="232" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">1. correct sets with usage stats</text>
+<text x="856" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">2. rule out what is not legal</text>
+<text x="856" y="276" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">3. take the surest field</text>
+<text x="856" y="298" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">4. draw its value</text>
+<text x="856" y="341" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Once full: ability, EVs and nature</text>
+<text x="856" y="357" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">from Smogon's data, then Showdown</text>
+<text x="856" y="373" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">validates the team</text>
+<polyline points="280,258 328,258" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="530,258 578,258" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="790,258 838,258" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="965,390 965,416 155,416 155,392" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="560" y="434" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">the drawn value becomes known: again, until only the abilities are masked</text>
+<text x="30" y="476" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start">Win prediction, for -winchance</text>
+<text x="1090" y="476" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">teambuilder_win_encoder.onnx + teambuilder_win_compare.onnx · 1.04M parameters</text>
+<rect x="30" y="490" width="250" height="262" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="46" y="516" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Two teams</text>
+<text x="46" y="544" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Team A</text>
+<rect x="46.0" y="554" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="46.0" y="573" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="46.0" y="592" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="46.0" y="611" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="46.0" y="630" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="46.0" y="649" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="58.6" y="554" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="58.6" y="573" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="58.6" y="592" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="58.6" y="611" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="58.6" y="630" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="58.6" y="649" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="71.2" y="554" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="71.2" y="573" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="71.2" y="592" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="71.2" y="611" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="71.2" y="630" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="71.2" y="649" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="83.8" y="554" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="83.8" y="573" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="83.8" y="592" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="83.8" y="611" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="83.8" y="630" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="83.8" y="649" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="96.4" y="554" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="96.4" y="573" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="96.4" y="592" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="96.4" y="611" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="96.4" y="630" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="96.4" y="649" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="109.0" y="554" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="109.0" y="573" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="109.0" y="592" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="109.0" y="611" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="109.0" y="630" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="109.0" y="649" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="121.6" y="554" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="121.6" y="573" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="121.6" y="592" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="121.6" y="611" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="121.6" y="630" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="121.6" y="649" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="134.2" y="554" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="134.2" y="573" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="134.2" y="592" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="134.2" y="611" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="134.2" y="630" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<rect x="134.2" y="649" width="9.6" height="16" rx="3" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+<text x="164" y="544" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Team B</text>
+<rect x="164.0" y="554" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="164.0" y="573" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="164.0" y="592" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="164.0" y="611" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="164.0" y="630" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="164.0" y="649" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="176.6" y="554" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="176.6" y="573" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="176.6" y="592" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="176.6" y="611" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="176.6" y="630" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="176.6" y="649" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="189.2" y="554" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="189.2" y="573" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="189.2" y="592" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="189.2" y="611" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="189.2" y="630" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="189.2" y="649" width="9.6" height="16" rx="3" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1"/>
+<rect x="201.8" y="554" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="201.8" y="573" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="201.8" y="592" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="201.8" y="611" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="201.8" y="630" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="201.8" y="649" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="214.4" y="554" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="214.4" y="573" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="214.4" y="592" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="214.4" y="611" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="214.4" y="630" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="214.4" y="649" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="227.0" y="554" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="227.0" y="573" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="227.0" y="592" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="227.0" y="611" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="227.0" y="630" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="227.0" y="649" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="239.6" y="554" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="239.6" y="573" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="239.6" y="592" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="239.6" y="611" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="239.6" y="630" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="239.6" y="649" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="252.2" y="554" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="252.2" y="573" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="252.2" y="592" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="252.2" y="611" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="252.2" y="630" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<rect x="252.2" y="649" width="9.6" height="16" rx="3" fill="#ffebe9" stroke="#ff8182" stroke-width="1"/>
+<text x="46" y="691" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">The same 48 tokens each. Grey:</text>
+<text x="46" y="707" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">abilities, which the bot hides</text>
+<text x="46" y="723" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">because battles misreport them</text>
+<rect x="330" y="490" width="200" height="262" rx="8" fill="#fbefff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="346" y="516" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Shared encoder</text>
+<text x="346" y="544" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">The same design, smaller:</text>
+<text x="346" y="562" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">vectors of 128, 4 heads</text>
+<rect x="346" y="580" width="168" height="15" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="430.0" y="591" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#1f2328" text-anchor="middle">layer 1</text>
+<rect x="346" y="600" width="168" height="15" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="430.0" y="611" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#1f2328" text-anchor="middle">layer 2</text>
+<rect x="346" y="620" width="168" height="15" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="430.0" y="631" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#1f2328" text-anchor="middle">layer 3</text>
+<rect x="346" y="640" width="168" height="15" rx="4" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="430.0" y="651" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#1f2328" text-anchor="middle">layer 4</text>
+<text x="346" y="681" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Run on each team, then</text>
+<text x="346" y="697" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">averaged per Pokémon:</text>
+<text x="346" y="713" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">6 vectors per team</text>
+<rect x="580" y="490" width="210" height="262" rx="8" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.2"/>
+<text x="596" y="516" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Comparison</text>
+<text x="596" y="544" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Each Pokémon looks at the</text>
+<text x="596" y="562" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">opposing six (attention),</text>
+<text x="596" y="580" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">then a small MLP scores it</text>
+<text x="596" y="612" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">f(A, B): average of A's six</text>
+<text x="596" y="632" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">f(B, A): average of B's six</text>
+<rect x="596" y="650" width="178" height="30" rx="6" fill="#ffffff" stroke="#c297ff" stroke-width="1.2"/>
+<text x="685" y="670" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">f(A, B) − f(B, A)</text>
+<text x="596" y="703" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">So swapping the teams</text>
+<text x="596" y="719" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">swaps the odds exactly</text>
+<rect x="840" y="490" width="250" height="262" rx="8" fill="#dafbe1" stroke="#4ac26b" stroke-width="1.2"/>
+<text x="856" y="516" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.0" font-weight="700" fill="#1f2328" text-anchor="start">Chance that A wins</text>
+<text x="856" y="544" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">A sigmoid turns the difference</text>
+<text x="856" y="562" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">into a probability</text>
+<text x="856" y="594" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">For one team alone, the bot</text>
+<text x="856" y="612" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">averages its chances against</text>
+<text x="856" y="630" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">200 real teams</text>
+<text x="856" y="668" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Right 52.2% of the time on the</text>
+<text x="856" y="684" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">test battles, barely better than a</text>
+<text x="856" y="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">coin flip: shown, never used to</text>
+<text x="856" y="716" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">choose a team</text>
+<polyline points="280,620 328,620" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="530,620 578,620" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="790,620 838,620" fill="none" stroke="#8c959f" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="30" y="776" width="1060" height="62" rx="8" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.2"/>
+<text x="46" y="800" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Training. Completion: fields of real teams are hidden and the network finds them again, like a masked language model.</text>
+<text x="46" y="822" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">Win prediction: starts from the encoder of a small completion model, then learns from who won real battles.</text>
+</svg>
