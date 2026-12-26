@@ -35,6 +35,11 @@ public abstract class SubstitutableCardGame<TPlayer> : SeatedCardGame<TPlayer>, 
     /// </summary>
     protected abstract void MarkFinished();
 
+    /// <summary>
+    /// Whether the seat is still worth taking over. Games that eliminate players turn it off for them.
+    /// </summary>
+    protected virtual bool CanBeSubstituted(TPlayer player) => true;
+
     #region Substitutions
 
     public Task<(bool Success, string MessageKey, object[] Args)> RequestSubAsync(IUser user) =>
@@ -46,7 +51,7 @@ public abstract class SubstitutableCardGame<TPlayer> : SeatedCardGame<TPlayer>, 
             }
 
             var player = FindSeat(user.UserId);
-            if (player is null)
+            if (player is null || !CanBeSubstituted(player))
             {
                 return (false, Key("sub_not_a_player"), []);
             }
@@ -72,7 +77,7 @@ public abstract class SubstitutableCardGame<TPlayer> : SeatedCardGame<TPlayer>, 
             }
 
             var player = FindSeat(targetPlayerId.ToLowerAlphaNum());
-            if (player is null)
+            if (player is null || !CanBeSubstituted(player))
             {
                 return (false, Key("sub_force_not_a_player"), []);
             }
@@ -209,7 +214,7 @@ public abstract class SubstitutableCardGame<TPlayer> : SeatedCardGame<TPlayer>, 
     /// panel so it only re-renders when a new event has actually been logged. When <paramref name="forceResend"/>
     /// is set (a fresh deal), it is re-posted at the bottom of the chat instead of updated in place.
     /// </summary>
-    private async Task RenderPublicLogAsync(bool forceResend = false)
+    protected async Task RenderPublicLogAsync(bool forceResend = false)
     {
         // The final result panel embeds the whole log itself, so drop the live panel once the game ends.
         if (IsFinished)

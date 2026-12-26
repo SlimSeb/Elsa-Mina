@@ -1,0 +1,47 @@
+@inherits ElsaMina.Core.Services.Templates.LocalizableTemplatePage<ElsaMina.Commands.Games.LiarsPoker.LiarsPokerViewModel>
+@using ElsaMina.Commands.Games.LiarsPoker
+
+@{
+    var game = Model.Game;
+    var standings = game.Standings;
+}
+
+<div style="background:#1d2b35;color:#ece7f2;border:1px solid #3f5668;border-radius:6px;padding:10px">
+    <h3 style="margin:0 0 8px 0;text-align:center">🎲 @GetString("liarspoker_result_title")</h3>
+
+    <p style="text-align:center;margin:4px 0;font-size:1.1em">
+        @GetString("liarspoker_result_winner", standings[0].Name)
+    </p>
+
+    <LiarsPokerRound Model="@Model" />
+
+    <table style="margin:8px auto 0 auto;border-collapse:collapse">
+        <tr style="border-bottom:1px solid #3f5668">
+            <th scope="col" style="padding:2px 12px">#</th>
+            <th scope="col" style="padding:2px 12px;text-align:left">@GetString("liarspoker_players_label")</th>
+            <th scope="col" style="padding:2px 12px">@GetString("liarspoker_points_label")</th>
+        </tr>
+        @for (var i = 0; i < standings.Count; i++)
+        {
+            var player = standings[i];
+            <tr>
+                <td style="padding:2px 12px;text-align:center">@(i + 1)</td>
+                <td style="padding:2px 12px;color:@GetUserColor(player.Name)">@player.Name</td>
+                <td style="padding:2px 12px;text-align:center">@player.Points/@game.MaxPoints</td>
+            </tr>
+        }
+    </table>
+
+    @if (game.Log.Count > 0)
+    {
+        <details style="margin-top:12px;background:#16222a;border:1px solid #3f5668;border-radius:5px">
+            <summary style="cursor:pointer;padding:6px 8px;text-align:center;font-weight:bold">@GetString("liarspoker_log_title")</summary>
+            <div style="padding:4px 10px 8px 10px;border-top:1px solid #3f5668">
+                @foreach (var line in game.Log)
+                {
+                    <div style="margin:3px 0;font-size:0.85em;color:#a9bac9">@line</div>
+                }
+            </div>
+        </details>
+    }
+</div>

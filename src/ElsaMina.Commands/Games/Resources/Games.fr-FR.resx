@@ -2406,4 +2406,370 @@
     <data name="trivia_true_false" xml:space="preserve">
         <value>Vrai / Faux</value>
     </data>
+    <data name="games_liarspoker" xml:space="preserve">
+        <value>Poker menteur</value>
+    </data>
+    <data name="liarspoker_title" xml:space="preserve">
+        <value>Poker menteur</value>
+    </data>
+    <data name="liarspoker_help" xml:space="preserve">
+        <value>Démarre une partie de Poker menteur aux dés (2 à 8 joueurs). Annonce plus haut que le joueur précédent, bluffe, ou traite-le de menteur. Un argument optionnel fixe le nombre de points qui élimine un joueur.</value>
+    </data>
+    <data name="liarspoker_started_in" xml:space="preserve">
+        <value>Une nouvelle partie de Poker menteur a été créée dans &lt;&lt;{0}&gt;&gt;</value>
+    </data>
+    <data name="liarspoker_game_created" xml:space="preserve">
+        <value>{0} a lancé une partie de Poker menteur !</value>
+    </data>
+    <data name="liarspoker_already_running" xml:space="preserve">
+        <value>Une partie de Poker menteur est déjà en cours ici.</value>
+    </data>
+    <data name="liarspoker_other_game_running" xml:space="preserve">
+        <value>Un autre jeu est déjà en cours dans ce salon.</value>
+    </data>
+    <data name="liarspoker_not_running" xml:space="preserve">
+        <value>Il n'y a pas de partie de Poker menteur en cours ici.</value>
+    </data>
+    <data name="liarspoker_game_cancelled" xml:space="preserve">
+        <value>La partie de Poker menteur a été annulée.</value>
+    </data>
+    <data name="liarspoker_points_invalid" xml:space="preserve">
+        <value>Nombre de points invalide : il doit être entre 1 et {0}.</value>
+    </data>
+    <data name="liarspoker_join_already_started" xml:space="preserve">
+        <value>La partie a déjà commencé.</value>
+    </data>
+    <data name="liarspoker_join_full" xml:space="preserve">
+        <value>La partie est complète.</value>
+    </data>
+    <data name="liarspoker_join_already_joined" xml:space="preserve">
+        <value>Tu as déjà rejoint la partie.</value>
+    </data>
+    <data name="liarspoker_join_success" xml:space="preserve">
+        <value>{0} a rejoint la partie.</value>
+    </data>
+    <data name="liarspoker_quit_already_started" xml:space="preserve">
+        <value>La partie a déjà commencé.</value>
+    </data>
+    <data name="liarspoker_quit_not_joined" xml:space="preserve">
+        <value>Tu n'as pas rejoint la partie.</value>
+    </data>
+    <data name="liarspoker_quit_success" xml:space="preserve">
+        <value>{0} a quitté la partie.</value>
+    </data>
+    <data name="liarspoker_start_already_started" xml:space="preserve">
+        <value>La partie a déjà commencé.</value>
+    </data>
+    <data name="liarspoker_start_not_a_player" xml:space="preserve">
+        <value>Seul un joueur ayant rejoint peut lancer la partie.</value>
+    </data>
+    <data name="liarspoker_start_not_enough_players" xml:space="preserve">
+        <value>Il faut au moins {0} joueurs pour commencer.</value>
+    </data>
+    <data name="liarspoker_lobby_intro" xml:space="preserve">
+        <value>Une nouvelle partie de Poker menteur va commencer ! ({0} à {1} joueurs, éliminé à {2} point(s))</value>
+    </data>
+    <data name="liarspoker_lobby_hint" xml:space="preserve">
+        <value>Tape {0}liarspokerjoin pour rejoindre, {0}liarspokerstart pour lancer ({1}+ joueurs).</value>
+    </data>
+    <data name="liarspoker_lobby_no_players" xml:space="preserve">
+        <value>personne pour l'instant</value>
+    </data>
+    <data name="liarspoker_lobby_join_button" xml:space="preserve">
+        <value>Rejoindre</value>
+    </data>
+    <data name="liarspoker_lobby_leave_button" xml:space="preserve">
+        <value>Quitter</value>
+    </data>
+    <data name="liarspoker_lobby_start_button" xml:space="preserve">
+        <value>Démarrer</value>
+    </data>
+    <data name="liarspoker_lobby_cancelled" xml:space="preserve">
+        <value>La partie a été annulée avant d'avoir commencé.</value>
+    </data>
+    <data name="liarspoker_players_label" xml:space="preserve">
+        <value>Joueurs</value>
+    </data>
+    <data name="liarspoker_points_label" xml:space="preserve">
+        <value>Points</value>
+    </data>
+    <data name="liarspoker_round_label" xml:space="preserve">
+        <value>Manche {0}</value>
+    </data>
+    <data name="liarspoker_eliminated_label" xml:space="preserve">
+        <value>éliminé</value>
+    </data>
+    <data name="liarspoker_waiting_for" xml:space="preserve">
+        <value>En attente de</value>
+    </data>
+    <data name="liarspoker_options" xml:space="preserve">
+        <value>Options</value>
+    </data>
+    <data name="liarspoker_log_title" xml:space="preserve">
+        <value>Journal de la partie</value>
+    </data>
+    <data name="liarspoker_current_bid" xml:space="preserve">
+        <value>{0} annonce :</value>
+    </data>
+    <data name="liarspoker_cup_label" xml:space="preserve">
+        <value>Sous le gobelet</value>
+    </data>
+    <data name="liarspoker_open_label" xml:space="preserve">
+        <value>À découvert</value>
+    </data>
+    <data name="liarspoker_turn_timeout_warning" xml:space="preserve">
+        <value>⏰ Dépêche-toi ! Il te reste {0} secondes pour jouer, sinon l'annonce montera toute seule.</value>
+    </data>
+    <data name="liarspoker_resend_not_started" xml:space="preserve">
+        <value>La partie n'a pas encore commencé, il n'y a aucune page à renvoyer.</value>
+    </data>
+    <data name="liarspoker_resend_not_a_player" xml:space="preserve">
+        <value>Tu ne participes pas à la partie en cours.</value>
+    </data>
+    <data name="liarspoker_sub_not_active" xml:space="preserve">
+        <value>Tu ne peux demander un remplaçant que pendant une partie en cours.</value>
+    </data>
+    <data name="liarspoker_sub_not_a_player" xml:space="preserve">
+        <value>Tu ne participes pas à la partie en cours.</value>
+    </data>
+    <data name="liarspoker_sub_cancelled" xml:space="preserve">
+        <value>{0} n'a plus besoin de remplaçant.</value>
+    </data>
+    <data name="liarspoker_sub_requested" xml:space="preserve">
+        <value>{0} cherche un remplaçant ! Clique sur le bouton pour prendre sa place.</value>
+    </data>
+    <data name="liarspoker_sub_already_player" xml:space="preserve">
+        <value>Tu participes déjà à cette partie.</value>
+    </data>
+    <data name="liarspoker_sub_none_pending" xml:space="preserve">
+        <value>Personne ne cherche de remplaçant pour le moment.</value>
+    </data>
+    <data name="liarspoker_sub_invalid_target" xml:space="preserve">
+        <value>Ce joueur ne cherche pas de remplaçant.</value>
+    </data>
+    <data name="liarspoker_sub_done" xml:space="preserve">
+        <value>{0} a pris la place de {1}.</value>
+    </data>
+    <data name="liarspoker_sub_panel_title" xml:space="preserve">
+        <value>Remplacement</value>
+    </data>
+    <data name="liarspoker_sub_panel_intro" xml:space="preserve">
+        <value>Ces joueurs souhaitent être remplacés :</value>
+    </data>
+    <data name="liarspoker_sub_panel_take" xml:space="preserve">
+        <value>Prendre la place de {0}</value>
+    </data>
+    <data name="liarspoker_sub_request_button" xml:space="preserve">
+        <value>Demander un remplaçant</value>
+    </data>
+    <data name="liarspoker_sub_cancel_button" xml:space="preserve">
+        <value>Annuler la demande</value>
+    </data>
+    <data name="liarspoker_hand_nothing" xml:space="preserve">
+        <value>Rien</value>
+    </data>
+    <data name="liarspoker_hand_pair" xml:space="preserve">
+        <value>Paire de {0}</value>
+    </data>
+    <data name="liarspoker_hand_twopairs" xml:space="preserve">
+        <value>Double paire de {0} et de {1}</value>
+    </data>
+    <data name="liarspoker_hand_threeofakind" xml:space="preserve">
+        <value>Brelan de {0}</value>
+    </data>
+    <data name="liarspoker_hand_smallstraight" xml:space="preserve">
+        <value>Petite suite</value>
+    </data>
+    <data name="liarspoker_hand_largestraight" xml:space="preserve">
+        <value>Grande suite</value>
+    </data>
+    <data name="liarspoker_hand_fullhouse" xml:space="preserve">
+        <value>Full des {0} par les {1}</value>
+    </data>
+    <data name="liarspoker_hand_fourofakind" xml:space="preserve">
+        <value>Carré de {0}</value>
+    </data>
+    <data name="liarspoker_hand_fiveofakind" xml:space="preserve">
+        <value>Quinte de {0}</value>
+    </data>
+    <data name="liarspoker_hand_kicker" xml:space="preserve">
+        <value>un {0}</value>
+    </data>
+    <data name="liarspoker_hand_with_kickers" xml:space="preserve">
+        <value>{0} avec {1}</value>
+    </data>
+    <data name="liarspoker_combination_nothing" xml:space="preserve">
+        <value>Rien</value>
+    </data>
+    <data name="liarspoker_combination_pair" xml:space="preserve">
+        <value>Paire</value>
+    </data>
+    <data name="liarspoker_combination_twopairs" xml:space="preserve">
+        <value>Double paire</value>
+    </data>
+    <data name="liarspoker_combination_threeofakind" xml:space="preserve">
+        <value>Brelan</value>
+    </data>
+    <data name="liarspoker_combination_smallstraight" xml:space="preserve">
+        <value>Petite suite (1 à 5)</value>
+    </data>
+    <data name="liarspoker_combination_largestraight" xml:space="preserve">
+        <value>Grande suite (2 à 6)</value>
+    </data>
+    <data name="liarspoker_combination_fullhouse" xml:space="preserve">
+        <value>Full</value>
+    </data>
+    <data name="liarspoker_combination_fourofakind" xml:space="preserve">
+        <value>Carré</value>
+    </data>
+    <data name="liarspoker_combination_fiveofakind" xml:space="preserve">
+        <value>Quinte</value>
+    </data>
+    <data name="liarspoker_round_started" xml:space="preserve">
+        <value>Manche {0} : {1} lance les dés.</value>
+    </data>
+    <data name="liarspoker_rolled_open" xml:space="preserve">
+        <value>{0} lance à découvert : {1}</value>
+    </data>
+    <data name="liarspoker_rolled_hidden" xml:space="preserve">
+        <value>{0} lance {1} dé(s) sous le gobelet.</value>
+    </data>
+    <data name="liarspoker_hid" xml:space="preserve">
+        <value>{0} glisse sous le gobelet : {1}</value>
+    </data>
+    <data name="liarspoker_looked" xml:space="preserve">
+        <value>{0} regarde sous le gobelet.</value>
+    </data>
+    <data name="liarspoker_bid_made" xml:space="preserve">
+        <value>📢 {0} annonce « {1} » et passe le plateau à {2}.</value>
+    </data>
+    <data name="liarspoker_accepted" xml:space="preserve">
+        <value>{0} accepte la main.</value>
+    </data>
+    <data name="liarspoker_revealed_true" xml:space="preserve">
+        <value>🤥 {0} traite {1} de menteur... mais les dés étaient bons : {2}.</value>
+    </data>
+    <data name="liarspoker_revealed_bluff" xml:space="preserve">
+        <value>🤥 {0} traite {1} de menteur, avec raison : {2}.</value>
+    </data>
+    <data name="liarspoker_last_stand" xml:space="preserve">
+        <value>{0} accepte la quinte de 6 et a {1} coups pour la refaire.</value>
+    </data>
+    <data name="liarspoker_last_stand_throw" xml:space="preserve">
+        <value>Coup {0} : {1}</value>
+    </data>
+    <data name="liarspoker_last_stand_won" xml:space="preserve">
+        <value>🎉 {0} refait la quinte de 6 ! Personne ne prend de point.</value>
+    </data>
+    <data name="liarspoker_point_taken" xml:space="preserve">
+        <value>{0} prend un point ({1}/{2}).</value>
+    </data>
+    <data name="liarspoker_eliminated" xml:space="preserve">
+        <value>☠️ {0} est hors jeu !</value>
+    </data>
+    <data name="liarspoker_timed_out" xml:space="preserve">
+        <value>⏰ {0} n'a pas joué à temps.</value>
+    </data>
+    <data name="liarspoker_round_challenge" xml:space="preserve">
+        <value>{0} a traité {1} de menteur sur « {2} ».</value>
+    </data>
+    <data name="liarspoker_round_last_stand" xml:space="preserve">
+        <value>{0} a accepté « {2} » de {1} et devait la refaire.</value>
+    </data>
+    <data name="liarspoker_round_loser" xml:space="preserve">
+        <value>{0} prend un point.</value>
+    </data>
+    <data name="liarspoker_round_no_loser" xml:space="preserve">
+        <value>Personne ne prend de point.</value>
+    </data>
+    <data name="liarspoker_result_title" xml:space="preserve">
+        <value>Poker menteur : résultats</value>
+    </data>
+    <data name="liarspoker_result_winner" xml:space="preserve">
+        <value>🏆 {0} remporte la partie !</value>
+    </data>
+    <data name="liarspoker_you_are_eliminated" xml:space="preserve">
+        <value>Tu es hors jeu.</value>
+    </data>
+    <data name="liarspoker_your_turn_decide" xml:space="preserve">
+        <value>À toi de jouer : est-ce que tu crois {0} ?</value>
+    </data>
+    <data name="liarspoker_accept_button" xml:space="preserve">
+        <value>Accepter</value>
+    </data>
+    <data name="liarspoker_liar_button" xml:space="preserve">
+        <value>Menteur !</value>
+    </data>
+    <data name="liarspoker_last_stand_warning" xml:space="preserve">
+        <value>Rien ne bat cette main : si tu l'acceptes, tu as {0} coups pour la refaire, sinon tu prends le point.</value>
+    </data>
+    <data name="liarspoker_your_turn_open" xml:space="preserve">
+        <value>Tu ouvres la manche : lance tes {0} dés restants, sous le gobelet ou à découvert.</value>
+    </data>
+    <data name="liarspoker_your_turn_roll" xml:space="preserve">
+        <value>Chaque dé peut être relancé une fois, puis tu dois annoncer plus haut. Si tu ne regardes pas sous le gobelet, tu peux passer le plateau sans rien relancer.</value>
+    </data>
+    <data name="liarspoker_must_roll" xml:space="preserve">
+        <value>Tu as regardé sous le gobelet : relance au moins un dé avant ton annonce.</value>
+    </data>
+    <data name="liarspoker_look_button" xml:space="preserve">
+        <value>Regarder sous le gobelet</value>
+    </data>
+    <data name="liarspoker_roll_hidden_button" xml:space="preserve">
+        <value>Lancer caché</value>
+    </data>
+    <data name="liarspoker_roll_open_button" xml:space="preserve">
+        <value>Lancer visible</value>
+    </data>
+    <data name="liarspoker_hide_button" xml:space="preserve">
+        <value>Cacher</value>
+    </data>
+    <data name="liarspoker_next_player" xml:space="preserve">
+        <value>Le plateau ira ensuite à {0}.</value>
+    </data>
+    <data name="liarspoker_direction_button" xml:space="preserve">
+        <value>Changer de sens</value>
+    </data>
+    <data name="liarspoker_your_bid" xml:space="preserve">
+        <value>Ton annonce à {0}, vraie ou non :</value>
+    </data>
+    <data name="liarspoker_bid_truth_button" xml:space="preserve">
+        <value>La vérité : {0}</value>
+    </data>
+    <data name="liarspoker_bid_next_button" xml:space="preserve">
+        <value>Juste au-dessus : {0}</value>
+    </data>
+    <data name="liarspoker_bid_button" xml:space="preserve">
+        <value>Annoncer</value>
+    </data>
+    <data name="liarspoker_bid_input_label" xml:space="preserve">
+        <value>Dés de la main à annoncer</value>
+    </data>
+    <data name="liarspoker_bid_input_hint" xml:space="preserve">
+        <value>ou écris ses dés : 33 pour une paire de 3, 3335 pour un brelan de 3 avec un 5</value>
+    </data>
+    <data name="liarspoker_dice_invalid" xml:space="preserve">
+        <value>Ces dés ne peuvent pas être choisis : prends-en des différents, numérotés de 1 à {0}.</value>
+    </data>
+    <data name="liarspoker_roll_syntax" xml:space="preserve">
+        <value>Dis où lancer, puis quels dés (1 à {0}) : « cup 1 3 » sous le gobelet ou « open 2 » à découvert.</value>
+    </data>
+    <data name="liarspoker_roll_only_once" xml:space="preserve">
+        <value>Chaque dé ne peut être lancé qu'une fois par tour.</value>
+    </data>
+    <data name="liarspoker_roll_look_first" xml:space="preserve">
+        <value>Regarde sous le gobelet avant de relancer les dés qu'il cache.</value>
+    </data>
+    <data name="liarspoker_hide_too_late" xml:space="preserve">
+        <value>Les dés ne peuvent être cachés qu'avant ton premier lancer du tour.</value>
+    </data>
+    <data name="liarspoker_bid_unknown" xml:space="preserve">
+        <value>Écris la main avec ses dés, par exemple 33 pour une paire de 3, 44422 pour un full, ou 0 pour rien.</value>
+    </data>
+    <data name="liarspoker_bid_roll_first" xml:space="preserve">
+        <value>Lance les cinq dés avant ton annonce.</value>
+    </data>
+    <data name="liarspoker_bid_too_low" xml:space="preserve">
+        <value>Tu dois annoncer plus que : {0}.</value>
+    </data>
 </root>

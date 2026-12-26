@@ -1,0 +1,29 @@
+@inherits ElsaMina.Core.Services.Templates.LocalizableTemplatePage<ElsaMina.Commands.Games.LiarsPoker.LiarsPokerViewModel>
+@using ElsaMina.Commands.Games.LiarsPoker
+
+@* How the last round ended, on top of the table of the next one and on the final result. *@
+
+@{
+    var game = Model.Game;
+    var round = game.LastRound;
+}
+
+@if (round != null)
+{
+    var summaryKey = round.IsLastStand ? "liarspoker_round_last_stand" : "liarspoker_round_challenge";
+    <div style="margin:6px 0;padding:6px 8px;background:#16222a;border:1px solid #3f5668;border-radius:5px;text-align:center">
+        <div style="color:#a9bac9;font-size:0.9em">
+            @GetString(summaryKey, round.Responder.Name, round.Bid.Player.Name, game.Describe(round.Bid.Hand))
+        </div>
+        <div style="margin:4px 0">
+            @foreach (var value in round.ActualHand.Dice)
+            {
+                <span title="@value" style="@LiarsPokerConstants.SMALL_DIE_STYLE">@LiarsPokerDie.Symbol(value)</span>
+            }
+            <b style="margin-left:6px">@game.Describe(round.ActualHand)</b>
+        </div>
+        <div style="font-weight:bold;color:@(round.Loser == null ? "#8fd694" : "#f0b46f")">
+            @(round.Loser == null ? GetString("liarspoker_round_no_loser") : GetString("liarspoker_round_loser", round.Loser.Name))
+        </div>
+    </div>
+}

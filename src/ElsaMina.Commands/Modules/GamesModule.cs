@@ -16,6 +16,7 @@ using ElsaMina.Commands.Games.GuessingGame.PokeCries;
 using ElsaMina.Commands.Games.GuessingGame.PokeDesc;
 using ElsaMina.Commands.Games.GuessingGame.Trivia;
 using ElsaMina.Commands.Games.GuessingGame.WhosThatPokemon;
+using ElsaMina.Commands.Games.LiarsPoker;
 using ElsaMina.Commands.Games.LightsOut;
 using ElsaMina.Commands.Games.PokeRace;
 using ElsaMina.Commands.Games.Poker;
@@ -175,6 +176,22 @@ public class GamesModule : Module
         builder.RegisterCommand<AcceptPresidentSubCommand>();
         builder.RegisterCommand<EndPresidentCommand>();
 
+        builder.RegisterCommand<StartLiarsPokerCommand>();
+        builder.RegisterCommand<JoinLiarsPokerCommand>();
+        builder.RegisterCommand<QuitLiarsPokerCommand>();
+        builder.RegisterCommand<BeginLiarsPokerCommand>();
+        builder.RegisterCommand<RollLiarsPokerCommand>();
+        builder.RegisterCommand<HideLiarsPokerCommand>();
+        builder.RegisterCommand<LookLiarsPokerCommand>();
+        builder.RegisterCommand<ChangeLiarsPokerDirectionCommand>();
+        builder.RegisterCommand<BidLiarsPokerCommand>();
+        builder.RegisterCommand<AcceptLiarsPokerCommand>();
+        builder.RegisterCommand<ChallengeLiarsPokerCommand>();
+        builder.RegisterCommand<ResendLiarsPokerCommand>();
+        builder.RegisterCommand<RequestLiarsPokerSubCommand>();
+        builder.RegisterCommand<AcceptLiarsPokerSubCommand>();
+        builder.RegisterCommand<EndLiarsPokerCommand>();
+
         builder.RegisterCommand<StartPokerCommand>();
         builder.RegisterCommand<JoinPokerCommand>();
         builder.RegisterCommand<BeginPokerCommand>();
@@ -214,6 +231,7 @@ public class GamesModule : Module
         builder.RegisterType<PresidentGame>().AsSelf().ExternallyOwned();
         builder.RegisterType<BeloteGame>().AsSelf().ExternallyOwned();
         builder.RegisterType<BeloteStatsService>().As<IBeloteStatsService>().SingleInstance();
+        builder.RegisterType<LiarsPokerGame>().AsSelf().ExternallyOwned();
         builder.RegisterType<PokerGame>().AsSelf().ExternallyOwned();
         builder.RegisterType<LightsOutGame>().AsSelf().ExternallyOwned();
         builder.RegisterType<LightsOutGameManager>().As<ILightsOutGameManager>().SingleInstance();

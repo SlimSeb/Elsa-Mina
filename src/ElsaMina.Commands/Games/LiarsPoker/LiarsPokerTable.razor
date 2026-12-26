@@ -1,0 +1,90 @@
+@inherits ElsaMina.Core.Services.Templates.LocalizableTemplatePage<ElsaMina.Commands.Games.LiarsPoker.LiarsPokerViewModel>
+@using ElsaMina.Commands.Games.LiarsPoker
+
+@* Seen by everyone: what is under the cup must never be rendered here, only how many dice are. *@
+
+@{
+    var game = Model.Game;
+    var rolledDice = game.Dice.Where(die => die.Value > 0).ToList();
+    var hiddenCount = rolledDice.Count(die => die.IsHidden);
+    var openValues = rolledDice.Where(die => !die.IsHidden).Select(die => die.Value).ToList();
+}
+
+<div style="background:#1d2b35;color:#ece7f2;border:1px solid #3f5668;border-radius:6px;padding:8px">
+    <h3 style="margin:0 0 4px 0;text-align:center">🎲 @GetString("liarspoker_title")</h3>
+    <p style="text-align:center;margin:2px 0;color:#a9bac9">@GetString("liarspoker_round_label", game.RoundNumber)</p>
+
+    @if (game.Phase == LiarsPokerPhase.Opening)
+    {
+        <LiarsPokerRound Model="@Model" />
+    }
+
+    <table style="margin:6px auto;border-collapse:collapse">
+        <tr style="border-bottom:1px solid #3f5668">
+            <th scope="col" style="padding:2px 10px;text-align:left">@GetString("liarspoker_players_label")</th>
+            <th scope="col" style="padding:2px 10px">@GetString("liarspoker_points_label")</th>
+        </tr>
+        @foreach (var player in game.Players)
+        {
+            var isCurrent = game.CurrentPlayer == player;
+            var rowStyle = isCurrent ? "font-weight:bold;background:#2c4152" : "";
+            <tr style="@(player.IsEliminated ? "opacity:0.5" : rowStyle)">
+                <td style="padding:2px 10px">
+                    <span style="color:@GetUserColor(player.Name)">@player.Name</span>@(isCurrent ? " 🎲" : "")
+                </td>
+                <td style="padding:2px 10px;text-align:center">
+                    @if (player.IsEliminated)
+                    {
+                        <text>☠️ @GetString("liarspoker_eliminated_label")</text>
+                    }
+                    else
+                    {
+                        <text>@player.Points/@game.MaxPoints</text>
+                    }
+                </td>
+            </tr>
+        }
+    </table>
+
+    @if (game.CurrentBid != null)
+    {
+        <p style="text-align:center;margin:8px 0 4px 0">
+            📢 @GetString("liarspoker_current_bid", game.CurrentBid.Player.Name)
+            <b style="font-size:1.2em;color:#f7d774">@game.Describe(game.CurrentBid.Hand)</b>
+        </p>
+    }
+
+    @if (rolledDice.Count > 0)
+    {
+        <p style="text-align:center;margin:6px 0">
+            @if (hiddenCount > 0)
+            {
+                <span style="display:inline-block;margin:0 8px;padding:4px 8px;background:#16222a;border:2px solid #8a6d3b;border-radius:12px 12px 4px 4px">
+                    <span style="color:#a9bac9;font-size:0.8em">@GetString("liarspoker_cup_label")</span><br>
+                    @for (var i = 0; i < hiddenCount; i++)
+                    {
+                        <span style="@LiarsPokerConstants.HIDDEN_DIE_STYLE">?</span>
+                    }
+                </span>
+            }
+            @if (openValues.Count > 0)
+            {
+                <span style="display:inline-block;margin:0 8px;padding:4px 8px">
+                    <span style="color:#a9bac9;font-size:0.8em">@GetString("liarspoker_open_label")</span><br>
+                    @foreach (var value in openValues)
+                    {
+                        <span title="@value" style="@LiarsPokerConstants.DIE_STYLE">@LiarsPokerDie.Symbol(value)</span>
+                    }
+                </span>
+            }
+        </p>
+    }
+
+    @if (game.CurrentPlayer != null)
+    {
+        <p style="text-align:center;margin:6px 0 0 0">
+            @GetString("liarspoker_waiting_for")
+            <b style="color:@GetUserColor(game.CurrentPlayer.Name)">@game.CurrentPlayer.Name</b>
+        </p>
+    }
+</div>

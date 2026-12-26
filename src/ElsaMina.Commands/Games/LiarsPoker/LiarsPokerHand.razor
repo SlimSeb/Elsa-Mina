@@ -1,0 +1,199 @@
+@inherits ElsaMina.Core.Services.Templates.LocalizableTemplatePage<ElsaMina.Commands.Games.LiarsPoker.LiarsPokerViewModel>
+@using ElsaMina.Commands.Games.LiarsPoker
+@using Hand = ElsaMina.Commands.Games.LiarsPoker.LiarsPokerHand
+
+@* The player's own page: the only place that shows what is under the cup, and only to who looked. *@
+
+@{
+    var game = Model.Game;
+    var viewer = Model.Viewer;
+    var isViewerTurn = viewer != null && game.CurrentPlayer == viewer;
+    var isOpening = isViewerTurn && game.Phase == LiarsPokerPhase.Opening;
+    var isRolling = isViewerTurn && game.Phase == LiarsPokerPhase.Rolling;
+    var isDeciding = isViewerTurn && game.Phase == LiarsPokerPhase.Deciding;
+    var canSeeCup = game.CanSeeCup(viewer);
+    var hiddenDice = game.Dice.Where(die => die.Value > 0 && die.IsHidden).ToList();
+    var openDice = game.Dice.Where(die => die.Value > 0 && !die.IsHidden).ToList();
+    var missingDice = game.Dice.Where(die => die.Value == 0).ToList();
+    var hasRolled = game.Dice.Any(die => die.IsRolledThisTurn);
+    var canBid = (isOpening || isRolling) && missingDice.Count == 0 && !game.MustRoll;
+
+    const string dieBoxStyle = "display:inline-block;margin:2px 4px;text-align:center;vertical-align:top";
+    const string smallButtonStyle = "font-size:0.8em;margin:1px";
+
+    string Action(string command, string argument = "") =>
+        $"/w {Model.BotName}, {Model.Trigger}{command} {Model.RoomId}, {argument}";
+
+    string RollAction(string place, IEnumerable<LiarsPokerDie> dice) =>
+        Action("lproll", $"{place} {string.Join(" ", dice.Select(die => die.Number))}");
+
+    string BidLabel(Hand hand)
+    {
+        var values = string.Join(" + ", hand.MainValues);
+        return hand.AnnouncedKickers.Count == 0 ? values : $"{values} ({string.Join(" ", hand.AnnouncedKickers)})";
+    }
+}
+
+<div style="background:#16222a;color:#ece7f2;border:1px solid #3f5668;border-radius:6px;padding:8px">
+    @if (viewer != null && viewer.IsEliminated)
+    {
+        <p style="margin:4px 0">☠️ @GetString("liarspoker_you_are_eliminated")</p>
+    }
+
+    @if (isDeciding)
+    {
+        <p style="margin:4px 0">@GetString("liarspoker_your_turn_decide", game.CurrentBid.Player.Name)</p>
+        <p style="margin:6px 0">
+            <button class="button" name="send" value="@Action("lpa")" style="margin:2px;font-weight:bold">✅ @GetString("liarspoker_accept_button")</button>
+            <button class="button" name="send" value="@Action("lpl")" style="margin:2px;font-weight:bold">🤥 @GetString("liarspoker_liar_button")</button>
+        </p>
+        @if (game.CurrentBid.Hand == Hand.Highest)
+        {
+            <p style="margin:4px 0;color:#f0b46f">@GetString("liarspoker_last_stand_warning", LiarsPokerConstants.LAST_STAND_THROWS)</p>
+        }
+    }
+
+    @if (isOpening && missingDice.Count > 0)
+    {
+        <p style="margin:4px 0">@GetString("liarspoker_your_turn_open", missingDice.Count)</p>
+        <table role="presentation" style="border-collapse:collapse">
+            @foreach (var (place, labelKey) in new[] { (RollLiarsPokerCommand.UNDER_THE_CUP, "liarspoker_cup_label"), (RollLiarsPokerCommand.IN_THE_OPEN, "liarspoker_open_label") })
+            {
+                <tr>
+                    <td style="padding:2px 8px 2px 0">@GetString(labelKey)</td>
+                    <td>
+                        @for (var i = 1; i <= missingDice.Count; i++)
+                        {
+                            <button class="button" name="send" value="@RollAction(place, missingDice.Take(i))" style="margin:2px">@i 🎲</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </table>
+    }
+
+    @if (isRolling)
+    {
+        <p style="margin:4px 0">@GetString("liarspoker_your_turn_roll")</p>
+        @if (game.MustRoll)
+        {
+            <p style="margin:4px 0;color:#f0b46f;font-weight:bold">@GetString("liarspoker_must_roll")</p>
+        }
+    }
+
+    @if (hiddenDice.Count > 0 && (canSeeCup || isRolling))
+    {
+        <p style="margin:6px 0">
+            <span style="color:#a9bac9;font-size:0.85em">@GetString("liarspoker_cup_label")</span><br>
+            @foreach (var die in hiddenDice)
+            {
+                <span style="@dieBoxStyle">
+                    @if (canSeeCup)
+                    {
+                        <span title="@die.Value" style="@LiarsPokerConstants.DIE_STYLE">@LiarsPokerDie.Symbol(die.Value)</span>
+                    }
+                    else
+                    {
+                        <span style="@LiarsPokerConstants.HIDDEN_DIE_STYLE">?</span>
+                    }
+                    @if (isRolling && canSeeCup && !die.IsRolledThisTurn)
+                    {
+                        <br><button class="button" name="send" value="@RollAction(RollLiarsPokerCommand.UNDER_THE_CUP, [die])" style="@smallButtonStyle">@GetString("liarspoker_roll_hidden_button")</button>
+                        <br><button class="button" name="send" value="@RollAction(RollLiarsPokerCommand.IN_THE_OPEN, [die])" style="@smallButtonStyle">@GetString("liarspoker_roll_open_button")</button>
+                    }
+                </span>
+            }
+            @if (isRolling && !canSeeCup)
+            {
+                <button class="button" name="send" value="@Action("lplook")" style="margin:2px 8px">👀 @GetString("liarspoker_look_button")</button>
+            }
+        </p>
+    }
+
+    @if (openDice.Count > 0 && (isOpening || isRolling))
+    {
+        <p style="margin:6px 0">
+            <span style="color:#a9bac9;font-size:0.85em">@GetString("liarspoker_open_label")</span><br>
+            @foreach (var die in openDice)
+            {
+                <span style="@dieBoxStyle">
+                    <span title="@die.Value" style="@LiarsPokerConstants.DIE_STYLE">@LiarsPokerDie.Symbol(die.Value)</span>
+                    @if (isRolling && !die.IsRolledThisTurn)
+                    {
+                        <br><button class="button" name="send" value="@RollAction(RollLiarsPokerCommand.UNDER_THE_CUP, [die])" style="@smallButtonStyle">@GetString("liarspoker_roll_hidden_button")</button>
+                        <br><button class="button" name="send" value="@RollAction(RollLiarsPokerCommand.IN_THE_OPEN, [die])" style="@smallButtonStyle">@GetString("liarspoker_roll_open_button")</button>
+                        @if (!hasRolled)
+                        {
+                            <br><button class="button" name="send" value="@Action("lphide", die.Number.ToString())" style="@smallButtonStyle">@GetString("liarspoker_hide_button")</button>
+                        }
+                    }
+                </span>
+            }
+        </p>
+    }
+
+    @if (isOpening && game.CanChangeDirection)
+    {
+        <p style="margin:6px 0">
+            @GetString("liarspoker_next_player", game.NextPlayer.Name)
+            <button class="button" name="send" value="@Action("lpdir")" style="@smallButtonStyle">🔄 @GetString("liarspoker_direction_button")</button>
+        </p>
+    }
+
+    @if (canBid)
+    {
+        var options = game.GetBidOptions();
+        var nextHand = Hand.Above(game.CurrentBid?.Hand).First();
+        var actualHand = canSeeCup || hiddenDice.Count == 0 ? Hand.FromDice(game.Dice.Select(die => die.Value)) : null;
+        var canTellTheTruth = actualHand != null && (game.CurrentBid == null || actualHand.Strength > game.CurrentBid.Hand.Strength);
+        <div style="margin:8px 0 0 0;padding:6px 0 0 0;border-top:1px solid #3f5668">
+            <b>📢 @GetString("liarspoker_your_bid", game.NextPlayer.Name)</b>
+            <p style="margin:4px 0">
+                @if (canTellTheTruth)
+                {
+                    <button class="button" name="send" value="@Action("lpb", actualHand.ToToken())" style="margin:2px;font-weight:bold">@GetString("liarspoker_bid_truth_button", game.Describe(actualHand))</button>
+                }
+                <button class="button" name="send" value="@Action("lpb", nextHand.ToToken())" style="margin:2px">@GetString("liarspoker_bid_next_button", game.Describe(nextHand))</button>
+            </p>
+            <table role="presentation" style="border-collapse:collapse">
+                @foreach (var combination in options.GroupBy(hand => hand.Combination))
+                {
+                    <tr>
+                        <td style="padding:2px 8px 2px 0;color:#a9bac9;white-space:nowrap">@GetString($"liarspoker_combination_{combination.Key.ToString().ToLowerInvariant()}")</td>
+                        <td>
+                            @foreach (var hand in combination)
+                            {
+                                <button class="button" name="send" value="@Action("lpb", hand.ToToken())" title="@game.Describe(hand)" style="@smallButtonStyle">@(hand.MainValues.Count == 0 ? GetString("liarspoker_bid_button") : BidLabel(hand))</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </table>
+            <form data-submitsend="@Action("lpb", "{hand}")" style="margin:6px 0 0 0">
+                <input id="liarspoker-hand-@Model.RoomId" class="textbox" type="text" name="hand" maxlength="5"
+                       aria-label="@GetString("liarspoker_bid_input_label")" placeholder="33352" style="width:70px" required/>
+                <button class="button" type="submit">@GetString("liarspoker_bid_button")</button>
+                <span style="color:#8296a8;font-size:0.85em">@GetString("liarspoker_bid_input_hint")</span>
+            </form>
+        </div>
+    }
+
+    @if (!isViewerTurn && game.CurrentPlayer != null)
+    {
+        <p style="margin:4px 0;color:#8296a8;font-size:0.85em">
+            @GetString("liarspoker_waiting_for") <b>@game.CurrentPlayer.Name</b>
+        </p>
+    }
+
+    @if (viewer != null && !viewer.IsEliminated)
+    {
+        <details style="margin:8px 0 0 0">
+            <summary style="cursor:pointer;font-size:0.8em;color:#8296a8">@GetString("liarspoker_options")</summary>
+            <p style="margin:8px 0 0 0;text-align:right">
+                <button class="button" name="send" value="/w @Model.BotName, @(Model.Trigger)liarspokersub @Model.RoomId" style="font-size:0.8em">
+                    @(viewer.WantsSub ? GetString("liarspoker_sub_cancel_button") : GetString("liarspoker_sub_request_button"))
+                </button>
+            </p>
+        </details>
+    }
+</div>

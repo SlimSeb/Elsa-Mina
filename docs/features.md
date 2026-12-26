@@ -17,8 +17,9 @@ Every game can be listed with `-games`, and room staff can mute them during even
 - **Card games** (multiplayer):
   - **Tarot** and **Belote**, French trick-taking games with full scoring, stats and leaderboards
   - **President**
-  - Tarot, Belote and President let a substitute take the seat of a player who leaves
+  - Tarot, Belote, President and Liar's Poker let a substitute take the seat of a player who leaves
   - **Poker**: Texas hold'em, with a buy-in in room bucks when the economy is on
+  - **Liar's Poker** (`liarspoker`, `pokermenteur`): five dice go around under a cup, announce higher, bluff or call the bluff
 - **Room-wide games**:
   - **Guessing games**: Pokémon descriptions, cries, Who's That Pokémon, higher or lower, gatekeepers, countries,
     capital cities, and trivia (Open Trivia DB)
