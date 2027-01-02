@@ -177,6 +177,11 @@ minor version of v1 (strategy `gladionv1.1-22m`), `2_22M` for the next generatio
    produced, every action mapped to the order poke-env sent, and the same logits in Python's onnxruntime and
    ElsaMina's.
 
+Not supported by ElsaMina yet (Gladion v1.2, in development): a model with memory, whose graph also takes
+the battle's cache and returns the decision's token ([model.md](model.md#encoder_specjson-and-the-export-contract)),
+and the int8 graph `export_onnx.py --int8` writes next to `gladion.onnx` (`gladion.int8.onnx`): leave it
+out of the model folders until ElsaMina reads it.
+
 ## Ladder replays: `analyze_replays.py`
 
 `-savereplays` keeps, for each ladder battle, every line the bot received (`<id>.log`) and Showdown's public

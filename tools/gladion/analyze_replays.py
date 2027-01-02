@@ -368,10 +368,10 @@ class ReplayPlayer(Player):
     time through Player._handle_battle_message, as make_fixtures.RecordingPlayer feeds
     live frames. choose_move records the decision point and sends nothing."""
 
-    def __init__(self, username: str, encoders: Dict[str, object]):
+    def __init__(self, username: str, encoders: Dict[str, object], battle_format: str = FORMAT):
         # max_concurrent_battles=0: an unbounded battle count queue
         super().__init__(account_configuration=AccountConfiguration(username, None),
-                         battle_format=FORMAT, start_listening=False, max_concurrent_battles=0)
+                         battle_format=battle_format, start_listening=False, max_concurrent_battles=0)
         self.ps_client.send_message = _send_nothing
         self.encoders = encoders
         self.decisions: List[dict] = []

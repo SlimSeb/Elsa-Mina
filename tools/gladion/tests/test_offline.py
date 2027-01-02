@@ -233,6 +233,66 @@ def test_auc():
     assert O.auc(np.array([0.5, 0.5]), np.array([0, 1])) == 0.5
 
 
+def test_weighted_auc_is_auc_with_unit_weights_and_counts_repeated_rows():
+    rng = np.random.default_rng(0)
+    scores = rng.integers(0, 20, 500) / 10.0              # many ties
+    labels = rng.random(500) < 0.4
+    groups = O.auc_groups(scores, labels)
+    assert O.weighted_auc(np.ones(500), *groups) == pytest.approx(O.auc(scores, labels))
+    weights = rng.integers(0, 3, 500).astype(float)
+    repeated = np.repeat(np.arange(500), weights.astype(int))
+    assert O.weighted_auc(weights, *groups) == pytest.approx(O.auc(scores[repeated], labels[repeated]))
+
+
+# --------------------------------------------------------------------------
+# Comparing models on the same battles
+# --------------------------------------------------------------------------
+def fake_predictions(n_battles: int, accuracy: float, value_noise: float, seed: int, rows_per_side: int = 10):
+    """predict()'s output for both sides of n_battles battles: the action right with probability
+    `accuracy`, the value the result plus noise."""
+    rng = np.random.default_rng(seed)
+    n = n_battles * 2 * rows_per_side
+    truth = np.random.default_rng(99)                     # the same decisions for every model
+    action = truth.integers(0, 14, n)
+    result = np.repeat(truth.choice([-1, 1], n_battles * 2), rows_per_side)
+    right = rng.random(n) < accuracy
+    argmax = np.where(right, action, (action + 1) % 14)
+    return {"row": np.arange(n), "traj": np.repeat(np.arange(n_battles * 2), rows_per_side),
+            "action": action, "argmax": argmax, "label_ok": np.ones(n), "rating": truth.choice([1600, 1800], n),
+            "logp": np.where(right, np.log(0.6), np.log(0.05)), "result": result, "ret": result.astype(float),
+            "value": result + rng.normal(0, value_noise, n), "entropy": np.zeros(n), "turn": np.zeros(n)}
+
+
+def test_a_contrast_of_identical_predictions_is_zero():
+    p = fake_predictions(50, 0.6, 1.0, seed=0)
+    c = O.bootstrap_contrast([p, p], [-1, 1], n_boot=50)
+    assert all(c[k]["diff"] == 0 and c[k]["lo"] == 0 and c[k]["hi"] == 0 for k in O.CONTRAST_METRICS)
+    assert c["battles"] == 50
+
+
+def test_a_contrast_is_the_difference_of_the_metrics_with_an_interval_around_it():
+    base, better = fake_predictions(400, 0.55, 1.5, seed=1), fake_predictions(400, 0.62, 1.0, seed=2)
+    c = O.bootstrap_contrast([base, better], [-1, 1], n_boot=300)
+    mb, mo = O.metrics_of(base), O.metrics_of(better)
+    for k, (group, key) in {"top1_strong": ("strong", "top1"), "nll_strong": ("strong", "nll"),
+                            "top1_all": ("all", "top1"), "nll_all": ("all", "nll")}.items():
+        assert c[k]["diff"] == pytest.approx(mo[group][key] - mb[group][key])
+        assert c[k]["lo"] <= c[k]["diff"] <= c[k]["hi"]
+    assert c["value_auc"]["diff"] == pytest.approx(mo["value"]["auc"] - mb["value"]["auc"])
+    assert c["top1_all"]["lo"] > 0 and c["nll_all"]["hi"] < 0 and c["value_auc"]["lo"] > 0
+    halves = O.bootstrap_contrast([base, base, better, better], [-0.5, -0.5, 0.5, 0.5], n_boot=20)
+    assert halves["top1_all"]["diff"] == pytest.approx(c["top1_all"]["diff"])
+    assert "points" in O.describe_contrast(c, ["base", "better"])
+
+
+def test_a_contrast_refuses_predictions_of_other_decisions():
+    p, q = fake_predictions(20, 0.6, 1.0, seed=0), fake_predictions(21, 0.6, 1.0, seed=0)
+    with pytest.raises(ValueError, match="same decisions"):
+        O.bootstrap_contrast([p, q], [-1, 1], n_boot=5)
+    with pytest.raises(ValueError, match="one contrast weight"):
+        O.bootstrap_contrast([p, p], [1.0], n_boot=5)
+
+
 # --------------------------------------------------------------------------
 # Training end to end
 # --------------------------------------------------------------------------
@@ -404,3 +464,24 @@ def test_onnx_policy_plays_like_a_model(human_data, released):
     assert len(out) == 3 and all(0 <= a < 14 for a, _, _, _ in out)
     m = O.offline_metrics(policy, O.HumanData(human_data)["test"], "cpu")
     assert m["all"]["n"] > 0
+
+
+def test_offline_eval_compares_checkpoints_on_the_same_battles(human_data, tmp_path, capsys):
+    import train
+    from checkpoint import save_checkpoint
+    for seed in (0, 1):
+        torch.manual_seed(seed)
+        save_checkpoint(tmp_path / f"m{seed}.pt", GladionTransformer(PRESETS["small"]))
+    args = train.build_parser().parse_args(["offline-eval", "--ckpt", str(tmp_path / "m0.pt"), str(tmp_path / "m1.pt"),
+                                            "--data", str(human_data), "--paired", "--boot", "20", "--device", "cpu",
+                                            "--out", str(tmp_path / "eval.json")])
+    train.cmd_offline_eval(args)
+    out = json.loads((tmp_path / "eval.json").read_text())
+    (c,) = out["contrasts"]
+    assert c["contrast"] == [-1.0, 1.0] and c["models"] == [str(tmp_path / "m0.pt"), str(tmp_path / "m1.pt")]
+    assert c["top1_all"]["diff"] == pytest.approx(out[c["models"][1]]["all"]["top1"] - out[c["models"][0]]["all"]["top1"])
+    assert "compared" in capsys.readouterr().out
+    bad = train.build_parser().parse_args(["offline-eval", "--ckpt", str(tmp_path / "m0.pt"), "--data", str(human_data),
+                                           "--contrast", "1", "-1"])
+    with pytest.raises(SystemExit, match="one weight per --ckpt"):
+        train.cmd_offline_eval(bad)

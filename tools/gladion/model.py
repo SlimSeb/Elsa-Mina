@@ -13,8 +13,8 @@ Differences from the original:
   * d_model 128 (small) or 256 (medium, wide) instead of 512. FFN x2, except
     wide, whose layers (3), heads (8), FFN x4 and embedding sizes match the original.
     large has the original's d_model, heads, FFN and embedding sizes, and 5 layers.
-  * No turn history / KV cache and no JEPA auxiliary loss (each decision
-    only sees the current state).
+  * No JEPA auxiliary loss. Without `memory` (every released model up to v1.1) each decision
+    only sees the current state; with it, the original's KV cache of field tokens (below).
   * Pointer-style policy head: switch logits come from our 6 Pokémon tokens,
     move logits from the active Pokémon's move vectors. This gives a small
     model a much easier job than a plain 14-way linear head.
@@ -68,12 +68,22 @@ replays (opp_targets.py): the opponent's choice this turn (a pointer over its 6 
 tokens and its active's known and candidate move vectors, plus "a Pokémon not revealed yet"
 and "another move"), whether it terastallizes, and each opposing Pokémon's real item,
 ability, tera type and moves. forward() never reads them, so the ONNX export is unchanged.
+
+memory K (Gladion v1.2, memory.py): every token of a decision also attends to the field token
+of the battle's last K decisions, as in ps-ppo. Each layer caches that token's key and value
+(not its hidden state: re-projecting K past tokens every step would cost about as much as the
+decision); a learned age embedding per layer and window slot is added to the cached keys, so
+attention knows how far back each one is. Past tokens are keys only, and the current 15 keep the
+mask above among themselves. Training runs whole battles and builds each decision's window out of
+the batch's rows (memory.Window); inference reads a cache (memory.Past) and returns the decision's
+own token (forward_step). Both go through the same attention, plain SDPA with a boolean mask.
 """
 
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, fields, replace
-from typing import Dict, List, Optional, Sequence, Tuple
+from functools import partial
+from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import torch
@@ -83,6 +93,7 @@ import torch.nn.functional as F
 from encoder import ACT_DIM, F_FIELD, F_MON, F_MOVE, N_MONS, N_MOVES, N_SLOTS, NT, VOCAB_SIZES
 from effects import F_EFFECT
 from encoder_v2 import F_EVENT, F_HIST, F_MATCH, F_PRIOR
+from memory import Past, Window
 from opp_targets import OPP_CAND0, OPP_MOVE0, OPP_SWITCH0, OPP_UNREVEALED, n_opp_classes, opp_other
 
 N_TOKENS = 3 + N_MONS
@@ -90,6 +101,8 @@ ACTOR, CRITIC, FIELD_TOK = 0, 1, 2
 MON0 = 3
 MOVE0 = N_TOKENS        # first move token (move_tokens)
 Segment = Tuple[str, int, int]   # token type, first token, end (exclusive)
+PastKeys = Tuple[torch.Tensor, torch.Tensor, torch.Tensor]   # keys, values [B, H, K, dh], slots [B, 1, 1, K]
+Memory = Union[Window, Past]
 MOVE_POOLS = ("concat", "meanmax")
 OPP_HEADS = ("opp_query", "opp_switch", "opp_move", "opp_extra", "opp_tera", "opp_item",
              "opp_ability", "opp_tera_type", "opp_moves")
@@ -134,6 +147,8 @@ class ModelConfig:
     move_pool: str = "concat"
     # Training-only heads predicting the opponent's choice and real sets (never in forward())
     opp_heads: bool = False
+    # Gladion v1.2: attend to the field token of the battle's last `memory` decisions (0: none)
+    memory: int = 0
 
     @classmethod
     def from_dict(cls, d: dict) -> "ModelConfig":
@@ -233,12 +248,22 @@ class EncoderLayer(nn.Module):
         return torch.cat([self.ffs[t](h[:, start:end]) for t, start, end in segments], dim=1)
 
     def forward(self, x: torch.Tensor, mask: torch.Tensor,
-                segments: Optional[Sequence[Segment]] = None) -> torch.Tensor:
+                segments: Optional[Sequence[Segment]] = None,
+                past: Optional[Callable[[torch.Tensor, torch.Tensor], PastKeys]] = None) -> torch.Tensor:
+        """`past`, with memory: called with this layer's field token key and value [B, H, dh] (the
+        decision's own memory), returns the past decisions' keys and values [B, H, K, dh] and which
+        slots hold one [B, 1, 1, K]; they join the keys after the B x T tokens'."""
         B, T, D = x.shape
         h = self.norm1(x)
         q, k, v = (
             self.qkv(h).view(B, T, 3, self.n_heads, D // self.n_heads).permute(2, 0, 3, 1, 4)
         )
+        if past is not None:
+            k_past, v_past, past_mask = past(k[:, :, FIELD_TOK], v[:, :, FIELD_TOK])
+            k = torch.cat([k, k_past], dim=2)
+            v = torch.cat([v, v_past], dim=2)
+            own = mask if mask.dim() == 4 else mask[None, None]
+            mask = torch.cat([own.expand(B, 1, T, T), past_mask.expand(B, 1, T, past_mask.shape[-1])], dim=-1)
         a = F.scaled_dot_product_attention(q, k, v, attn_mask=mask)
         x = x + self.drop(self.proj(a.transpose(1, 2).reshape(B, T, D)))
         return x + self.drop(self.feed_forward(self.norm2(x), segments))
@@ -338,6 +363,11 @@ class GladionTransformer(nn.Module):
             self.register_buffer("attn_mask_full", build_attention_mask(n_full), persistent=False)
             self.register_buffer("self_attend_full", torch.eye(n_full, dtype=torch.bool),
                                  persistent=False)
+        if cfg.memory < 0:
+            raise ValueError(f"memory {cfg.memory}: the number of past decisions, 0 for none")
+        if cfg.memory:
+            # Per layer and window slot (slot K - 1: the previous decision), added to the cached keys
+            self.age_emb = nn.Parameter(torch.randn(cfg.n_layers, cfg.memory, d) * 0.02)
 
         self.apply(self._init)
         # After the others' initialization: a model with the heads has the same other weights
@@ -510,27 +540,84 @@ class GladionTransformer(nn.Module):
         return torch.cat(tokens, dim=1), key_present, move_vec, cand_vec
 
     def forward(self, obs: Dict[str, torch.Tensor]) -> Tuple[torch.Tensor, torch.Tensor]:
-        """Returns masked policy logits [B, 14] and value [B] (a scalar expected return)."""
+        """Returns masked policy logits [B, 14] and value [B] (a scalar expected return). A model
+        with memory sees no past decision: an empty cache, as at the start of a battle."""
         logits, value, _ = self.forward_train(obs)
         return logits, value
 
-    def forward_train(self, obs: Dict[str, torch.Tensor], opp: bool = False):
+    def forward_step(self, obs: Dict[str, torch.Tensor], past_kv: torch.Tensor,
+                     past_len: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """One decision of a model with memory, from its cache (memory.py): past_kv [B, L, 2, K, d]
+        and past_len [B]. Returns the logits, the value, and the decision's own token new_kv
+        [B, L, 2, d] (its field token's key and value at each layer) for the next decisions'
+        cache (memory.append). What the ONNX export runs."""
+        x, move_vec, _, fields = self._transform(obs, Past(past_kv, past_len))
+        logits, value, _ = self._heads(obs, x, move_vec)
+        # [B, H, dh] each -> [B, L, 2, d], the sizes written out so that the export knows them
+        d = self.cfg.d_model
+        new_kv = torch.cat([torch.cat([k.reshape(-1, d), v.reshape(-1, d)], dim=1) for k, v in fields],
+                           dim=1).reshape(-1, len(fields), 2, d)
+        return logits, value, new_kv
+
+    def forward_train(self, obs: Dict[str, torch.Tensor], opp: bool = False,
+                      memory: Optional[Memory] = None):
         """Like forward(), plus the value logits [B, bins] (None for a scalar head). With `opp`,
-        a 4th output: the opponent heads' outputs (opp_logits)."""
+        a 4th output: the opponent heads' outputs (opp_logits). `memory` (a model with memory):
+        each row's past decisions, rows of the same batch (memory.Window, training) or a cache
+        (memory.Past)."""
         if opp and not self.cfg.opp_heads:
             raise ValueError("this model has no opponent heads (ModelConfig.opp_heads)")
-        mon_feats = obs["mon_feats"]
+        x, move_vec, cand_vec, _ = self._transform(obs, memory)
+        logits, value, value_logits = self._heads(obs, x, move_vec)
+        if opp:
+            return logits, value, value_logits, self.opp_logits(obs, x, move_vec, cand_vec)
+        return logits, value, value_logits
+
+    def _transform(self, obs: Dict[str, torch.Tensor], memory: Optional[Memory] = None):
+        """The tokens after the transformer [B, T, d], the move vectors, the candidate move
+        vectors, and with `memory` each layer's field token key and value [B, H, dh]."""
+        if memory is not None and not self.cfg.memory:
+            raise ValueError("this model has no memory (ModelConfig.memory)")
         x, key_present, move_vec, cand_vec = self._embed(obs)
-        B, d = x.shape[0], self.cfg.d_model
         mask = self.attention_mask(key_present)
         segments = self.segments
+        fields: List[Tuple[torch.Tensor, torch.Tensor]] = []
         for i, layer in enumerate(self.layers):
             if i == self.inject_at:
                 x, key_present = self._inject_matchups(obs, x, key_present)
                 mask, segments = self.attention_mask(key_present, full=True), self.segments_full
-            x = layer(x, mask, segments)
-        x = self.final_norm(x)
+            past = None if memory is None else partial(self._past_keys, memory, i, fields)
+            x = layer(x, mask, segments, past)
+        return self.final_norm(x), move_vec, cand_vec, fields
 
+    def _past_keys(self, memory: Memory, layer: int, fields: List[Tuple[torch.Tensor, torch.Tensor]],
+                   field_k: torch.Tensor, field_v: torch.Tensor) -> PastKeys:
+        """Layer `layer`'s past keys and values [B, H, K, dh] and filled slots [B, 1, 1, K], given
+        this decision's own field key and value [B, H, dh] (kept in `fields`). The age embedding
+        joins the keys."""
+        fields.append((field_k, field_v))
+        window = self.cfg.memory
+        heads, head_dim = field_k.shape[1], field_k.shape[2]
+        if isinstance(memory, Window):
+            index = memory.index                                          # [B, K], -1 = empty
+            filled = index >= 0
+            rows = index.clamp_min(0)
+            k_past = field_k[rows].transpose(1, 2)                        # [B, K, H, dh] -> [B, H, K, dh]
+            v_past = field_v[rows].transpose(1, 2)
+        else:
+            kv = memory.kv[:, layer].to(field_k.dtype)                    # [B, 2, K, d]
+            k_past = kv[:, 0].reshape(-1, window, heads, head_dim).transpose(1, 2)
+            v_past = kv[:, 1].reshape(-1, window, heads, head_dim).transpose(1, 2)
+            slots = torch.arange(window, device=kv.device)
+            filled = slots.unsqueeze(0) >= window - memory.length.unsqueeze(1)
+        age = self.age_emb[layer].to(k_past.dtype).view(window, heads, head_dim).transpose(0, 1)
+        return k_past + age, v_past, filled[:, None, None, :]
+
+    def _heads(self, obs: Dict[str, torch.Tensor], x: torch.Tensor, move_vec: torch.Tensor):
+        """The masked policy logits [B, 14], the value [B] and the value logits (None for a scalar
+        head), from the final tokens."""
+        mon_feats = obs["mon_feats"]
+        B, d = x.shape[0], self.cfg.d_model
         actor = x[:, ACTOR]                              # [B, d]
         critic = x[:, CRITIC]
         our_mons = x[:, MON0 : MON0 + N_SLOTS]           # [B, 6, d]
@@ -572,8 +659,6 @@ class GladionTransformer(nn.Module):
         else:
             value_logits = self.value_head(critic)
             value = torch.softmax(value_logits, dim=-1) @ self.value_support
-        if opp:
-            return logits, value, value_logits, self.opp_logits(obs, x, move_vec, cand_vec)
         return logits, value, value_logits
 
     def opp_logits(self, obs: Dict[str, torch.Tensor], x: torch.Tensor, move_vec: torch.Tensor,

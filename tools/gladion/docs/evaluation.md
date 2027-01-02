@@ -21,7 +21,21 @@ split (`--split`, default `test`: the newest battles): top-1 agreement and NLL a
 `--min-rating` (1700) or more and against all, the value's AUC at telling won from lost battles' decisions,
 its MSE to the return, and its calibration (by value bin: mean value, mean return, win rate). For a
 checkpoint with opponent heads, on a dataset with their targets, it adds their metrics
-(`offline.opp_metrics`, see [model.md](model.md#opponent-heads)).
+(`offline.opp_metrics`, see [model.md](model.md#opponent-heads)). For a checkpoint with memory, it reads
+whole battles and adds the same metrics with an empty cache at every decision and with the cache emptied
+once per battle ([model.md](model.md#memory-gladion-v12-in-development)).
+
+To compare models on the same battles, with intervals:
+
+```bash
+python train.py offline-eval --ckpt A B C --data data/<name> --paired                     # B - A, C - A
+python train.py offline-eval --ckpt A1 A2 B1 B2 --data data/<name> --contrast -0.5 -0.5 0.5 0.5   # mean of B's seeds - mean of A's
+```
+
+`--paired` gives each model's difference with the first, `--contrast` one weighted sum of the models (a
+weight per `--ckpt`): top-1 and NLL (1700+ and all) and value AUC, each with a 95% interval from `--boot`
+(1,000) resamples of whole battles, both sides of a battle together (`offline.bootstrap_contrast`). The
+decisions of one battle are not independent: resampling rows would give intervals too narrow.
 
 NLL cannot fall below how unpredictable humans are, while strength can keep improving: small top-1 and NLL
 gains can hide large gains in games.

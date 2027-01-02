@@ -4,10 +4,11 @@ What a model sees, how it is built, how it is trained, and what its export must 
 
 Code: `encoder.py` (V1) and `encoder_v2.py` (set priors, history, move effects, events, matchups, by flag);
 `setpriors.py`, `history.py`, `effects.py`, `damage.py` (the matchup damage estimate); `model.py`
-(`GladionTransformer`, `ModelConfig`, the size presets); `checkpoint.py` (weights, config, optimizer, set
-priors); `offline.py` (BC, AWBC, the value loss, the offline metrics); `train.py` (the CLI: `offline`,
-`offline-eval`, `eval`, `elo`); `runtime.py` (logging, the CUDA setup, the Showdown launcher, memory
-reporting); `export_onnx.py`.
+(`GladionTransformer`, `ModelConfig`, the size presets); `memory.py` (the memory of past decisions: windows,
+truncation, the cache); `checkpoint.py` (weights, config, optimizer, set priors); `offline.py` (BC, AWBC,
+the value loss, the offline metrics, comparing models); `train.py` (the CLI: `offline`, `offline-eval`,
+`eval`, `elo`); `runtime.py` (logging, the CUDA setup, the Showdown launcher, memory reporting);
+`export_onnx.py`; `bench_onnx.py` (an export in float32 and int8 on the parity fixtures).
 
 ## The observation
 
@@ -151,6 +152,51 @@ top-1, and recall@4 of the moves not revealed yet (the 4 likeliest among those o
 They are not the auxiliary heads of the old self-play ablations, whose `aux_*` weights old checkpoints drop
 when they load. Gladion v1.1 trained with them.
 
+### Memory (Gladion v1.2, in development)
+
+`--memory K` gives a new model a memory of its battle's last K decisions, as ps-ppo's cache of field tokens
+(`memory.py`). Each decision leaves one token: its field token's key and value at every layer (the field
+token gathers the whole state, and is the one ps-ppo carries). The next decisions' tokens attend to the
+last K of them on top of their own 15: past tokens are keys only, and the current tokens keep the usual
+mask among themselves. A learned age embedding per layer and window slot joins the cached keys, so that
+attention knows how far back each one is. Caching keys and values rather than hidden states (ps-ppo runs
+its layers again on its 64 past slots) adds only the attention over them to a decision.
+
+What adds a token, the same in Python and in C#: one per decision point, in order, each poke-env
+`choose_move` on a request that asks for a choice (the start of a turn, a forced switch after a faint, a
+mid-turn switch such as U-turn or Eject Button); none for `wait` requests, team preview or after the end. A
+re-decision of the same point after Showdown rejects a choice (`|error|[Invalid choice]` or `[Unavailable
+choice]`, a switch while trapped) replaces its token. The token depends on the observation only, never on
+the action chosen: it is known before the search runs and the same for every candidate. In the human
+dataset every row is one decision point, in order (the input log only holds accepted choices). A cache
+that cannot be rebuilt (a restart, a reconnection, a strategy switch mid-battle) starts empty.
+
+Training reads whole battles (`--batch-by battle`, the default and the only choice with memory):
+minibatches of whole trajectories, about `--minibatch` rows each, shuffled by chunk folder and within
+buffers of `--buffer-folders` (4) folders. Each layer builds each row's window out of the batch's rows
+(`memory.Window`), which is a block-causal mask over the battle's tokens, linear in the battle's length.
+`tests/test_memory.py` checks it against that mask written out with plain SDPA, and against running the
+battle one decision at a time with a cache, in PyTorch and in ONNX Runtime. `--memory-trunc` (0.25) of
+the battles are cut at a random decision, from which they only see what came after, as after a restart.
+The validation, the ordered pass and the test metrics read whole battles too; the test metrics add the
+model with an empty cache at every decision (`memory empty`: what playing without its memory costs) and
+with its cache emptied once per battle (`memory reset`). `--batch-by battle` without memory is the
+ablation's control.
+
+The cache of a battle (`large`, 5 layers of d_model 512: 20 KiB per decision in float32):
+
+| K | float32 | float16 | 20 battles, float32 |
+|---|---|---|---|
+| 32 | 640 KiB | 320 KiB | 12.5 MiB |
+| **64** | 1.25 MiB | 640 KiB | 25 MiB |
+| 128 | 2.5 MiB | 1.25 MiB | 50 MiB |
+
+K = 64: on the Mac's 9.4k battles, 1.6% of the decisions come more than 64 decisions into their battle side,
+13.6% more than 32, 0.2% more than 128 ([results.md](results.md#gladion-v12-memory-dec-2026-in-progress)).
+
+No released model has memory. `players.py` (`eval`, `elo`) and `offline.OnnxPolicy` refuse one for now:
+measure its checkpoint with `offline-eval`.
+
 ### Sizes
 
 | `--size` | d_model / layers / heads | FFN | Value head | Parameters (V2.1 observation) |
@@ -183,6 +229,24 @@ config fields that shape the observation, the set priors file and its sha256, an
 and move effect features (including what the C# tracker must keep beyond poke-env's state). The outputs are
 `logits [B, 14]` and `value [B]`. `tests/test_export_contract.py` checks the contract. Two models trained on
 the same observation (same encoder flags and set priors) export the same `encoder_spec.json`.
+
+A model with [memory](#memory-gladion-v12-in-development) takes two more inputs after the observation's:
+`past_kv` float32 `[B, L, 2, K, d_model]`, each layer's cached keys (0) and values (1), oldest slot first,
+the last `past_len` slots filled and the others zeros, and `past_len` int64 `[B]`. It returns a third
+output, `new_kv [B, L, 2, d_model]`, the decision's own token: after the decision, drop slot 0, shift the
+others down and write `new_kv` into slot K - 1 (`past_len` + 1, at most K). Its `encoder_spec.json` gains a
+`"memory"` section (the window, the shapes, the slot rule and which decisions add a token); every other
+spec is unchanged.
+
+`--int8` also writes `gladion.int8.onnx`: ONNX Runtime's dynamic quantization of every constant weight
+(`MatMulConstBOnly`: the MatMuls with a constant weight, the Gemms it turns into MatMuls, and the move MLP's
+second use, which reads its weights through an Identity the export bypasses first). The attention's
+products stay float32, the cache's included. `bench_onnx.py --model <folder>` compares a model's two graphs
+on its parity fixtures, each in its own process with ElsaMina's session options: how often they pick the
+same action, the milliseconds per decision on one thread, the session's memory; it writes the int8 graph
+outside the model's folder and carries the cache of a model with memory through each fixture. On v1.1: 21.4
+MiB instead of 82, 3.2 ms instead of 8.5, the same action on 97.4% of 1,252 decisions
+([results.md](results.md#gladion-v12-memory-dec-2026-in-progress)). ElsaMina does not read int8 graphs yet.
 
 ## Offline training
 
@@ -243,6 +307,11 @@ from the CPU quota (`runtime.usable_cpus()`), not the host's core count, so a co
 | `--move-pool` | `concat` | `concat` or `meanmax` ([Move pooling](#move-pooling)); with `--init`, only the checkpoint's own |
 | `--opp-heads` | off | training-only opponent heads, on a new model or added to `--init`'s; the dataset needs their targets |
 | `--opp-coef` | 0.5 | x the opponent heads' loss (0: not trained) |
+| `--memory` | 0 | a new model's memory of the last N decisions ([Memory](#memory-gladion-v12-in-development)); with `--init`, only the checkpoint's own |
+| `--memory-trunc` | 0.25 | memory: the share of battles cut at a random decision |
+| `--batch-by` | `row`, `battle` with memory | `row`: shuffled rows; `battle`: minibatches of whole battles (the only choice with memory) |
+| `--buffer-folders` | 4 | `--batch-by battle`: chunk folders shuffled together |
+| `--train-battles`, `--subset-seed` | all, 0 | train on about this many battles: whole chunk folders drawn with the seed (validation and test stay whole) |
 | `--algo`, `--weight`, `--beta`, `--max-weight` | `bc`, `exp`, 1, 20 | above |
 | `--warmup-epochs`, `--gae-lambda`, `--vf-coef` | 1, 0.95, 0.5 | above |
 | `--device` | `auto` | `auto`, `cuda`, `cuda:N` or `cpu` |

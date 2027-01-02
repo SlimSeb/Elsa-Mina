@@ -22,6 +22,8 @@ $P -m pytest tests
 | `stats.py` | Smogon's monthly usage and analysis sets, cached in `data/stats` |
 | `baseline.py` | teams from those statistics, no training |
 | `extract.py` | teams from public replays' battle logs |
+| `complete.py` | whole teams for every battle: what the logs revealed or imply, the rest filled in by the model |
+| `set_priors.py` | what each species probably has, for `tools/gladion`: ladder sets with Smogon's frequencies |
 | `splits.py` | the time split, for this model and the win predictor |
 | `tokens.py` | a team as 48 tokens, the vocabulary and its JSON spec, legality masks |
 | `counts.py` | the conditional counter, and the usage prior added to the model's logits |
@@ -93,6 +95,53 @@ December were used once, for this table (first guess right, or in the first four
 Hide unknown abilities as MASK when generating, as training does, never as UNKNOWN: that says the ability never showed in
 battle, which rules out the Pokemon that announce theirs. Zamazenta was then in 3% of the teams instead of about 20%. The
 prediction scores do not show such a mistake: check the species of generated teams too (`report.py`).
+
+## Whole teams for every battle
+
+    python complete.py --ckpt runs/base-full/best.pt        # -> data/gen9ou/complete.jsonl
+    python complete.py --ckpt runs/base-full/best.pt --since 2026-12-05 --out data/gen9ou/recent.jsonl
+
+`tools/gladion` learns to play from what each player saw, their own team in full included
+([its docs](../gladion/docs/data.md#battles-without-an-input-log-gen9ou)). `complete.py` gives it both teams of each
+battle. A player's battles with the same six are one team while they agree, and what none of them showed is drawn by the
+model; `guessed` lists it. Unlike `teams.jsonl` for this model, merging leaks nothing: the player knew the whole team in
+every one of these battles.
+
+What a log implies is read too. Checked on 500 random battles, where the real items are known:
+
+| The log shows | So | Checked |
+|---|---|---|
+| no damage from Stealth Rock on the way in | it holds Heavy-Duty Boots | right 135 times of 135 |
+| a third of its HP back after a stay on the bench | it has Regenerator | right 68 times of 68 |
+| two moves in one stay | no Choice item | never wrong (781 holders) |
+| an attack without recoil, a turn without healing, hazard damage, a KO from full HP... | no Life Orb, Leftovers, Boots, Focus Sash... | never wrong on an item no log showed |
+
+The model never draws an item refused this way (`TeamGenerator.fill(refused=...)`, which the bot does not need).
+
+## Set priors for Gladion
+
+    python set_priors.py                       # -> data/gen9ou/set_priors.json, from complete.jsonl
+    python set_priors.py --check 2026-12-01    # measure them on the battles from that day on
+
+Gladion's encoder is told what an opposing Pokemon probably has, given what it has shown. For random battles that comes
+from Showdown's own sets; here a species gets 20 to 200 whole sets, as many of each as players use. Smogon's usage says
+how often each move, item, ability and Tera type is played but not which ones go together, and ladder teams say the
+opposite: so the sets are `complete.py`'s, weighted until their frequencies are Smogon's.
+
+Measured on what December's battles revealed (775 teams), with priors made of the teams from before December and
+November's usage. The encoder shows 8 moves and 4 items of each opposing Pokemon:
+
+| | Random battle sets | Usage and analyses only | Teams fitted to usage |
+|---|---|---|---|
+| The next move is among the 8 shown | 76.8% | 89.1% | 94.8% |
+| Its log loss | 2.97 | 2.10 | 1.78 |
+| The item is among the 4 shown | 0% (they have none) | 85.4% | 91.3% |
+| Tera type log loss | 4.11 | 2.16 | 1.51 |
+
+Reveals are not what is played (Leftovers show more than they are used), so this compares ways to make priors: it is not
+how often the model will be right.
+
+A model keeps the priors it was trained with. New ones are for the next model.
 
 ## Win predictor
 

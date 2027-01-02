@@ -388,6 +388,16 @@ class EncoderV2(EncoderV1):
         return out
 
     def _priors_spec(self) -> dict:
+        spec = self._random_battle_priors_spec()
+        if self.priors.has_items:
+            spec["set_priors"].update(
+                source_files="tools/teambuilder/set_priors.py (Smogon usage and ladder teams)",
+                choice_possible="revealed Choice Band/Scarf/Specs; or item unknown and a consistent role "
+                                "holds one of them; a known empty item -> 0",
+                items="a role's item; [] = holds none")
+        return spec
+
+    def _random_battle_priors_spec(self) -> dict:
         return {
             "set_priors": {
                 "file": "set_priors.json",

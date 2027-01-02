@@ -22,7 +22,8 @@ outside MOVE_VOCAB (recharge), and a move while our view has no opposing active.
 Real sets come from the opponent's first non-wait request (items not consumed yet), for each of
 our view's opposing slots (by ident, "p2: Garchomp"): the item as encoder.item_id hashes it
 (PAD_ID for none), the base ability (ABILITY_VOCAB), the tera type (an index into
-encoder.TYPES) and the moves (MOVE_VOCAB ids, 0 = none). Slots not revealed yet: -1.
+encoder.TYPES) and the moves (MOVE_VOCAB ids, 0 = none). Slots not revealed yet: -1. In a battle rebuilt
+from its public log (spectator.py), the opponent's request says what was `guessed` of each set: -1 too.
 """
 
 from __future__ import annotations
@@ -79,11 +80,16 @@ def set_targets(request: Optional[dict], opponent_team: Sequence[str]) -> Dict[s
         mon = by_ident.get(ident)
         if mon is None:
             continue
-        item[j] = item_index(mon.get("item"))
-        ability[j] = E.ABILITY_VOCAB.get(E.to_id_str(mon.get("baseAbility") or ""), NO_TARGET)
+        guessed = mon.get("guessed") or ()
+        if "item" not in guessed:
+            item[j] = item_index(mon.get("item"))
+        if "ability" not in guessed:
+            ability[j] = E.ABILITY_VOCAB.get(E.to_id_str(mon.get("baseAbility") or ""), NO_TARGET)
         tera_type = (mon.get("teraType") or "").lower()
-        tera[j] = TERA_TYPES.index(tera_type) if tera_type in TERA_TYPES else NO_TARGET
-        ids = [E.MOVE_VOCAB.get(E.to_id_str(m), E.UNK_ID) for m in (mon.get("moves") or [])][:E.N_MOVES]
+        if tera_type in TERA_TYPES and "tera" not in guessed:
+            tera[j] = TERA_TYPES.index(tera_type)
+        ids = [NO_TARGET if m in guessed else E.MOVE_VOCAB.get(E.to_id_str(m), E.UNK_ID)
+               for m in (mon.get("moves") or [])][:E.N_MOVES]
         moves[j] = ids + [E.PAD_ID] * (E.N_MOVES - len(ids))
     return {"opp_item": item, "opp_ability": ability, "opp_tera_type": tera, "opp_moves": moves}
 

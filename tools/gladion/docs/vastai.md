@@ -133,6 +133,84 @@ EOF
 The box only needs the code, the models and the dataset: never put credentials on it (a GitHub login,
 the bot's `config.json`, cloud keys).
 
+## Gladion v1.2's memory ablation
+
+Step A of Gladion v1.2 ([results.md](results.md#gladion-v12-memory-dec-2026-in-progress) has the arms and
+the bar): five `wide-medium` runs on 50k battles of `human-v21-20261128`, the same subset for all, then
+the comparison on the test battles. Rent and upload as above, from a checkout of the branch with the memory
+code (the upload copies the working tree), with:
+
+```bash
+export VPORT=<port> VHOST=root@<ip> D=data/human-v21-20261128 R=human-v21-20261128
+```
+
+**Check that the dataset regroups into whole battles** (every trajectory contiguous, in step order, in one
+chunk folder; it reads two columns, a few minutes). It also gives the trajectory lengths that chose K = 64:
+
+```bash
+ssh -p $VPORT $VHOST "cd /workspace/Elsa-Mina/tools/gladion && /venv/main/bin/python - $D" <<'EOF'
+import sys
+import numpy as np
+from dataset import ShardDataset
+for split in ("train", "val", "test"):
+    lengths = ShardDataset(f"{sys.argv[1]}/{split}", val_frac=0.0).trajectory_lengths()
+    print(f"{split}: {len(lengths)} sides, decisions per side median {np.median(lengths):.0f}, p99 "
+          f"{np.percentile(lengths, 99):.0f}, max {lengths.max()}; beyond 64: "
+          f"{np.maximum(lengths - 64, 0).sum() / lengths.sum():.2%}")
+EOF
+```
+
+A `ValueError` there stops the ablation: the dataset would need rebuilding.
+
+**First wave**: A0, A1 and A2 with seed 1, side by side. Each run takes half the CPU quota's threads
+(`runtime.usable_cpus()`): check throttling with the `cpu.stat` commands above once they run, and if it
+climbs, stop one (`Ctrl+C`) and run it after the others.
+
+```bash
+ssh -p $VPORT $VHOST "G=/workspace/Elsa-Mina/tools/gladion D=$D"'
+A="python train.py offline --data $D --size wide-medium --move-pool meanmax --opp-heads --algo awbc --epochs 8 --amp bf16 --device cuda:0 --train-battles 50000 --subset-seed 0"
+tmux new-session -d -s ssh_tmux -n a0 2>/dev/null || tmux new-window -d -t ssh_tmux -n a0
+tmux new-window -d -t ssh_tmux -n a1s1; tmux new-window -d -t ssh_tmux -n a2s1; tmux set -g mouse on; sleep 3
+tmux send-keys -t ssh_tmux:a0 "cd $G && $A --seed 1 --batch-by row --ckpt-dir checkpoints/v12a/a0 --run v12a-a0" Enter
+tmux send-keys -t ssh_tmux:a1s1 "cd $G && $A --seed 1 --batch-by battle --ckpt-dir checkpoints/v12a/a1s1 --run v12a-a1s1" Enter
+tmux send-keys -t ssh_tmux:a2s1 "cd $G && $A --seed 1 --memory 64 --ckpt-dir checkpoints/v12a/a2s1 --run v12a-a2s1" Enter'
+```
+
+Each log's first lines must name the same subset (`training on N of M battles: K chunk folders drawn with
+seed 0`). **Second wave**, once the first is done: A1 and A2 with seed 2.
+
+```bash
+ssh -p $VPORT $VHOST "G=/workspace/Elsa-Mina/tools/gladion D=$D"'
+A="python train.py offline --data $D --size wide-medium --move-pool meanmax --opp-heads --algo awbc --epochs 8 --amp bf16 --device cuda:0 --train-battles 50000 --subset-seed 0"
+tmux new-window -d -t ssh_tmux -n a1s2; tmux new-window -d -t ssh_tmux -n a2s2; sleep 3
+tmux send-keys -t ssh_tmux:a1s2 "cd $G && $A --seed 2 --batch-by battle --ckpt-dir checkpoints/v12a/a1s2 --run v12a-a1s2" Enter
+tmux send-keys -t ssh_tmux:a2s2 "cd $G && $A --seed 2 --memory 64 --ckpt-dir checkpoints/v12a/a2s2 --run v12a-a2s2" Enter'
+```
+
+**Compare**, once all five are done: the bar's contrast (A2's seeds minus A1's), then every arm against
+A1 with seed 1 (A0's cost of batching by battle, each arm's seed gap). Both print A2's metrics with an
+empty cache and with the cache emptied once per battle too:
+
+```bash
+ssh -p $VPORT $VHOST "G=/workspace/Elsa-Mina/tools/gladion D=$D"'
+C=checkpoints/v12a; E="python train.py offline-eval --data $D --device cuda:0"
+tmux new-window -d -t ssh_tmux -n eval; sleep 3
+tmux send-keys -t ssh_tmux:eval "cd $G && mkdir -p runs/v12a && $E --ckpt $C/a1s1/offline.pt $C/a1s2/offline.pt $C/a2s1/offline.pt $C/a2s2/offline.pt --contrast -0.5 -0.5 0.5 0.5 --out runs/v12a/contrast.json && $E --ckpt $C/a1s1/offline.pt $C/a0/offline.pt $C/a1s2/offline.pt $C/a2s1/offline.pt $C/a2s2/offline.pt --paired --out runs/v12a/paired.json" Enter'
+```
+
+Then copy `checkpoints/v12a` (about 0.4 GB) and `runs/` home, compare checksums and check the checkpoints'
+imports as above, before destroying the box:
+
+```bash
+rsync -a -e "ssh -p $VPORT" $VHOST:/workspace/Elsa-Mina/tools/gladion/checkpoints/v12a checkpoints/
+rsync -a -e "ssh -p $VPORT" $VHOST:/workspace/Elsa-Mina/tools/gladion/runs/ runs/
+```
+
+Time, an estimate before any run: each run reads 2.7M training decisions an epoch, a ninth of v1.1's,
+with a model a fifth of `large`'s, and scores the whole validation split every epoch; about 1.5 hours a
+run alone, 4 to 5 hours of box time for both waves and the comparison, plus the upload. The first `epoch
+1/8` lines give the real pace.
+
 ## Moving to another box
 
 When a box goes bad, the new one can copy everything from the old one instead of from home: 4.8 GB took

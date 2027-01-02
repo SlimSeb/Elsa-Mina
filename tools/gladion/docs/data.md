@@ -5,7 +5,7 @@ on its own Showdown version, and encode every decision into the dataset `train.p
 
 Code: `collect_replays.py` (downloads), `showdown_versions.py` (a built Showdown checkout per server
 version), `resim.js` (re-simulates input logs on one), `resim.py` (judges re-simulations, checks the bot's
-own games), `human_data.py` (builds the dataset), `dataset.py` (the sharded on-disk format and its
+own games), `spectator.py` (rebuilds battles that have no input log), `human_data.py` (builds the dataset), `dataset.py` (the sharded on-disk format and its
 streaming loader), `opp_targets.py` (the opponent heads' targets).
 
 ## Collecting replays
@@ -25,7 +25,8 @@ python collect_replays.py --summary                          # what is on disk: 
 Only random formats have an input log: replays of formats where players bring their own teams (gen9ou...)
 are served without one (checked 2026-12-13 on every gen9ou replay sampled, rated or not), presumably since it would
 reveal both teams. The collector skips them as unusable unless given `--log-only`, which keeps their battle
-log: what spectators saw, each player's rating on its `|player|` line. They cannot be re-simulated.
+log: what spectators saw, each player's rating on its `|player|` line. They cannot be re-simulated, but
+[rebuilt](#battles-without-an-input-log-gen9ou) from that log and a guess of both teams.
 
 Two sweeps share the requests: the **head** fetches what was uploaded since the last head sweep, every
 `--head-every` seconds, and the **backfill** pages back through older uploads in between, down to
@@ -108,6 +109,52 @@ Details for reading the code:
   by both sides, the first request is 2).
 - poke-env counts a battle at `|init|battle` and waits for that count at `|win|`, so `resim.side_decisions`
   prepends it; it reads the format from the room name, so the tag is `battle-<replay id>`.
+
+## Battles without an input log (gen9ou)
+
+`spectator.py` rebuilds what each player's client received from the public log and both teams. The teams come
+from the team builder: `complete.py` puts together what a player's battles revealed, then fills in the rest
+([how](../../teambuilder/README.md#whole-teams-for-every-battle)).
+
+```bash
+(cd ../teambuilder && P=../gladion/.venv/bin/python && $P complete.py --ckpt runs/base-full/best.pt && $P set_priors.py)
+python human_data.py replays/human/gen9ou --format gen9ou --encoder-from ../../src/ElsaMina.Battles/Models/GladionV1_1_22M \
+    --teams ../teambuilder/data/gen9ou/complete.jsonl --set-priors ../teambuilder/data/gen9ou/set_priors.json \
+    --out data/human-gen9ou
+```
+
+The log shows where each pair of choices came in, so every request goes back to its place. The choice is what
+the player's Pokémon did next; what it could choose (Choice items, Taunt, Encore, trapping, PP...) is tracked
+from the log. Everything after that is the same as for a re-simulated battle: poke-env, encoder, shards.
+
+```bash
+python spectator.py check replays/human/<gen9randombattle folder> --limit 60 --encode   # hides their input logs
+```
+
+| Checked against the real requests, given the real teams | 300 random battles | 160 simulated gen9ou battles |
+|---|---|---|
+| Requests that differ, beyond what a percentage of HP hides | 82 of 21,059 (0.4%) | 0 of 18,717 |
+| Choices read wrong | 0 of 16,785 | 0 of 16,080 |
+| Choices that never showed (no label) | 9% | 5% |
+
+The simulated battles are random players' with completed ladder teams. The differences left are the stats of
+Minior and Meloetta in their other forme, Morpeko's forme name, a Pokémon that transformed (its PP, a Ditto sent
+out first).
+
+What this data is not:
+- **Own sets are partly guessed.** In a sample of 1,535 battles (Dec 2026) the logs had not shown 39% of the
+  items, 31% of the abilities, 75% of the Tera types and 42% of the moves; EVs and natures are always guessed.
+  `battles.jsonl` has the `known` share of each side, and `--min-known 0.6` drops the sides below it. The
+  opponent heads get no target for a guess.
+- **A side with a Zoroark is dropped**: the log does not say which Pokémon was really out.
+- **Leads are not a decision.** The lead chosen at team preview is in the rebuilt lines, but poke-env asks for
+  no action there, and the encoders only show an opposing Pokémon once it has been out.
+
+**Set priors.** `--set-priors` replaces the random battle priors of `--encoder-from` with the format's own
+([how they are made](../../teambuilder/README.md#set-priors-for-gladion)). They are stored in the dataset, so
+changing them means building it again; the model trained on it takes them (also with `--init` and a random battle
+model) and exports them as its `set_priors.json`. Their sets have items, which random battle ones don't: the item
+priors are filled in, and a Choice item is possible when a set left holds one (`setpriors.py` and `SetPriors.cs`).
 
 ## The dataset
 

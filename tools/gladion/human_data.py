@@ -3,6 +3,9 @@ Human replays -> training shards for offline RL (train.py offline), from their r
 
     python human_data.py replays/human/gen9randombattle replays/human/gen9randombattle-first-step-zipped \
         --encoder-from ../../src/ElsaMina.Battles/Models/GladionV1_22M --out data/human-v21
+    python human_data.py replays/human/gen9ou --format gen9ou --out data/human-gen9ou \
+        --encoder-from ../../src/ElsaMina.Battles/Models/GladionV1_1_22M \
+        --teams ../teambuilder/data/gen9ou/complete.jsonl --set-priors ../teambuilder/data/gen9ou/set_priors.json
 
 Per battle (resim.py): re-simulated on its own Showdown version, and kept only when it replays
 exactly (its omniscient view equals the replay's log). Battles forfeited (or timed out) before
@@ -14,6 +17,12 @@ the input log choice that answered it is mapped to the 14 actions (analyze_repla
 moves by name, `switch N` = the request's N-th Pokémon, terastallize = +4). A choice that maps to
 no action legal in poke-env's mask keeps its step, unlabelled (action -1): the trajectory stays
 whole for the returns and advantages.
+
+With --teams (formats with player-built teams: no input log), a battle is rebuilt from its public log and
+both teams instead (spectator.py). The teams are partly guessed (tools/teambuilder/complete.py): battles.jsonl
+says how much of each was `known`, and --min-known drops the sides that revealed too little. A choice that
+never showed (asleep, fainted first...) is an unlabelled step. --set-priors gives the encoder the format's own
+set priors (tools/teambuilder/set_priors.py) instead of the random battle ones of --encoder-from.
 
 Rewards: after each decision, --faint-reward x (their Pokémon fainted - ours) until the next
 one, and the result on the last (+1 win, -1 loss, 0 tie). `ret` is the discounted return
@@ -60,7 +69,7 @@ import numpy as np
 
 from dataset import ShardWriter, discounted_returns, write_meta
 from opp_targets import OPP_EXTRA, side_targets
-from resim import (SIDES, ResimWorker, answered_choices, as_choice, judge, read_replay,
+from resim import (SERVER_MESSAGE, SIDES, Replay, ResimWorker, answered_choices, as_choice, judge, read_replay,
                    replay_files, side_decisions)
 from showdown_versions import BuildFailed, DEFAULT_ROOT, ShowdownVersions, short
 
@@ -82,12 +91,15 @@ MODEL_FLAGS = ("encoder_version", "cand_moves", "history", "history_tokens", "ma
 # --------------------------------------------------------------------------
 # The student's encoder
 # --------------------------------------------------------------------------
-def load_encoder(source: Optional[str]):
+def load_encoder(source: Optional[str], sets: Optional[Path] = None):
     """(encoder, model flags, set priors dict or None) of --encoder-from: a .pt checkpoint, a
-    released model's folder (its encoder_spec.json and set_priors.json), or None for V1."""
+    released model's folder (its encoder_spec.json and set_priors.json), or None for V1.
+    `sets`: a sets file whose priors replace the source's."""
     from encoder_v2 import EncoderV1, encoder_for
     from model import ModelConfig
     if source is None:
+        if sets is not None:
+            raise SystemExit("--set-priors needs --encoder-from: the default encoder, V1, reads no set priors")
         return EncoderV1(), {"encoder_version": 1}, None
     path = Path(source)
     if path.is_dir() or path.name == "encoder_spec.json":
@@ -105,6 +117,11 @@ def load_encoder(source: Optional[str]):
         encoder = encoder_for(cfg, priors)
         flags = {k: getattr(cfg, k) for k in MODEL_FLAGS}
     priors = getattr(encoder, "priors", None)
+    if sets is not None:
+        from setpriors import SetPriors
+        if priors is None:
+            raise SystemExit("--set-priors: --encoder-from's encoder reads no set priors")
+        priors = encoder.priors = SetPriors.from_sets_file(sets)
     return encoder, flags, (priors.to_dict() if priors is not None else None)
 
 
@@ -185,6 +202,40 @@ def encode_side(res, side: str, encoder, result: float, faint_reward: float, gam
     return rows, stats
 
 
+def given_up(replay: Replay) -> bool:
+    """The battle ended with a forfeit or on the timer."""
+    return ">forcelose" in replay.inputlog or not replay.inputlog and any(
+        line.startswith("|-message|") and SERVER_MESSAGE.match(line[len("|-message|"):]) for line in replay.log)
+
+
+# --------------------------------------------------------------------------
+# Teams of the battles without an input log (tools/teambuilder/complete.py)
+# --------------------------------------------------------------------------
+TEAM_FIELDS = 6 * (3 + 4)   # an item, an ability, a tera type and four moves per Pokémon
+
+
+def index_teams(path: Path) -> Dict[str, Dict[str, int]]:
+    """battle id -> side -> where its team's line starts in the file."""
+    index: Dict[str, Dict[str, int]] = {}
+    offset = 0
+    with open(path, "rb") as file:
+        for line in file:
+            for battle, side in json.loads(line[:line.index(b',"first":')] + b"}")["battles"]:
+                index.setdefault(battle, {})[side] = offset
+            offset += len(line)
+    return index
+
+
+def read_team(file, offset: int) -> List[dict]:
+    file.seek(offset)
+    return json.loads(file.readline())["team"]
+
+
+def known_share(team: Sequence[dict]) -> float:
+    """How much of a team its battles revealed."""
+    return 1 - sum(len(spec["guessed"]) for spec in team) / TEAM_FIELDS
+
+
 # --------------------------------------------------------------------------
 # Worker processes: a chunk of battles each, into their own shard folders
 # --------------------------------------------------------------------------
@@ -195,8 +246,10 @@ def _init_worker(encoder_from: Optional[str], versions_root: str, settings: dict
     logging.basicConfig(level=logging.WARNING)
     import torch
     torch.set_num_threads(1)
-    encoder, _, _ = load_encoder(encoder_from)
+    encoder, _, _ = load_encoder(encoder_from, settings.get("sets_file"))
     _W.update(encoder=encoder, versions=ShowdownVersions(versions_root), workers={}, **settings)
+    if settings.get("teams"):
+        _W["team_file"] = open(settings["teams"], "rb")
 
 
 def _worker(version: str) -> ResimWorker:
@@ -209,9 +262,20 @@ def _worker(version: str) -> ResimWorker:
     return _W["workers"][version]
 
 
+def play_again(replay: Replay, item: dict, record: dict):
+    """The battle as each player saw it: re-simulated, or rebuilt from its public log and its teams."""
+    if "teams" not in item:
+        return judge(replay, _worker(replay.version).resim(replay.id, replay.inputlog))
+    from spectator import rebuild
+    teams = {side: read_team(_W["team_file"], offset) for side, offset in item["teams"].items()}
+    record["known"] = {side: round(known_share(team), 3) for side, team in teams.items()}
+    return rebuild(replay, teams)
+
+
 def process_chunk(task: dict) -> dict:
-    """Re-simulates, checks and encodes a chunk of battles of one version; writes its samples
-    to <out>/<split>/c<chunk>/. Returns the shards written, stats and per-battle records."""
+    """Re-simulates (or rebuilds), checks and encodes a chunk of battles of one version; writes its
+    samples to <out>/<split>/c<chunk>/. Returns the shards written, stats and per-battle records."""
+    from spectator import Unusable
     out, chunk = Path(task["out"]), task["chunk"]
     encoder = _W["encoder"]
     writers: Dict[str, ShardWriter] = {}
@@ -222,7 +286,12 @@ def process_chunk(task: dict) -> dict:
         record = {"id": replay.id, "version": short(replay.version), "upload_time": replay.upload_time,
                   "split": item["split"], "sides": []}
         try:
-            res = judge(replay, _worker(replay.version).resim(replay.id, replay.inputlog))
+            res = play_again(replay, item, record)
+        except Unusable as exc:
+            record["status"] = f"unusable: {exc}"[:200]
+            stats["battle_unusable"] += 1
+            records.append(record)
+            continue
         except (RuntimeError, ValueError, OSError) as exc:
             _W["workers"].pop(replay.version, None)
             record["status"] = f"error: {exc}"[:200]
@@ -236,7 +305,7 @@ def process_chunk(task: dict) -> dict:
             continue
         turns = last_turn(res.omniscient)
         record["turns"] = turns
-        if ">forcelose" in replay.inputlog and turns < _W["min_turns"]:
+        if given_up(replay) and turns < _W["min_turns"]:
             record["status"] = "early_forfeit"
             stats["battle_early_forfeit"] += 1
             records.append(record)
@@ -247,6 +316,9 @@ def process_chunk(task: dict) -> dict:
             rating = replay.rating(side)
             if rating is None or rating < _W["min_player_rating"]:
                 stats["side_low_rating"] += 1
+                continue
+            if "known" in record and (side in res.problems or record["known"][side] < _W["min_known"]):
+                stats[f"side_{res.problems.get(side, 'little_known')}"] += 1
                 continue
             rows, side_stats = encode_side(res, side, encoder, results[side], _W["faint_reward"],
                                            _W["gamma"])
@@ -352,6 +424,7 @@ def build(args) -> dict:
         paths = paths[: args.limit]
     replays = []
     skipped = Counter()
+    teams = index_teams(args.teams) if args.teams else {}
     for path in paths:
         try:
             replay = read_replay(path)
@@ -359,9 +432,13 @@ def build(args) -> dict:
             skipped["unreadable"] += 1
             continue
         fmt = json.loads(replay.inputlog.split("\n")[1][len(">start "):]).get("formatid") \
-            if replay.inputlog.startswith(">version") and "\n>start " in replay.inputlog else None
-        if fmt != FORMAT:
+            if replay.inputlog.startswith(">version") and "\n>start " in replay.inputlog \
+            else replay.id.split("-")[0] if args.teams else None
+        if fmt != args.format:
             skipped["other format or no input log"] += 1
+            continue
+        if args.teams and len(teams.get(replay.id, ())) < 2:
+            skipped["teams not in --teams"] += 1
             continue
         if not any((replay.rating(s) or 0) >= args.min_player_rating for s in SIDES):
             skipped["no side rated enough"] += 1
@@ -372,10 +449,10 @@ def build(args) -> dict:
     splits = assign_splits([r.upload_time for r in replays], args.val_frac, args.test_frac)
     log.info("%d replays (%d duplicate ids, skipped: %s)", len(replays), dupes, dict(skipped))
 
-    encoder, flags, priors = load_encoder(args.encoder_from)
+    encoder, flags, priors = load_encoder(args.encoder_from, args.set_priors)
     versions = ShowdownVersions(args.versions)
     build_failed = {}
-    for version in sorted({r.version for r in replays}):
+    for version in sorted({r.version for r in replays}) if not args.teams else ():
         try:
             versions.ensure(version)
         except BuildFailed as exc:
@@ -383,14 +460,21 @@ def build(args) -> dict:
     # Chunks of one version each, in time order
     tasks, by_version = [], {}
     for i, (replay, split) in enumerate(zip(replays, splits)):
-        if short(replay.version) in build_failed or not replay.version:
+        item = {"path": str(replay.path), "index": i, "split": split}
+        if args.teams:
+            item["teams"] = teams[replay.id]
+        elif short(replay.version) in build_failed or not replay.version:
             continue
-        by_version.setdefault(replay.version, []).append({"path": str(replay.path), "index": i, "split": split})
+        by_version.setdefault(replay.version, []).append(item)
     for version, items in by_version.items():
         for start in range(0, len(items), args.chunk):
             tasks.append({"out": str(out), "chunk": len(tasks), "battles": items[start:start + args.chunk]})
     settings = {"min_player_rating": args.min_player_rating, "min_turns": args.min_turns,
                 "faint_reward": args.faint_reward, "gamma": args.gamma}
+    if args.teams:
+        settings.update(teams=str(args.teams), teams_bytes=args.teams.stat().st_size, min_known=args.min_known)
+    if args.set_priors:
+        settings.update(sets_file=str(args.set_priors), sets_sha256=encoder.priors.sha256)
     t0 = time.time()
     results = resume_chunks(out, tasks, {**settings, "encoder_from": args.encoder_from,
                                          "val_frac": args.val_frac, "test_frac": args.test_frac})
@@ -409,7 +493,7 @@ def build(args) -> dict:
                      sum(s["n"] for r in results.values() for v in r["shards"].values() for s in v),
                      time.time() - t0)
     stats: Counter = Counter({"battle_build_failed": sum(
-        1 for r in replays if short(r.version) in build_failed or not r.version)})
+        1 for r in replays if short(r.version) in build_failed or not r.version) if not args.teams else 0})
     shards = {s: [] for s in SPLITS}
     records = []
     for chunk in sorted(results):
@@ -422,7 +506,8 @@ def build(args) -> dict:
     for split in SPLITS:
         times = [r.upload_time for r, s in zip(replays, splits) if s == split]
         dates[split] = [utc(min(times)), utc(max(times))] if times else None
-    info = {"source": "human replays", "replays": [str(p) for p in args.replays],
+    info = {"source": "human replays", "format": args.format, "replays": [str(p) for p in args.replays],
+            "teams": str(args.teams) if args.teams else None, "min_known": args.min_known if args.teams else None,
             "encoder_from": args.encoder_from, "model_flags": flags, "set_priors": priors,
             "min_player_rating": args.min_player_rating, "min_turns": args.min_turns,
             "gamma": args.gamma, "faint_reward": args.faint_reward,
@@ -463,6 +548,13 @@ def main(argv: Optional[List[str]] = None) -> None:
                          "(src/ElsaMina.Battles/Models/...: its spec and set priors); default V1")
     ap.add_argument("--min-player-rating", type=int, default=1500,
                     help="keep the sides of players rated this or more (their own rating)")
+    ap.add_argument("--format", default=FORMAT, help=f"the replays' format (default {FORMAT})")
+    ap.add_argument("--teams", type=Path, help="for replays without an input log: both teams of each battle "
+                                               "(tools/teambuilder/complete.py)")
+    ap.add_argument("--set-priors", type=Path, help="a sets file (tools/teambuilder/set_priors.py) to use instead "
+                                                    "of --encoder-from's set priors")
+    ap.add_argument("--min-known", type=float, default=0.0,
+                    help="with --teams: drop the sides whose battles revealed less than this share of their team")
     ap.add_argument("--min-turns", type=int, default=3,
                     help="drop battles forfeited or timed out before this turn")
     ap.add_argument("--val-frac", type=float, default=0.05, help="validation battles (by upload time)")

@@ -112,3 +112,56 @@ def test_infer_from_a_poke_env_battle(priors):
                                           "|turn|2"])
     p = priors.infer_mon(battle.opponent_active_pokemon)
     assert p.n_consistent == 2 and "earthpower" not in dict(p.candidates)
+
+
+# Whole sets, as tools/teambuilder/set_priors.py writes them for gen9ou: 3 of 4 hold a Choice Scarf
+WHOLE_SETS = {"garchomp": {"sets": [
+    *[{"role": "", "movepool": ["Earthquake", "Outrage", "Stone Edge", "Fire Fang"], "abilities": ["Rough Skin"],
+       "items": ["Choice Scarf"], "teraTypes": ["Steel"]}] * 3,
+    {"role": "", "movepool": ["Earthquake", "Stealth Rock", "Spikes", "Dragon Tail"], "abilities": ["Rough Skin"],
+     "items": ["Rocky Helmet"], "teraTypes": ["Water"]}]}}
+
+
+def test_whole_sets_weigh_what_is_left_and_know_who_holds_a_choice_item():
+    priors = SetPriors.from_sets_file_bytes(json.dumps(WHOLE_SETS).encode())
+    assert priors.has_items and not hand_priors().has_items
+    unseen = priors.infer("garchomp")
+    assert unseen.items == [("choicescarf", 0.75), ("rockyhelmet", 0.25)] and unseen.choice_possible
+    assert dict(unseen.candidates)["earthquake"] == 1 and dict(unseen.candidates)["outrage"] == 0.75
+    rocks = priors.infer("garchomp", ["stealthrock"])
+    assert (rocks.n_consistent, rocks.items, rocks.choice_possible) == (1, [("rockyhelmet", 1.0)], False)
+    # four attacks could be dealt a Choice item in random battles; here the sets say who holds one
+    assert not priors.infer("garchomp", ["dragontail"]).choice_possible
+    assert SetPriors.from_dict(priors.to_dict()).sha256 == priors.sha256
+
+
+def test_the_spec_says_how_sets_with_items_are_read():
+    from encoder_v2 import EncoderV2
+    ours, theirs = (EncoderV2(p)._priors_spec()["set_priors"] for p in (
+        SetPriors.from_sets_file_bytes(json.dumps(WHOLE_SETS).encode()), hand_priors()))
+    assert "holds one of them" in ours["choice_possible"] and "set_priors.py" in ours["source_files"]
+    assert "damaging moves" in theirs["choice_possible"] and "random-battles" in theirs["source_files"]
+    assert set(ours) == set(theirs)
+
+
+def test_answers_are_kept_and_do_not_depend_on_the_order_of_the_moves(priors):
+    first = priors.infer("venusaur", ["earthpower", "sludgebomb"])
+    assert priors.infer("venusaur", ["sludgebomb", "earthpower"]) is first
+    assert priors.infer("venusaur", ["earthpower"]) is not first
+
+
+def test_a_model_trained_further_takes_the_datasets_priors(tmp_path):
+    """gen9ou from a random battle model: exporting its old priors would feed it what it no longer reads."""
+    from types import SimpleNamespace
+
+    import train
+    from checkpoint import save_checkpoint
+    from encoder_v2 import model_encoder
+    from model import GladionTransformer, preset
+    model = GladionTransformer(preset("small", encoder_version=2))
+    model.priors = hand_priors()
+    save_checkpoint(tmp_path / "old.pt", model)
+    gen9ou = SetPriors.from_sets_file_bytes(json.dumps(WHOLE_SETS).encode())
+    data = SimpleNamespace(meta={"set_priors": gen9ou.to_dict()}, obs_layout=model_encoder(model).layout)
+    args = train.build_parser().parse_args(["offline", "--data", "x", "--init", str(tmp_path / "old.pt")])
+    assert train.offline_model(args, data).priors.sha256 == gen9ou.sha256

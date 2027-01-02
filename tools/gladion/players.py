@@ -47,6 +47,10 @@ class InferenceBatcher:
 
     def __init__(self, model: torch.nn.Module, device: torch.device,
                  max_batch: int = 256, max_wait_ms: float = 2.0):
+        from memory import memory_window
+        if memory_window(model):
+            raise ValueError("a model with memory plays with its cache carried through each battle, "
+                             "which the players do not do yet: measure it offline (train.py offline-eval)")
         self.model = model.eval()
         self.encoder = model_encoder(model)
         self.device = device

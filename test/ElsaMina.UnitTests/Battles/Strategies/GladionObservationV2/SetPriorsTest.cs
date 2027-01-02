@@ -218,4 +218,32 @@ public class SetPriorsTest
             Assert.That(prior.Candidates, Is.Empty);
         }
     }
+
+    [TestCase(null, true)]
+    [TestCase("stealthrock", false)]
+    [TestCase("outrage", true)]
+    public void Test_Infer_ShouldReadChoiceItemsFromTheSets_WhenTheyHaveItems(string revealedMove, bool expected)
+    {
+        // Arrange: whole sets, as gen9ou's priors are. Both have four attacks or a status move, only one a Choice item
+        File.WriteAllText(_path, """
+            {
+             "species": {
+              "garchomp": [
+               {"abilities": ["roughskin"], "items": ["choicescarf"], "tera_types": ["steel"], "role": "",
+                "moves": ["earthquake", "firefang", "outrage", "stoneedge"]},
+               {"abilities": ["roughskin"], "items": ["rockyhelmet"], "tera_types": ["water"], "role": "",
+                "moves": ["dragontail", "earthquake", "spikes", "stealthrock"]}
+              ]
+             }
+            }
+            """);
+        var priors = SetPriors.Load(_path, TestBattleDex.Instance);
+        string[] revealedMoves = revealedMove == null ? [] : [revealedMove];
+
+        // Act
+        var prior = priors.Infer("garchomp", revealedMoves, null, null, null, 8);
+
+        // Assert
+        Assert.That(prior.ChoicePossible, Is.EqualTo(expected));
+    }
 }

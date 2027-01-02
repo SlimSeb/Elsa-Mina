@@ -28,6 +28,9 @@ on. Gladion was called minipoke until Nov 2026: Gladion v1 is minipoke v3 (`Mini
 | 6. Release into ElsaMina | `export_onnx.py`, `make_fixtures.py` | `src/ElsaMina.Battles/Models/GladionVN_SIZE/` |
 | 7. Analyze the bot's own ladder games | `analyze_replays.py` | `replays/analysis/report.md` |
 
+Formats with player-built teams (gen9ou) have no input log: `spectator.py` replaces step 2, with teams completed
+by the team builder ([docs/data.md](docs/data.md#battles-without-an-input-log-gen9ou)). No model is trained on them yet.
+
 `replays/`, `data/`, `checkpoints/`, `runs/`, `export/`, `showdown-versions/` and the Showdown clone
 (`pokemon-showdown/`) stay in this directory, ignored by git.
 
@@ -78,8 +81,9 @@ python -m pytest -q                      # from tools/gladion
 dotnet test ../../ElsaMina.slnx --filter "FullyQualifiedName~GladionEncoderV2ParityTest"
 ```
 
-The Python tests cover the export contract, the encoders, the model and its opponent heads, the dataset,
-offline RL, paired teams, the search and the deep search, re-simulation and parity on committed fixtures,
+The Python tests cover the export contract, the encoders, the model, its opponent heads and its memory
+(training's windows against a cache carried decision by decision, in PyTorch and ONNX Runtime, and the int8
+graph), the dataset, offline RL, paired teams, the search and the deep search, re-simulation and parity on committed fixtures,
 replay collection and analysis. The re-simulation tests skip without the Showdown version they need, the
 deep search's without its engine, the CUDA tests without a GPU.
 

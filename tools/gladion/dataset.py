@@ -27,15 +27,22 @@ A dataset may also hold `extra` per-sample fields (meta.json "extra_targets": na
 [shape, dtype]), e.g. the trajectory fields of the human replay dataset (human_data.py:
 trajectory id, step, reward, done, player rating, turn), which offline RL needs to put
 the rows back in trajectory order. Datasets without them read as before.
+
+A model with memory (memory.py) trains on whole battles: `trajectory_batches` packs whole
+trajectories (one side of a battle, its rows in step order) into minibatches. human_data.py writes
+each chunk of battles to its own folder (c00012/shard_00000.npz...), one side's rows after the
+other, so a trajectory never leaves its folder: the loader shuffles folders, and trajectories
+within a buffer of folders, and refuses a dataset whose trajectories are not contiguous.
 """
 
 from __future__ import annotations
 
+import copy
 import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Dict, Iterator, List, Optional
+from typing import Dict, Iterator, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -252,6 +259,118 @@ class ShardDataset:
         no observation is decoded)."""
         parts = [self._load(s, split, keys=[name])[name] for s in self.shards]
         return np.concatenate(parts) if parts else np.zeros(0)
+
+    # ----------------------------------------------------------------------
+    # Whole trajectories
+    # ----------------------------------------------------------------------
+    def folders(self) -> List[str]:
+        """The chunk folders holding the shards, in shard order ("" for shards at the top)."""
+        return list(dict.fromkeys(folder_of(s["file"]) for s in self.shards))
+
+    def subset(self, folders: Sequence[str]) -> "ShardDataset":
+        """The same dataset restricted to the shards of `folders` (rows numbered from 0 again)."""
+        keep = set(folders)
+        out = copy.copy(self)
+        out.shards = [s for s in self.shards if folder_of(s["file"]) in keep]
+        starts = np.cumsum([0] + [s["n"] for s in out.shards])
+        out._start = {s["file"]: int(starts[i]) for i, s in enumerate(out.shards)}
+        return out
+
+    def trajectory_lengths(self) -> np.ndarray:
+        """Every trajectory's number of rows, folder by folder (cheap: the traj and step columns
+        only). Raises ValueError where trajectory_batches could not read whole trajectories: rows of
+        a trajectory not contiguous with steps 0 to n - 1, or a trajectory in two folders."""
+        lengths, ids = [], []
+        for folder in self.folders():
+            part = self.subset([folder])
+            traj = part.column("traj")
+            starts, n = trajectories(traj, part.column("step"))
+            lengths.append(n)
+            ids.append(traj[starts])
+        ids = np.concatenate(ids) if ids else np.zeros(0)
+        if len(np.unique(ids)) != len(ids):
+            raise ValueError("a trajectory spans two chunk folders: trajectory batches need human_data.py's layout")
+        return np.concatenate(lengths) if lengths else np.zeros(0, np.int64)
+
+    def trajectory_batches(self, split: str, max_rows: int, rng: Optional[np.random.Generator] = None,
+                           buffer_folders: int = 4) -> Iterator[Dict[str, np.ndarray]]:
+        """One pass over a split in whole trajectories (the rows of one `traj` id, steps 0 to n - 1):
+        batches of whole trajectories, at most `max_rows` rows each (a longer trajectory alone).
+        With `rng`, the folder order and the trajectories within each buffer of `buffer_folders`
+        folders are shuffled (the last, partial batch of a buffer joins the next one); without,
+        everything comes in order. Each batch also has "row" (as batches()) and "seq_pos": each row's
+        position in its trajectory, the rows of a trajectory contiguous and in order."""
+        if self.val_frac > 0:
+            raise ValueError("whole trajectories need val_frac 0 (the human dataset's splits)")
+        if "traj" not in self.extra or "step" not in self.extra:
+            raise ValueError(f"{self.root} has no trajectory fields (traj, step): not a human_data.py dataset")
+        groups: Dict[str, List[dict]] = {}
+        for shard in self.shards:
+            groups.setdefault(folder_of(shard["file"]), []).append(shard)
+        names = list(groups)
+        order = rng.permutation(len(names)) if rng is not None else np.arange(len(names))
+        keys = list(self.layout) + ["row"]
+        buffers = [order[g: g + buffer_folders] for g in range(0, len(order), buffer_folders)]
+        carry: Optional[Dict[str, np.ndarray]] = None
+        for b, buffer in enumerate(buffers):
+            parts = ([carry] if carry is not None else []) + \
+                [self._load(shard, split) for i in buffer for shard in groups[names[i]]]
+            rows = {k: np.concatenate([p[k] for p in parts]) for k in keys}
+            starts, lengths = trajectories(rows["traj"], rows["step"])
+            picked = rng.permutation(len(starts)) if rng is not None else np.arange(len(starts))
+            packed = list(pack(lengths[picked], max_rows))
+            carry = None
+            if b < len(buffers) - 1 and packed:
+                take = row_range(starts[picked[packed[-1]]], lengths[picked[packed[-1]]])
+                carry = {k: v[take] for k, v in rows.items()}
+                packed = packed[:-1]
+            for batch in packed:
+                chosen = picked[batch]
+                take = row_range(starts[chosen], lengths[chosen])
+                out = decode({k: v[take] for k, v in rows.items()}, self.obs_layout, self.extra)
+                out["seq_pos"] = take - np.repeat(starts[chosen], lengths[chosen])
+                yield out
+
+
+def folder_of(file: str) -> str:
+    """"c00012/shard_00000.npz" -> "c00012" ("" at the top of the split)."""
+    return file.rsplit("/", 1)[0] if "/" in file else ""
+
+
+def trajectories(traj: np.ndarray, step: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """(first row, number of rows) of each trajectory of rows in which every trajectory is
+    contiguous with steps 0 to n - 1; raises ValueError otherwise."""
+    if len(traj) == 0:
+        return np.zeros(0, np.int64), np.zeros(0, np.int64)
+    starts = np.flatnonzero(np.r_[True, traj[1:] != traj[:-1]])
+    lengths = np.diff(np.r_[starts, len(traj)])
+    if len(np.unique(traj[starts])) != len(starts) or \
+            not np.array_equal(step, np.arange(len(traj)) - np.repeat(starts, lengths)):
+        raise ValueError("the rows of a trajectory are not contiguous with steps 0 to n - 1: "
+                         "trajectory batches need human_data.py's layout")
+    return starts, lengths
+
+
+def pack(lengths: Sequence[int], max_rows: int) -> Iterator[List[int]]:
+    """Positions in `lengths` grouped in order, at most `max_rows` rows a group (a longer one alone)."""
+    batch, n = [], 0
+    for i, length in enumerate(lengths):
+        if batch and n + int(length) > max_rows:
+            yield batch
+            batch, n = [], 0
+        batch.append(i)
+        n += int(length)
+    if batch:
+        yield batch
+
+
+def row_range(starts: np.ndarray, lengths: np.ndarray) -> np.ndarray:
+    """The rows of the trajectories starting at `starts` with `lengths`, one after the other."""
+    starts, lengths = np.atleast_1d(starts), np.atleast_1d(lengths)
+    if len(starts) == 0:
+        return np.zeros(0, np.int64)
+    offsets = np.repeat(starts - np.r_[0, np.cumsum(lengths)[:-1]], lengths)
+    return np.arange(int(lengths.sum())) + offsets
 
 
 def discounted_returns(rewards: List[float], gamma: float) -> np.ndarray:

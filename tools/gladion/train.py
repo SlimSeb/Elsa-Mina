@@ -200,12 +200,16 @@ def offline_model(args, data) -> GladionTransformer:
         if args.move_pool is not None and args.move_pool != model.cfg.move_pool:
             raise SystemExit(f"--move-pool {args.move_pool}: {args.init} pools its moves with "
                              f"{model.cfg.move_pool!r}, and --move-pool only shapes new models")
+        if args.memory is not None and args.memory != model.cfg.memory:
+            raise SystemExit(f"--memory {args.memory}: {args.init} has memory {model.cfg.memory}, and "
+                             f"--memory only shapes new models")
         if args.opp_heads:
             model = with_opp_heads(model)
     else:
         cfg = preset(args.size, dropout=args.dropout, value_bins=args.value_bins,
                      move_tokens=args.move_tokens or None, typed_ffn=args.typed_ffn or None,
-                     move_pool=args.move_pool, opp_heads=args.opp_heads or None, **flags)
+                     move_pool=args.move_pool, opp_heads=args.opp_heads or None,
+                     memory=args.memory or None, **flags)
         model = GladionTransformer(cfg)
         if data.meta.get("set_priors"):
             model.priors = SetPriors.from_dict(data.meta["set_priors"])
@@ -214,7 +218,9 @@ def offline_model(args, data) -> GladionTransformer:
                          f"(dataset flags {flags}): rebuild it with human_data.py --encoder-from")
     theirs = data.meta.get("set_priors")
     if theirs and model.priors is not None and SetPriors.from_dict(theirs).sha256 != model.priors.sha256:
-        log.warning("[offline] the dataset was encoded with other set priors than the model's")
+        log.warning("[offline] the dataset was encoded with other set priors than the model's: "
+                    "the model takes the dataset's, those it now learns to read")
+        model.priors = SetPriors.from_dict(theirs)
     return model
 
 
@@ -223,6 +229,17 @@ def opp_report(model, split, device):
     heads or the split no targets."""
     from offline import has_opp_heads, has_opp_targets, opp_metrics
     return opp_metrics(model, split, device) if has_opp_heads(model) and has_opp_targets(split) else None
+
+
+def memory_mode_metrics(model, split, device, min_rating: int) -> dict:
+    """A model with memory on a split with an empty cache at every decision, and with its cache
+    emptied at one random decision per battle (offline.eval_batches); {} without memory."""
+    from memory import memory_window
+    from offline import offline_metrics
+    if not memory_window(model):
+        return {}
+    return {mode: offline_metrics(model, split, device, min_rating, memory_mode=mode)
+            for mode in ("empty", "reset")}
 
 
 def cmd_offline(args) -> None:
@@ -255,7 +272,14 @@ def cmd_offline(args) -> None:
                             minibatch=args.minibatch, lr=args.lr, lr_min_ratio=args.lr_min_ratio,
                             warmup_steps=args.warmup_steps, patience=args.patience,
                             min_rating=args.min_rating, train_min_rating=args.train_min_rating,
-                            opp_coef=args.opp_coef if model.cfg.opp_heads else 0.0)
+                            opp_coef=args.opp_coef if model.cfg.opp_heads else 0.0,
+                            batch_by=args.batch_by or ("battle" if model.cfg.memory else "row"),
+                            memory_trunc=args.memory_trunc, buffer_folders=args.buffer_folders,
+                            train_battles=args.train_battles or 0, subset_seed=args.subset_seed)
+    if cfg.train_battles:
+        subset = data.restrict_train(cfg.train_battles, cfg.subset_seed)
+        log.info("[offline] training on %d of %d battles: %d chunk folders drawn with seed %d",
+                 subset["battles"], subset["of"], len(subset["folders"]), cfg.subset_seed)
     log.info("[offline] model: %s on %s; data %s: %s", describe(model), device, args.data,
              {k: len(v) for k, v in data.splits.items()})
     runtime.warn_slow_amp(args.amp, device)
@@ -273,17 +297,25 @@ def cmd_offline(args) -> None:
     if opp is not None:
         metrics["opp"] = opp
         log.info("[offline] opponent heads, test battles:\n%s", describe_opp_metrics(opp))
+    modes = memory_mode_metrics(best, data["test"], device, args.min_rating)
+    if modes:
+        metrics["memory_modes"] = modes
+        for mode, m in modes.items():
+            log.info("[offline] test battles, memory %s:\n%s", mode, describe_metrics(m))
     (out / "offline_metrics.json").write_text(json.dumps({**result, "test": metrics, "args": {
         k: v for k, v in vars(args).items() if k != "fn"}}, indent=1, default=str))
     log.info("[offline] wrote %s; peak RSS %.0f MB", out / "offline_metrics.json", peak_rss_mb() or -1)
 
 
 def cmd_offline_eval(args) -> None:
-    from offline import HumanData, describe_metrics, describe_opp_metrics, offline_metrics
+    from offline import (HumanData, bootstrap_contrast, describe_contrast, describe_metrics, describe_opp_metrics,
+                         metrics_of, predict)
     from encoder_v2 import model_encoder as encoder_of
+    if args.contrast is not None and len(args.contrast) != len(args.ckpt):
+        raise SystemExit(f"--contrast needs one weight per --ckpt ({len(args.ckpt)})")
     device = setup(args)
     data = HumanData(args.data)
-    results = {}
+    results, preds = {}, {}
     from offline import OnnxPolicy, is_onnx_folder
     for path in args.ckpt:
         model = OnnxPolicy(path, threads=4) if is_onnx_folder(path) else load_policy(path)
@@ -292,13 +324,34 @@ def cmd_offline_eval(args) -> None:
         if encoder_of(model).layout != data.obs_layout:
             print(f"{path}: reads another observation than {args.data}: skipped")
             continue
-        metrics = offline_metrics(model, data[args.split], on, args.min_rating)
+        p = predict(model, data[args.split], on)
+        if args.paired or args.contrast is not None:
+            preds[str(path)] = p
+        metrics = metrics_of(p, args.min_rating)
         results[str(path)] = metrics
         print(f"{path} ({describe_policy(model)}), {args.split} battles:\n{describe_metrics(metrics)}")
         opp = opp_report(model, data[args.split], on)
         if opp is not None:
             metrics["opp"] = opp
             print(describe_opp_metrics(opp))
+        modes = memory_mode_metrics(model, data[args.split], on, args.min_rating)
+        if modes:
+            metrics["memory_modes"] = modes
+            for mode, m in modes.items():
+                print(f"  memory {mode}:\n{describe_metrics(m)}")
+    comparisons = []
+    if (args.paired or args.contrast is not None) and len(preds) < len(args.ckpt):
+        raise SystemExit("--paired and --contrast need every --ckpt measured on this dataset")
+    names = [str(path) for path in args.ckpt]
+    if args.contrast is not None:
+        comparisons.append((names, args.contrast))
+    elif args.paired:
+        comparisons += [([names[0], name], [-1.0, 1.0]) for name in names[1:]]
+    for members, weights in comparisons:
+        c = bootstrap_contrast([preds[n] for n in members], weights, args.min_rating, n_boot=args.boot)
+        c["models"] = members
+        results.setdefault("contrasts", []).append(c)
+        print(f"{args.split} battles, compared:\n{describe_contrast(c, members)}")
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(results, indent=1))
@@ -609,6 +662,21 @@ def build_parser() -> argparse.ArgumentParser:
                         "model, or added to --init's); the dataset needs human_data.py's opponent targets")
     p.add_argument("--opp-coef", type=float, default=0.5,
                    help="x the opponent heads' loss, for a model that has them (0: not trained)")
+    p.add_argument("--memory", type=int, default=None,
+                   help="Gladion v1.2: a new model attends to the field token of the battle's last N "
+                        "decisions (memory.py; default 0, none). With --init, only the checkpoint's own")
+    p.add_argument("--memory-trunc", type=float, default=0.25,
+                   help="memory: the share of battles cut at a random decision, from which they only "
+                        "see what came after (as after a restart)")
+    p.add_argument("--batch-by", default=None, choices=["row", "battle"],
+                   help="row: shuffled rows (the default without memory); battle: minibatches of whole "
+                        "battles of about --minibatch rows (the default and the only choice with memory)")
+    p.add_argument("--buffer-folders", type=int, default=4,
+                   help="--batch-by battle: chunk folders shuffled together")
+    p.add_argument("--train-battles", type=int, default=None,
+                   help="train on about this many battles: whole chunk folders drawn with --subset-seed "
+                        "(validation and test stay whole)")
+    p.add_argument("--subset-seed", type=int, default=0)
     p.add_argument("--run", default=None, help="name under runs/ (train.log; default the ckpt dir's)")
     p.add_argument("--algo", default="bc", choices=["bc", "awbc"],
                    help="bc: imitate the human choices; awbc: weight them by w(A), A by GAE with the "
@@ -648,6 +716,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--split", default="test", choices=["train", "val", "test"])
     p.add_argument("--min-rating", type=int, default=1700)
     p.add_argument("--out", default=None, help="write the metrics to this JSON file")
+    p.add_argument("--paired", action="store_true",
+                   help="also compare each --ckpt with the first on the same battles: the differences in top-1, "
+                        "NLL and value AUC with 95%% intervals from resampling whole battles")
+    p.add_argument("--contrast", type=float, nargs="+", default=None,
+                   help="instead, one weighted sum of the models, a weight per --ckpt (e.g. -0.5 -0.5 0.5 0.5: "
+                        "the mean of the last two minus the mean of the first two), with its 95%% interval")
+    p.add_argument("--boot", type=int, default=1000, help="--paired / --contrast: bootstrap resamples")
     p.set_defaults(fn=cmd_offline_eval)
 
     p = sub.add_parser("eval", help="greedy win rate on paired teams (with a 95%% interval)")

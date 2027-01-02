@@ -13,6 +13,8 @@ their time: they are not re-run when the code changes.
 - Dec 2026: the deep search (poke-engine's MCTS choosing among the search's candidates, the one-turn scores
   breaking its ties) beat today's search 55.3% (51.5-59.2%) over 600 paired games
   ([below](#the-deep-search-dec-2026)). ElsaMina has it as `<model>+deep`, not the default yet.
+- Dec 2026: Gladion v1.2, a memory of the battle's past decisions, is in development: the measurements it
+  starts from and the bar of its first ablation are [below](#gladion-v12-memory-dec-2026-in-progress).
 - The models before them, trained by self-play PPO up to `MiniPokeV2_1_22M`, stayed around 1300 on the
   ladder, and PPO fine-tuning made the human-data model worse ([below](#gladionv1_22m-minipoke-v3)), so the
   self-play training code and those models were removed in Nov 2026: git history has them.
@@ -187,6 +189,64 @@ on Nov 29 Elo 2146, GXE 80.6%, Glicko 1769 ± 25. `GladionV1_22M` with search ha
 above promised a much smaller gain than that: games between two models understate what a model gains
 against humans (even though v1's 1800+ was a floor, and ladder Elo is not on the Bradley-Terry scale of
 `elo`). Keep using them to pick candidates, and the ladder to judge them.
+
+## Gladion v1.2: memory (Dec 2026, in progress)
+
+v1.2 adds a memory of the battle's past decisions ([model.md](model.md#memory-gladion-v12-in-development)).
+What it starts from, and the bar of its first ablation, written down before it ran.
+
+**Trajectory lengths** (Dec 8, re-measured Dec 10 with `ShardDataset.trajectory_lengths`), the Mac's 9.4k
+battles: decisions per battle side in the training split (15,639 sides), median 29, p90 45, p99 77, max
+463. Share of the decisions that come more than K decisions into their side: 13.6% (K = 32), 1.6% (64),
+0.5% (96), 0.2% (128); 0.5% (64) on the validation sides, 1.9% on the test sides. Every trajectory's rows
+are contiguous and in step order, and none spans two chunk folders: training on whole battles regroups
+the dataset as it is: no re-encoding (it would take about 4.2 hours for `human-v21-20261128`, at the
+build's pace in [ubuntu.md](ubuntu.md)) and no extra disk. To
+check on `human-v21-20261128` before training ([vastai.md](vastai.md#gladion-v12s-memory-ablation)).
+
+**v1.1 in int8** (Dec 10, `bench_onnx.py` on the Mac's M3, Python ONNX Runtime 1.31, one thread, ElsaMina's
+session options): `GladionV1_1_22M` on its 40 parity fixtures, 1,252 decisions.
+
+| `GladionV1_1_22M` | File | Session memory | Per decision (median / p90) |
+|---|---|---|---|
+| float32 | 81.9 MiB | +114 MB, +123 MB after the runs | 8.45 / 8.53 ms |
+| int8 (`export_onnx.py --int8`) | 21.4 MiB | +39 MB, +48 MB | 3.20 / 3.29 ms |
+
+The int8 graph picks the same action on **97.4%** of the decisions (96.4-98.2%, a Wilson interval that
+treats the decisions as independent), with a largest logit
+difference of 0.46 and a mean value difference of 0.016. A first try (Dec 8) left the move MLP's second use
+in float32 (its weights reached it through an Identity): 23.8 MiB, 4.1 ms, the same agreement. Not measured
+in games yet, nor in ElsaMina's C# runtime.
+
+**The server's budget** (Dec 6; 1 core, 1.9 GB, no swap; v1.1 with the deep search): ElsaMina 499 MB RSS
+with both 22M models loaded (`BattleDecisionManager` builds every strategy), its two `search_sim.js` workers
+164-168 MB each, its two gladion-mcts engines 133-135 MB each: about 130 MB left. One more 22M model in
+float32 costs about 115 MB: v1.2 needs ElsaMina to load only the models it plays, or int8.
+
+**Ablation A, the bar** (written Dec 10, before running). Does the memory help, all else equal? On
+`human-v21-20261128` (v1.1's data): 50k training battles (`--train-battles 50000`, whole chunk folders drawn
+with `--subset-seed 0`), the whole validation and test splits, `wide-medium`, v1.1's recipe (`--move-pool
+meanmax --opp-heads --algo awbc --epochs 8 --amp bf16`):
+
+| Arm | Minibatches | Memory | Seeds |
+|---|---|---|---|
+| A0 | rows (v1.1's) | none | 1 |
+| A1, the control | whole battles | none | 1, 2 |
+| A2 | whole battles | K = 64, 25% of the battles cut | 1, 2 |
+
+Measured on the test battles with `offline-eval --contrast -0.5 -0.5 0.5 0.5` (A2's two seeds minus A1's,
+95% intervals from 1,000 resamples of whole battles). The memory passes if all of these hold:
+
+1. top-1 (1700+) +0.5 points or more, or NLL (1700+) -0.010 or less;
+2. value AUC at least A1's - 0.002;
+3. the gain's interval excludes 0, and the gain is larger than the gap between each arm's two seeds;
+4. with an empty cache (`memory empty`), A2 loses at most 0.3 points of top-1 (1700+) to A1.
+
+The opponent heads' metrics are reported, not judged. A0 against A1 measures what batching by battle costs
+on its own. A gain between half the bar and the bar: decided with the maintainer before the full run. If
+the memory passes, B: the full `large` run with v1.1's recipe and `--memory 64`, then C: `offline-eval`
+against v1.1, paired games (greedy and with search on both sides), int8, and the server's memory and time.
+If it fails, the result goes here and v1.2 stops there.
 
 ## History
 

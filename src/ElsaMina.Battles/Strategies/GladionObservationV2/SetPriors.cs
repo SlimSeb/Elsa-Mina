@@ -21,7 +21,8 @@ namespace ElsaMina.Battles.Strategies.GladionObservationV2;
 /// a revealed one has weight 1.</item>
 /// <item>Choice item possible: a revealed Choice item; or an unknown item, no revealed status move but Trick,
 /// Switcheroo or Healing Wish, and a role used that can be dealt a set without status moves or has one of those
-/// three moves (Showdown's teams.ts getItem).</item>
+/// three moves (Showdown's teams.ts getItem). With sets that have items (gen9ou's, made by
+/// tools/teambuilder/set_priors.py): a revealed Choice item, or an unknown one and a role used that holds one.</item>
 /// </list>
 /// </summary>
 public sealed class SetPriors
@@ -110,7 +111,7 @@ public sealed class SetPriors
             Abilities = Weights(used, role => role.Abilities, abilityEvidence),
             Items = entry.ItemPool.Count > 0 ? Weights(used, role => role.Items, itemEvidence) : [],
             TeraTypes = Weights(used, role => role.TeraTypes, teraEvidence),
-            ChoicePossible = IsChoicePossible(itemId, revealed, used)
+            ChoicePossible = IsChoicePossible(itemId, revealed, used, entry.ItemPool.Count > 0)
         };
     }
 
@@ -183,12 +184,18 @@ public sealed class SetPriors
             .ToList();
     }
 
-    private bool IsChoicePossible(string item, List<string> revealedMoves, IReadOnlyList<SetPriorsRole> roles)
+    private bool IsChoicePossible(string item, List<string> revealedMoves, IReadOnlyList<SetPriorsRole> roles,
+        bool haveItems)
     {
         if (item != null)
         {
             // A revealed item, or none left
             return CHOICE_ITEMS.Contains(item);
+        }
+
+        if (haveItems)
+        {
+            return roles.Any(role => role.Items.Exists(CHOICE_ITEMS.Contains));
         }
 
         var hasStatusMove = revealedMoves.Exists(move => !IsDamaging(move) && !CHOICE_STATUS_MOVES.Contains(move));

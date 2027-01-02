@@ -31,6 +31,14 @@ Opponent heads (a model with `opp_heads`, a dataset with opp_targets.py's fields
 of its number of classes (about 1 at init, like the value loss): the opponent's choice, whether
 it terastallizes, and each revealed opposing Pokémon's item, ability, tera type and moves.
 `opp_metrics` measures them (top-1 on what our view has not seen yet).
+
+Memory (a model with ModelConfig.memory, memory.py): training reads whole battles
+(`batch_by` "battle": minibatches of whole trajectories, about `minibatch` rows each) and cuts
+`memory_trunc` of them at a random decision, from which they only see what came after (as after a
+restart). The ordered pass, the validation and the test metrics read whole battles too; the metrics
+can also run with an empty cache at every decision, or with the cache emptied at one random decision
+per battle (`memory_mode`). `batch_by` "battle" also works without memory: the control of the
+memory ablation.
 """
 
 from __future__ import annotations
@@ -40,19 +48,21 @@ import math
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Optional, Sequence
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 
-from dataset import ShardDataset
+from dataset import ShardDataset, folder_of
 from encoder import N_SLOTS, UNK_ID
+from memory import Window, memory_window, visible_from, window_index
 from model import to_device, to_tensors
 from opp_targets import OPP_EXTRA
 
 ALGOS = ("bc", "awbc")
 AMP = ("off", "bf16")
+BATCH_BY = ("row", "battle")
 
 
 @dataclass
@@ -77,6 +87,11 @@ class OfflineConfig:
     min_rating: int = 1700        # the metrics' "strong players" threshold
     train_min_rating: int = 0     # train the actor only on players rated this or more
     opp_coef: float = 0.0         # x the opponent heads' loss (0: not trained)
+    batch_by: str = "row"         # row: shuffled rows; battle: whole trajectories (memory needs it)
+    memory_trunc: float = 0.25    # memory: battles cut at a random decision, as after a restart
+    buffer_folders: int = 4       # batch_by battle: chunk folders shuffled together
+    train_battles: int = 0        # > 0: train on about this many battles (whole random chunk folders)
+    subset_seed: int = 0          # ...drawn with this seed
 
 
 class HumanData:
@@ -95,6 +110,25 @@ class HumanData:
     @property
     def obs_layout(self):
         return self.splits["train"].obs_layout
+
+    def restrict_train(self, battles: int, seed: int = 0) -> Dict[str, object]:
+        """Keeps about `battles` training battles: whole chunk folders drawn at random (`seed`)
+        until they hold that many (a battle's two sides share a folder). The validation and test
+        splits stay whole. Returns the folders kept and their battles."""
+        train = self.splits["train"]
+        in_folder: Dict[str, set] = {}
+        for shard in train.shards:
+            ids = train._load(shard, "train", keys=["traj"])["traj"] // 2
+            in_folder.setdefault(folder_of(shard["file"]), set()).update(np.unique(ids).tolist())
+        folders = list(in_folder)
+        kept, total = [], 0
+        for i in np.random.default_rng(seed).permutation(len(folders)):
+            if total >= battles:
+                break
+            kept.append(folders[i])
+            total += len(in_folder[folders[i]])
+        self.splits["train"] = train.subset(kept)
+        return {"folders": sorted(kept), "battles": total, "of": sum(len(b) for b in in_folder.values())}
 
 
 # --------------------------------------------------------------------------
@@ -188,7 +222,8 @@ def opp_loss(out: Dict[str, torch.Tensor], targets: Dict[str, torch.Tensor]):
 
 
 @torch.no_grad()
-def opp_metrics(model, data: ShardDataset, device, batch: int = 1024) -> Dict[str, Dict[str, float]]:
+def opp_metrics(model, data: ShardDataset, device, batch: int = 1024,
+                memory_mode: str = "full") -> Dict[str, Dict[str, float]]:
     """The opponent heads on a split: the opponent's choice (top-1, NLL; rows with a target our
     view allows), tera accuracy, top-1 on the items and abilities our view has not seen yet
     (mon_ids UNK_ID), tera type top-1, and recall@4 of the moves not revealed yet (the 4 likeliest
@@ -203,9 +238,9 @@ def opp_metrics(model, data: ShardDataset, device, batch: int = 1024) -> Dict[st
     def add(key: str, x: torch.Tensor) -> None:
         sums[key] += x.sum(dtype=torch.float64)
 
-    for mb in data.batches("train", batch):
+    for mb, index in eval_batches(model, data, batch, memory_mode):
         obs = to_tensors(mb["obs"], device)
-        out = model.forward_train(obs, opp=True)[3]
+        out = run_model(model, obs, index, device, opp=True)[3]
         t = opp_targets_of(mb, device)
         act, logits = t["opp_act"], out["opp_act"].float()
         valid = (act >= 0) & out["opp_act_mask"].gather(1, act.clamp_min(0).unsqueeze(1)).squeeze(1)
@@ -257,16 +292,44 @@ def describe_opp_metrics(m: Dict[str, Dict[str, float]]) -> str:
 
 
 # --------------------------------------------------------------------------
+# Passes over a split: rows, or whole battles for a model with memory
+# --------------------------------------------------------------------------
+def eval_batches(model, data: ShardDataset, batch: int, memory_mode: str = "full", seed: int = 0):
+    """(minibatch, window index or None) over a whole split, in order: rows for a model without
+    memory; whole battles for one with, each row's window per `memory_mode` (memory.visible_from:
+    "full" the battle so far, "empty" nothing, "reset" the cache emptied at one random decision per
+    battle, drawn with `seed`)."""
+    window = memory_window(model)
+    if not window:
+        for mb in data.batches("train", batch):
+            yield mb, None
+        return
+    rng = np.random.default_rng(seed)
+    for mb in data.trajectory_batches("train", batch):
+        yield mb, window_index(mb["seq_pos"], window, visible_from(mb["seq_pos"], memory_mode, rng))
+
+
+def run_model(model, obs: Dict[str, torch.Tensor], index: Optional[np.ndarray], device, opp: bool = False):
+    """forward()'s (logits, value) on a batch, or with `opp` forward_train's outputs with the
+    opponent heads'; `index` (eval_batches): the memory windows."""
+    if index is None:
+        return model.forward_train(obs, opp=True) if opp else model(obs)
+    out = model.forward_train(obs, opp=opp, memory=Window(to_device(index, device)))
+    return out if opp else out[:2]
+
+
+# --------------------------------------------------------------------------
 # Advantages: an ordered pass for V, then GAE along each trajectory
 # --------------------------------------------------------------------------
 @torch.no_grad()
 def ordered_pass(model, data: ShardDataset, device, batch: int = 1024) -> np.ndarray:
-    """V(s) for every row of `data`, in global row order."""
+    """V(s) for every row of `data`, in global row order (a model with memory sees each battle
+    from its start)."""
     model.eval()
     values = np.zeros(len(data), dtype=np.float32)
     rows, parts = [], []   # read back once at the end, not after every batch (a wait for the GPU)
-    for mb in data.batches("train", batch):
-        _, v = model(to_tensors(mb["obs"], device))
+    for mb, index in eval_batches(model, data, batch):
+        _, v = run_model(model, to_tensors(mb["obs"], device), index, device)
         rows.append(mb["row"])
         parts.append(v.float())
     if parts:
@@ -334,16 +397,18 @@ def auc(scores: np.ndarray, labels: np.ndarray) -> float:
 
 
 @torch.no_grad()
-def predict(model, data: ShardDataset, device, batch: int = 1024) -> Dict[str, np.ndarray]:
+def predict(model, data: ShardDataset, device, batch: int = 1024,
+            memory_mode: str = "full") -> Dict[str, np.ndarray]:
     """The model's log-probabilities of the human's action, argmax, value, and each row's
-    action, label, rating, result and return, over a whole split (row order)."""
+    action, label, rating, result and return, over a whole split (row order; a model with memory
+    reads whole battles, its cache per `memory_mode`: see eval_batches)."""
     if hasattr(model, "eval"):
         model.eval()
     computed = ("logp", "argmax", "value", "entropy")   # kept on the device until the end
-    read = ("action", "label_ok", "rating", "result", "ret", "turn")
+    read = ("action", "label_ok", "rating", "result", "ret", "turn", "traj", "row")
     out = {k: [] for k in computed + read}
-    for mb in data.batches("train", batch):
-        logits, values = model(to_tensors(mb["obs"], device))
+    for mb, index in eval_batches(model, data, batch, memory_mode):
+        logits, values = run_model(model, to_tensors(mb["obs"], device), index, device)
         logq = F.log_softmax(logits.float(), -1)
         action = to_device(mb["action"], logq.device)
         out["logp"].append(logq.gather(1, action.clamp_min(0).unsqueeze(1)).squeeze(1))
@@ -388,10 +453,95 @@ def value_metrics(p: Dict[str, np.ndarray], bins=(-1.0, -0.5, -0.25, 0.0, 0.25, 
     return out
 
 
-def offline_metrics(model, data: ShardDataset, device, min_rating: int = 1700) -> Dict[str, object]:
-    p = predict(model, data, device)
+def offline_metrics(model, data: ShardDataset, device, min_rating: int = 1700,
+                    memory_mode: str = "full") -> Dict[str, object]:
+    return metrics_of(predict(model, data, device, memory_mode=memory_mode), min_rating)
+
+
+def metrics_of(p: Dict[str, np.ndarray], min_rating: int = 1700) -> Dict[str, object]:
+    """offline_metrics from a predict() output."""
     return {"strong": policy_metrics(p, min_rating), "all": policy_metrics(p, 0),
             "value": value_metrics(p), "min_rating": min_rating}
+
+
+# --------------------------------------------------------------------------
+# Comparing models on the same battles: a bootstrap over whole battles
+# --------------------------------------------------------------------------
+CONTRAST_METRICS = ("top1_strong", "nll_strong", "top1_all", "nll_all", "value_auc")
+
+
+def auc_groups(scores: np.ndarray, labels: np.ndarray):
+    """What weighted_auc needs, sorted once: the order, each sorted row's tie group, the labels."""
+    order = np.argsort(scores, kind="mergesort")
+    group = np.unique(scores[order], return_inverse=True)[1]
+    return order, group, labels.astype(bool)[order]
+
+
+def weighted_auc(weights: np.ndarray, order: np.ndarray, group: np.ndarray, labels: np.ndarray) -> float:
+    """auc() with a weight per row (ties half), from auc_groups' sorted rows."""
+    w = weights[order]
+    pos = np.bincount(group, weights=w * labels)
+    neg = np.bincount(group, weights=w * ~labels)
+    below = np.cumsum(neg) - neg
+    total = pos.sum() * neg.sum()
+    return float((pos * (below + 0.5 * neg)).sum() / total) if total else float("nan")
+
+
+def bootstrap_contrast(preds: Sequence[Dict[str, np.ndarray]], contrast: Sequence[float], min_rating: int = 1700,
+                       n_boot: int = 1000, seed: int = 0) -> Dict[str, object]:
+    """sum_i contrast[i] x metric(preds[i]) for top-1 and NLL (players rated min_rating+, and all)
+    and the value AUC, on the same decisions (predict() outputs of one split), each with a 95%
+    interval from resampling whole battles (both sides of a battle together) n_boot times.
+    contrast [-1, 1]: the second model minus the first; [-0.5, -0.5, 0.5, 0.5]: the mean of two
+    seeds minus the mean of two others."""
+    if len(preds) != len(contrast) or len(preds) < 2:
+        raise ValueError("one contrast weight per prediction, two predictions or more")
+    for p in preds[1:]:
+        if not np.array_equal(p["row"], preds[0]["row"]) or not np.array_equal(p["action"], preds[0]["action"]):
+            raise ValueError("the predictions are not of the same decisions")
+    base = preds[0]
+    battle = np.unique(base["traj"].astype(np.int64) // 2, return_inverse=True)[1]
+    n_battles = int(battle.max()) + 1 if len(battle) else 0
+    labelled = (base["label_ok"] > 0) & (base["action"] >= 0)
+    ratios = {}                                      # metric: (per-battle numerator, per-battle count)
+    for name, sel in (("strong", labelled & (base["rating"] >= min_rating)), ("all", labelled)):
+        count = np.bincount(battle[sel], minlength=n_battles).astype(np.float64)
+        top1 = sum(c * (p["argmax"][sel] == p["action"][sel]) for c, p in zip(contrast, preds))
+        nll = sum(c * -p["logp"][sel].astype(np.float64) for c, p in zip(contrast, preds))
+        ratios[f"top1_{name}"] = (np.bincount(battle[sel], weights=top1, minlength=n_battles), count)
+        ratios[f"nll_{name}"] = (np.bincount(battle[sel], weights=nll, minlength=n_battles), count)
+    decided = base["result"] != 0
+    groups = [auc_groups(p["value"][decided], base["result"][decided] > 0) for p in preds]
+    decided_battle = battle[decided]
+
+    def estimate(battle_weights: np.ndarray) -> Dict[str, float]:
+        out = {k: float(num @ battle_weights / max(cnt @ battle_weights, 1e-12)) for k, (num, cnt) in ratios.items()}
+        row_weights = battle_weights[decided_battle]
+        out["value_auc"] = sum(c * weighted_auc(row_weights, *g) for c, g in zip(contrast, groups))
+        return out
+
+    point = estimate(np.ones(n_battles))
+    rng = np.random.default_rng(seed)
+    draws = [estimate(rng.multinomial(n_battles, np.full(n_battles, 1.0 / n_battles)).astype(np.float64))
+             for _ in range(n_boot)]
+    out: Dict[str, object] = {"contrast": list(contrast), "battles": n_battles, "n_boot": n_boot,
+                              "min_rating": min_rating}
+    for k in CONTRAST_METRICS:
+        values = np.array([d[k] for d in draws])
+        lo, hi = np.percentile(values, [2.5, 97.5]) if n_boot else (float("nan"), float("nan"))
+        out[k] = {"diff": point[k], "lo": float(lo), "hi": float(hi)}
+    return out
+
+
+def describe_contrast(c: Dict[str, object], names: Sequence[str]) -> str:
+    terms = " ".join(f"{w:+g} x {n}" for w, n in zip(c["contrast"], names))
+    lines = [f"  {terms} ({c['battles']} battles, {c['n_boot']} resamples, 95% intervals):"]
+    labels = {"top1_strong": f"top-1 ({c['min_rating']}+)", "nll_strong": f"NLL ({c['min_rating']}+)",
+              "top1_all": "top-1 (all)", "nll_all": "NLL (all)", "value_auc": "value AUC"}
+    for k in CONTRAST_METRICS:
+        m, scale, unit = c[k], (100.0 if k.startswith("top1") else 1.0), (" points" if k.startswith("top1") else "")
+        lines.append(f"    {labels[k]:<16} {m['diff'] * scale:+.3f}{unit} ({m['lo'] * scale:+.3f} to {m['hi'] * scale:+.3f})")
+    return "\n".join(lines)
 
 
 def describe_metrics(m: Dict[str, object]) -> str:
@@ -436,6 +586,11 @@ def offline_train(model, data: HumanData, cfg: OfflineConfig, device, out_dir: P
     labelled = (cols["label_ok"] > 0) & (cols["action"] >= 0) & (cols["rating"] >= cfg.train_min_rating)
     if cfg.algo not in ALGOS:
         raise ValueError(f"unknown offline algorithm {cfg.algo!r}: one of {ALGOS}")
+    if cfg.batch_by not in BATCH_BY:
+        raise ValueError(f"unknown batch_by {cfg.batch_by!r}: one of {BATCH_BY}")
+    window = memory_window(model)
+    if window and cfg.batch_by != "battle":
+        raise ValueError("a model with memory trains on whole battles: batch_by battle")
     opp = cfg.opp_coef > 0
     if opp and not has_opp_heads(model):
         raise ValueError("opp_coef > 0 trains the opponent heads, and this model has none "
@@ -488,7 +643,9 @@ def offline_train(model, data: HumanData, cfg: OfflineConfig, device, out_dir: P
         log(f"[offline] already stopped: no better validation NLL for {bad} epochs (best epoch {best_epoch})")
         last_epoch = first_epoch - 1
     log(f"[offline] {cfg.algo}: {n} training states ({int(labelled.sum())} labelled), "
-        f"{len(val)} validation, {steps_per_epoch} steps per epoch")
+        f"{len(val)} validation, {steps_per_epoch} steps per epoch"
+        + (f" (whole battles, memory {window}, {cfg.memory_trunc:.0%} cut)" if window
+           else " (whole battles)" if cfg.batch_by == "battle" else ""))
     for epoch in range(first_epoch, last_epoch + 1):
         t0 = time.time()
         weights = None
@@ -506,13 +663,19 @@ def offline_train(model, data: HumanData, cfg: OfflineConfig, device, out_dir: P
         seen = 0
         sums = torch.zeros(3, dtype=torch.float64, device=device)   # actor, value, opp x rows
         no_opp_loss = torch.zeros((), device=device)
-        for mb in train.batches("train", cfg.minibatch, rng=rng):
+        batches = (train.trajectory_batches("train", cfg.minibatch, rng=rng, buffer_folders=cfg.buffer_folders)
+                   if cfg.batch_by == "battle" else train.batches("train", cfg.minibatch, rng=rng))
+        for mb in batches:
             for group in opt.param_groups:
                 group["lr"] = lr_at(step)
             obs = to_tensors(mb["obs"], device)
             rows = mb["row"]
+            memory = None
+            if window:
+                visible = visible_from(mb["seq_pos"], "reset", rng, cfg.memory_trunc)
+                memory = Window(to_device(window_index(mb["seq_pos"], window, visible), device))
             with torch.autocast(device.type, dtype=torch.bfloat16, enabled=amp == "bf16"):
-                out = model.forward_train(obs, opp=True) if opp else model.forward_train(obs)
+                out = model.forward_train(obs, opp=opp, memory=memory)
             logits, values, value_logits = (None if t is None else t.float() for t in out[:3])
             action = to_device(mb["action"], device)
             lab = to_device(labelled[rows], device)
@@ -592,6 +755,9 @@ class OnnxPolicy:
         from model import ModelConfig
         self.folder = Path(folder)
         spec = json.loads((self.folder / "encoder_spec.json").read_text())
+        if "memory" in spec:
+            raise ValueError(f"{self.folder} is a model with memory: its ONNX policy needs the battle's "
+                             f"cache carried through, not supported yet (measure its checkpoint)")
         self.encoder = encoder_from_spec(str(self.folder / "encoder_spec.json"))
         self.cfg = ModelConfig.from_dict(spec.get("model") or {"encoder_version": 1})
         self.priors = getattr(self.encoder, "priors", None)

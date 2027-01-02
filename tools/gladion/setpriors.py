@@ -30,9 +30,14 @@ Rules (encoder_spec.json documents them for the C# port):
     min(4, pool size) damaging moves in its pool) or has one of those three moves.
     That mirrors gen 9 singles' getItem in Showdown's teams.ts, which hands out
     Choice items to all-attacking sets and to Trick / Switcheroo / Healing Wish users.
+    With sets that have items: a consistent role holds a Choice item.
 
 Showdown's gen 9 sets have no items (teams.ts picks them in code), so the item
 prior is empty with them; older sets files have no abilities either.
+
+Other formats have no such file. tools/teambuilder/set_priors.py writes one for gen9ou, whose
+roles are whole sets with their item, as many of each as players use:
+human_data.py --set-priors builds a dataset with it.
 """
 
 from __future__ import annotations
@@ -53,6 +58,7 @@ SETS_FILES = [
 CHOICE_ITEMS = ("choiceband", "choicescarf", "choicespecs")
 # A set with one of these gets a Choice item even with status moves (teams.ts getItem)
 CHOICE_STATUS_MOVES = ("healingwish", "switcheroo", "trick")
+CACHED = 100_000         # answers kept by SetPriors.infer: a Pokémon shows something new once in many turns
 
 _GD = GenData.from_gen(9)
 
@@ -124,6 +130,7 @@ class SetPriors:
         self.source_sha256 = source_sha256   # sha256 of the Showdown file's bytes
         self.source = source
         self._pools: Dict[str, Tuple[frozenset, frozenset, frozenset, frozenset]] = {}
+        self._answers: Dict[tuple, MonPrior] = {}
 
     # Shared, never mutated: model copies (frozen_copy) keep pointing at the same one
     def __deepcopy__(self, memo):
@@ -184,6 +191,11 @@ class SetPriors:
         """Hash of the normalized priors (set_priors.json's bytes)."""
         return hashlib.sha256(self.to_json().encode()).hexdigest()
 
+    @property
+    def has_items(self) -> bool:
+        """Its roles say what they hold (not Showdown's gen 9 random battle sets)."""
+        return any(role.items for roles in self.species.values() for role in roles)
+
     # ------------------------------------------------------------------ lookup
     def key_for(self, species: str) -> Optional[str]:
         sid = to_id_str(species)
@@ -209,7 +221,18 @@ class SetPriors:
               ability: Optional[str] = None, item: Optional[str] = None,
               tera_type: Optional[str] = None, k: int = 8) -> MonPrior:
         """`item`: the revealed item id, "" once it is known to hold none (knocked off,
-        consumed), None while unknown. `tera_type`: the type id once terastallized."""
+        consumed), None while unknown. `tera_type`: the type id once terastallized.
+        The answer is shared with later calls: don't change it."""
+        question = (species, frozenset(revealed_moves), ability, item, tera_type, k)
+        answer = self._answers.get(question)
+        if answer is None:
+            if len(self._answers) >= CACHED:
+                self._answers.clear()
+            answer = self._answers[question] = self._infer(*question)
+        return answer
+
+    def _infer(self, species: str, revealed_moves: Iterable[str], ability: Optional[str],
+               item: Optional[str], tera_type: Optional[str], k: int) -> MonPrior:
         key = self.key_for(species)
         if key is None:
             return MonPrior()
@@ -244,6 +267,8 @@ class SetPriors:
             choice = True
         elif item is not None:  # another item, or none left
             choice = False
+        elif item_pool:
+            choice = any(i in CHOICE_ITEMS for r in used for i in r.items)
         else:
             status = [m for m in revealed if not is_damaging(m) and m not in CHOICE_STATUS_MOVES]
             choice = not status and any(r.choice_capable for r in used)

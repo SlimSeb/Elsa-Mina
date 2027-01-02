@@ -251,9 +251,9 @@ def source_of(parts: List[str]) -> Tuple[Optional[str], Optional[str], Optional[
     return (source[1] or "effect" if source else None, to_id(source[2]) if source else None, of[1] if of else None)
 
 
-def read_replay(replay: dict, dex: Dex) -> Tuple[List[dict], Optional[str]]:
+def read_replay(replay: dict, dex: Dex, reader: Optional[LogReader] = None) -> Tuple[List[dict], Optional[str]]:
     """Both sides of a replay, or why it is not usable."""
-    reader = LogReader(dex)
+    reader = reader or LogReader(dex)
     reader.read(replay["log"])
     if set(reader.players) != {"p1", "p2"}:
         return [], "players missing"
@@ -296,21 +296,27 @@ def merge_sets(known: List[dict], seen: List[dict]) -> Optional[List[dict]]:
     return merged
 
 
-def merge_teams(sides: Iterable[dict]) -> List[dict]:
-    """One entry per player and version of a team, oldest first. A battle that contradicts the
-    player's last version of the team starts a new one."""
-    versions: Dict[tuple, List[dict]] = defaultdict(list)
+def merge_versions(sides: Iterable[dict]) -> List[Tuple[dict, List[dict]]]:
+    """(team, its battles' sides) per player and version of a team, oldest first. A battle that
+    contradicts the player's last version of the team starts a new one."""
+    versions: Dict[tuple, List[Tuple[dict, List[dict]]]] = defaultdict(list)
     for side in sorted(sides, key=lambda side: (side["time"], side["replay"])):
         teams = versions[(side["player"], tuple(slot["species"] for slot in side["team"]))]
-        merged = merge_sets(teams[-1]["team"], side["team"]) if teams else None
+        merged = merge_sets(teams[-1][0]["team"], side["team"]) if teams else None
         if merged is None:
-            teams.append({"player": side["player"], "first": side["time"], "last": side["time"], "rating": None,
-                          "games": 0, "wins": 0, "illusion": side["illusion"], "team": side["team"]})
+            teams.append(({"player": side["player"], "first": side["time"], "last": side["time"], "rating": None,
+                           "games": 0, "wins": 0, "illusion": side["illusion"], "team": side["team"]}, []))
             merged = side["team"]
-        team = teams[-1]
+        team, battles = teams[-1]
+        battles.append(side)
         team.update(team=merged, last=side["time"], games=team["games"] + 1, wins=team["wins"] + bool(side["won"]),
                     rating=max(filter(None, (team["rating"], side["rating"])), default=None))
-    return sorted((team for teams in versions.values() for team in teams), key=lambda team: team["first"])
+    return sorted((version for teams in versions.values() for version in teams), key=lambda version: version[0]["first"])
+
+
+def merge_teams(sides: Iterable[dict]) -> List[dict]:
+    """The teams of merge_versions."""
+    return [team for team, _ in merge_versions(sides)]
 
 
 def read_replays(folder: Path) -> Iterator[dict]:

@@ -26,7 +26,7 @@ import random
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence, Set
 
 import numpy as np
 import torch
@@ -100,9 +100,11 @@ class TeamGenerator:
                     scores[~self.fits[:, known[move] - self.vocab.ranges[MOVE][0]]] = -np.inf
 
     def fill(self, partials: Sequence[Sequence[dict]], rng: np.random.Generator, temperature: float = 1.0,
-             month: Optional[str] = None, rating: Optional[int] = DEFAULT_RATING, per_step: int = 1) -> List[Team]:
+             month: Optional[str] = None, rating: Optional[int] = DEFAULT_RATING, per_step: int = 1,
+             refused: Optional[Sequence[Sequence[Set[str]]]] = None) -> List[Team]:
         """One team per partial team (dicts as in teams.jsonl, fewer than six is fine). `per_step` fields, of
-        different Pokemon and at most one species, are drawn from each pass of the network: faster, less exact."""
+        different Pokemon and at most one species, are drawn from each pass of the network: faster, less exact.
+        `refused`: per team and Pokemon, items it is known not to hold (complete.py; the bot has no such need)."""
         count, vocab = len(partials), self.vocab
         rows = np.arange(count)
         names = [[slot["species"] for slot in partial] + [None] * (N_POKEMON - len(partial)) for partial in partials]
@@ -148,6 +150,9 @@ class TeamGenerator:
                             continue
                         scores[row, pokemon] += self._scores(name)[field]
                         self._keep_what_fits(scores[row, pokemon], field, values[row][pokemon].get("item"), kept[row][pokemon])
+                        if field == ITEM and refused and pokemon < len(refused[row]):
+                            known = [vocab.ids[ITEM][item] - start for item in refused[row][pokemon] if item in vocab.ids[ITEM]]
+                            scores[row, pokemon, known] = -np.inf
                         if field == MOVE:
                             used = [vocab.ids[MOVE][move] - start for move in kept[row][pokemon] if move in vocab.ids[MOVE]]
                             scores[row, pokemon, used] = -np.inf

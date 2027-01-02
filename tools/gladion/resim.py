@@ -70,10 +70,10 @@ def line_kind(line: str) -> str:
     return parts[1] if len(parts) > 1 and line.startswith("|") else ""
 
 
-def battle_lines(lines: Sequence[str], requests: bool = True) -> List[str]:
+def battle_lines(lines: Sequence[str], requests: bool = True, timestamps: bool = False) -> List[str]:
     """The lines the simulator produced: the room's own lines removed (joins, chat, timer,
-    timestamps, forfeit messages, the |player| line of a player rejoining), and with
-    `requests` False the |request| and |error| lines too."""
+    timestamps unless `timestamps`, forfeit messages, the |player| line of a player rejoining),
+    and with `requests` False the |request| and |error| lines too."""
     out = []
     started = False
     for line in lines:
@@ -82,7 +82,7 @@ def battle_lines(lines: Sequence[str], requests: bool = True) -> List[str]:
         if not line.startswith("|") or line.startswith("||"):
             continue
         kind = line_kind(line)
-        if kind in SERVER_ONLY:
+        if kind in SERVER_ONLY and not (timestamps and kind == "t:"):
             continue
         if kind == "-message" and SERVER_MESSAGE.match(line[len("|-message|"):]):
             continue
@@ -143,6 +143,11 @@ def read_replay(path: Path) -> Replay:
             _, side, payload = line.split(" ", 2)
             players[side] = json.loads(payload)
     log_lines = (data.get("log") or "").split("\n")
+    if not inputlog:                          # formats with player-built teams: the public log's
+        for line in log_lines:
+            parts = line.split("|")
+            if len(parts) > 5 and parts[1] == "player" and parts[3]:
+                players.setdefault(parts[2], {"name": parts[3], "rating": parts[5].strip()})
     return Replay(data.get("id") or path.name.split(".")[0], path, int(data.get("uploadtime") or 0),
                   version, inputlog, log_lines, players)
 
@@ -296,7 +301,7 @@ def side_decisions(lines: Sequence[str], username: str, encoders: Dict[str, obje
     import encoder as E
     prefix = [] if lines and lines[0].startswith("|init|") else ["|init|battle"]
     tag = f"battle-{battle_id}"
-    player = A.ReplayPlayer(username, encoders)
+    player = A.ReplayPlayer(username, encoders, battle_id.split("-")[0])
     errors = asyncio.run_coroutine_threadsafe(player.replay(tag, prefix + list(lines)), POKE_LOOP).result()
     for d in player.decisions:
         d["line"] -= len(prefix)
